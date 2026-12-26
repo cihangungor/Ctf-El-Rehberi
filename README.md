@@ -11,3 +11,4 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 - [Forensics (Adli Bilişim)](Forensics.md)
 - [Web](Web.md)
 - [Mobil (Android)](Mobil.md)
+- [OSINT](Osint.md)
