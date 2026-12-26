@@ -1,1 +1,8 @@
 Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır. Yıl 2026, ai çağı ama olabiliyor böyle durumlar :)
+
+
+## Rehberler
+
+- [Kriptografi (Crypto)](Crypto.md)
+- [Steganografi (Stego)](Stego.md)
+- [Tersine Mühendislik (Reverse)](Reverse.md)
