@@ -16,4 +16,5 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | Fotoğraf, kullanıcı adı, "burası neresi?" | [OSINT](Osint.md) |
 | Sunucuya giriş bilgisi (`ssh`) | [Linux](Linux.md) |
 | Linux sanal makine (`.ova`, `.vmdk`) | [LinuxVM](LinuxVM.md) |
+| Windows sanal makine (`.ova`, `.vmdk`) | [WindowsVM](WindowsVM.md) |
 | Parolalı ZIP, QR kod, diğer her şey | [Misc](Misc.md) |
