@@ -4,7 +4,7 @@ Sana `.ova` veya `.vmdk` uzantılı bir sanal makine verilir. Onu açar, Kali'de
 
 > **Bu rehberdeki örnek adresler:** Hedef makine `10.0.2.5`, Kali `10.0.2.4`. Komutlarda bunları kendi adreslerinle değiştir.
 >
-> Yalnızca yarışmanın verdiği makineye dokun. Makine Windows ise [WindowsVM rehberine](WindowsVM.md) geç.
+> Yalnızca yarışmanın verdiği makineye dokun. Makine Windows ise [VM_Windows rehberine](VM_Windows.md) geç.
 
 ## Sırayla yap
 

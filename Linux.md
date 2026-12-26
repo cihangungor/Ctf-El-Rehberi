@@ -83,9 +83,9 @@ scp -P 2222 kullanici@adres:/yol/dosya .
 
 ## 4. Yetki yükseltme
 
-**Önce otomatik tara.** Yasak değilse [linPEAS](https://github.com/peass-ng/PEASS-ng/releases) açıkları senin yerine bulur ve renkli gösterir. Sarı zemin üstüne kırmızı yazılara bak. Nasıl çalıştırılır: [LinuxVM rehberi](LinuxVM.md#61-önce-otomatik-tara-linpeas)
+**Önce otomatik tara.** Yasak değilse [linPEAS](https://github.com/peass-ng/PEASS-ng/releases) açıkları senin yerine bulur ve renkli gösterir. Sarı zemin üstüne kırmızı yazılara bak. Nasıl çalıştırılır: [VM_Linux rehberi](VM_Linux.md#61-önce-otomatik-tara-linpeas)
 
-linPEAS kullanamıyorsan veya bir şey bulamadıysa aşağıdakileri sırayla yap. Bir program adı bulursan [GTFOBins](https://gtfobins.org/) sitesinde ara. Örnekli anlatım: [GTFOBins nasıl kullanılır?](LinuxVM.md#62-gtfobins-nasıl-kullanılır)
+linPEAS kullanamıyorsan veya bir şey bulamadıysa aşağıdakileri sırayla yap. Bir program adı bulursan [GTFOBins](https://gtfobins.org/) sitesinde ara. Örnekli anlatım: [GTFOBins nasıl kullanılır?](VM_Linux.md#62-gtfobins-nasıl-kullanılır)
 
 ### 4.1. sudo — ilk bak
 

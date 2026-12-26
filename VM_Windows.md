@@ -4,7 +4,7 @@ Sana Windows kurulu bir sanal makine verilir. Onu açar, Kali'den bulur, içeri 
 
 > **Bu rehberdeki örnek adresler:** Hedef makine `10.0.2.5`, Kali `10.0.2.4`. Komutlarda bunları kendi adreslerinle değiştir.
 >
-> Yalnızca yarışmanın verdiği makineye dokun. Makine Linux ise [LinuxVM rehberine](LinuxVM.md) geç.
+> Yalnızca yarışmanın verdiği makineye dokun. Makine Linux ise [VM_Linux rehberine](VM_Linux.md) geç.
 
 ## Sırayla yap
 
@@ -21,7 +21,7 @@ Sana Windows kurulu bir sanal makine verilir. Onu açar, Kali'den bulur, içeri 
 | `.ova` aç | `File > Import Appliance` | `File > Open` (hata verirse `Retry`) |
 | Ağ (Kali **ve** hedef aynı) | `NAT Network` | `NAT` |
 
-VirtualBox'ta NAT Network kurmayı ve diğer dosya türlerini açmayı [LinuxVM rehberi, Bölüm 1-2](LinuxVM.md#1-makineyi-aç) anlatır.
+VirtualBox'ta NAT Network kurmayı ve diğer dosya türlerini açmayı [VM_Linux rehberi, Bölüm 1-2](VM_Linux.md#1-makineyi-aç) anlatır.
 
 | Sorun | Çözüm |
 |---|---|
@@ -56,7 +56,7 @@ nmap -Pn -sC -sV -p- 10.0.2.5
 |---|---|---|
 | 21 | FTP | `ftp 10.0.2.5` → kullanıcı `anonymous`, parola boş → `ls`, `get dosya` |
 | 23 | Telnet | `telnet 10.0.2.5` → karşılama yazısını oku, bulduğun parolayı dene |
-| 80, 443, 8080 | Web sitesi | **Tarayıcıda aç:** `http://10.0.2.5` → [LinuxVM, web adımları](LinuxVM.md#41-web-sitesi-varsa) |
+| 80, 443, 8080 | Web sitesi | **Tarayıcıda aç:** `http://10.0.2.5` → [VM_Linux, web adımları](VM_Linux.md#41-web-sitesi-varsa) |
 | 139, 445 | Dosya paylaşımı | [2.1](#21-dosya-paylaşımı-445) |
 | 3389 | Uzak masaüstü | Parola bulunca bağlan → [3](#3-içeri-gir) |
 | 5985 | Uzak komut satırı | Parola bulunca bağlan → [3](#3-içeri-gir) |
@@ -94,7 +94,7 @@ smbclient //10.0.2.5/PAYLASIM -N
 
 | Elindeki | Yap |
 |---|---|
-| Eski sürüm | [3.1. Metasploit](#31-metasploit-ile), olmazsa [LinuxVM, searchsploit](LinuxVM.md#52-searchsploit-ile) |
+| Eski sürüm | [3.1. Metasploit](#31-metasploit-ile), olmazsa [VM_Linux, searchsploit](VM_Linux.md#52-searchsploit-ile) |
 | Parola ve 5985 açık | `evil-winrm -i 10.0.2.5 -u kullanici -p 'parola'` |
 | Parola ve 3389 açık | `xfreerdp3 /v:10.0.2.5 /u:kullanici /p:'parola' /cert:ignore` |
 | Parola ama hangisi bilmiyorum | `nxc smb 10.0.2.5 -u kullanici -p 'parola'` → `[+]` görürsen parola doğru |
