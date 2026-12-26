@@ -83,7 +83,9 @@ scp -P 2222 kullanici@adres:/yol/dosya .
 
 ## 4. Yetki yükseltme
 
-Sırayla çalıştır. Bir sonuç bulursan komutun adını [GTFOBins](https://gtfobins.org/) sitesinde ara; o komutla ne yapılabileceğini hazır gösterir.
+**Önce otomatik tara.** Yasak değilse [linPEAS](https://github.com/peass-ng/PEASS-ng/releases) açıkları senin yerine bulur ve renkli gösterir. Sarı zemin üstüne kırmızı yazılara bak. Nasıl çalıştırılır: [LinuxVM rehberi](LinuxVM.md#61-önce-otomatik-tara-linpeas)
+
+linPEAS kullanamıyorsan veya bir şey bulamadıysa aşağıdakileri sırayla yap. Bir program adı bulursan [GTFOBins](https://gtfobins.org/) sitesinde ara. Örnekli anlatım: [GTFOBins nasıl kullanılır?](LinuxVM.md#62-gtfobins-nasıl-kullanılır)
 
 ### 4.1. sudo — ilk bak
 
@@ -91,7 +93,11 @@ Sırayla çalıştır. Bir sonuç bulursan komutun adını [GTFOBins](https://gt
 sudo -l
 ```
 
-`(root) NOPASSWD: /usr/bin/vim` gibi bir satır, o programı root olarak çalıştırabileceğini söyler. GTFOBins'te `vim` ara, `Sudo` başlığındaki komutu kullan.
+`(root) NOPASSWD: /usr/bin/find` gibi bir satır, o programı root olarak çalıştırabileceğini söyler. GTFOBins'te `find` ara, `Sudo` sekmesindeki komutun **başına `sudo` ekleyip** yapıştır:
+
+```bash
+sudo find . -exec /bin/sh \; -quit
+```
 
 Dosya okuyabilen bir program izinliyse (`cat`, `less`, `tail`, `head`) yeterlidir: `sudo cat /root/flag.txt`
 
@@ -139,8 +145,6 @@ id
 ```
 
 `docker`, `lxd`, `disk`, `adm`, `shadow` gruplarından birindeysen bu bir ipucudur. `adm` grubu `/var/log` içindeki logları okuyabilir. Diğerleri için grup adını Google'da `linux privilege escalation` ile arat.
-
-**Hepsini otomatik tarayan araç:** [linPEAS](https://github.com/peass-ng/PEASS-ng/releases). Yasak değilse kullan; kırmızı-sarı yazılan satırlar en önemlileridir.
 
 ## 5. Başka nereye bakmalıyım?
 
