@@ -12,3 +12,4 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 - [Web](Web.md)
 - [Mobil (Android)](Mobil.md)
 - [OSINT](Osint.md)
+- [Linux (Sistem)](Linux.md)
