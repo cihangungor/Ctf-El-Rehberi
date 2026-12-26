@@ -15,4 +15,5 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | `.apk`, telefon imajı | [Mobil](Mobil.md) |
 | Fotoğraf, kullanıcı adı, "burası neresi?" | [OSINT](Osint.md) |
 | Sunucuya giriş bilgisi (`ssh`) | [Linux](Linux.md) |
+| Linux sanal makine (`.ova`, `.vmdk`) | [LinuxVM](LinuxVM.md) |
 | Parolalı ZIP, QR kod, diğer her şey | [Misc](Misc.md) |
