@@ -9,3 +9,4 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 - [Misc (Karışık)](Misc.md)
 - [Network (Ağ Trafiği)](Network.md)
 - [Forensics (Adli Bilişim)](Forensics.md)
+- [Web](Web.md)
