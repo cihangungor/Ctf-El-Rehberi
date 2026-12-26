@@ -6,3 +6,4 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 - [Kriptografi (Crypto)](Crypto.md)
 - [Steganografi (Stego)](Stego.md)
 - [Tersine Mühendislik (Reverse)](Reverse.md)
+- [Misc (Karışık)](Misc.md)
