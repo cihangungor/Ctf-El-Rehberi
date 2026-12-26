@@ -4,8 +4,6 @@ Sana `.pcap` veya `.pcapng` dosyası verilir. Bu, kaydedilmiş ağ trafiğidir. 
 
 > Örnek dosya adı `challenge.pcap`. Kendi dosyanın adıyla değiştir.
 
-> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
-
 ## Sırayla yap
 
 1. [Düz yazı ara](#1-düz-yazı-ara) (10 saniye)
@@ -16,7 +14,15 @@ Sana `.pcap` veya `.pcapng` dosyası verilir. Bu, kaydedilmiş ağ trafiğidir. 
 ## 1. Düz yazı ara
 
 ```bash
-strings challenge.pcap | grep -iE 'YARISMA|flag|ctf|pass|user|login|key|secret'
+strings challenge.pcap | grep -iE 'yarismaformati{|flag{'
+```
+
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir. Örneğin `stmctf{`, `bayraksende{`, `mebrobot{`. Doğru format yarışmanın kurallar sayfasında yazar. Değiştirmezsen flag dosyada olsa bile göremezsin.
+
+Flag çıkmadıysa ipucu ara:
+
+```bash
+strings challenge.pcap | grep -iE 'flag|pass|user|login|key|secret'
 ```
 
 ## 2. A-Packets (internet varsa)
@@ -35,7 +41,7 @@ wireshark challenge.pcap
 
 **Üç hareket çoğu soruyu çözer:**
 
-1. **Kelime ara:** `Ctrl+F` → soldaki listeden `Packet bytes`, yandakinden `String` seç → yarışmanın flag ön ekini, sonra `flag` ve `CTF` yaz.
+1. **Kelime ara:** `Ctrl+F` → soldaki listeden `Packet bytes`, yandakinden `String` seç → yarışmanın flag formatını, sonra `flag` yaz.
 2. **Konuşmayı oku:** Bir pakete sağ tıkla → `Follow` → `TCP Stream`. Alttaki `Stream` numarasını artırarak hepsine bak.
 3. **Dosyaları çıkar:** `File` → `Export Objects` → `HTTP` → `Save All`. FTP, SMB ve TFTP için de aynı menü vardır.
 
@@ -43,7 +49,7 @@ wireshark challenge.pcap
 
 | Aradığın | Filtre |
 |---|---|
-| İçinde kelime geçen paket | `frame contains "CTF"` (`CTF` yerine flag ön ekini de dene) |
+| İçinde kelime geçen paket | `frame contains "STMCTF{"` (kendi yarışmanın formatını yaz) |
 | Ziyaret edilen sayfalar | `http.request` |
 | Forma yazılan kullanıcı adı ve parola | `http.request.method == "POST"` |
 | FTP parolası | `ftp` |

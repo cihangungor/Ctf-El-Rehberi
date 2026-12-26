@@ -69,15 +69,21 @@ strings resim.png
 strings resim.png | less
 ```
 
-> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
-
-Flag, parola veya ipucu olabilecek yazıları filtrele:
+Önce flag ara:
 
 ```bash
-strings resim.png | grep -iE 'YARISMA|flag|ctf|pito|password|secret|key'
+strings resim.png | grep -iE 'yarismaformati{|flag{'
 ```
 
-Flag formatı `CTF{...}` ise doğrudan ara:
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir. Örneğin `stmctf{`, `bayraksende{`, `mebrobot{`. Doğru format yarışmanın kurallar sayfasında yazar. Değiştirmezsen flag dosyada olsa bile göremezsin.
+
+Flag çıkmadıysa parola veya ipucu olabilecek yazıları filtrele:
+
+```bash
+strings resim.png | grep -iE 'flag|pito|password|parola|secret|key'
+```
+
+Yalnızca flag'in kendisini görmek istersen (format `CTF{...}` ise):
 
 ```bash
 strings resim.png | grep -oEi 'CTF\{[^}]+\}'
@@ -218,7 +224,7 @@ unzip belge.docx -d belge_icerik
 `word/`, `xl/` veya `ppt/` klasörlerine ve `media/` içindeki resimlere bak. DOCX için metin genellikle `word/document.xml` içindedir. XLSX için `xl/worksheets/` ve varsa `xl/sharedStrings.xml`, PPTX için `ppt/slides/` incelenebilir.
 
 ```bash
-grep -riE 'YARISMA|flag|ctf|password' belge_icerik
+grep -riE 'yarismaformati{|flag{|password' belge_icerik
 ```
 
 ## 3. Binwalk

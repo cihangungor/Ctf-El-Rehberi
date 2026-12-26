@@ -17,12 +17,18 @@ Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili b
 | Garip, anlamsız metin | [Crypto rehberi](Crypto.md) |
 | Resim veya ses | [Stego rehberi](Stego.md) |
 
-> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
-
 ## 1. Dosyayı tanı
 
 ```bash
 file challenge
+strings challenge | grep -iE 'yarismaformati{|flag{'
+```
+
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir. Örneğin `stmctf{`, `bayraksende{`, `mebrobot{`. Doğru format yarışmanın kurallar sayfasında yazar. Değiştirmezsen flag dosyada olsa bile göremezsin.
+
+Flag çıkmadıysa içine daha yakından bak:
+
+```bash
 strings challenge | head -50
 xxd challenge | head
 ```
@@ -33,7 +39,7 @@ xxd challenge | head
 |---|---|
 | `Zip archive`, `7-zip`, `RAR` | `7z x challenge` |
 | `gzip`, `bzip2`, `XZ`, `tar` | `7z x challenge` (çıkanı tekrar `file` ile kontrol et) |
-| `Microsoft Word`, `Excel`, `OOXML` | `7z x challenge -oicerik`, sonra `grep -riE 'YARISMA\|flag\|ctf' icerik` |
+| `Microsoft Word`, `Excel`, `OOXML` | `7z x challenge -oicerik`, sonra `grep -riE 'yarismaformati{\|flag{' icerik` |
 | `ASCII text` | `cat challenge` |
 | `data` | Dosya başlığı bozuk olabilir → [Stego rehberi, Bölüm 2](Stego.md) |
 
@@ -142,7 +148,7 @@ Silinen flag çoğu zaman geçmişte durur:
 
 ```bash
 git log --oneline --all
-git log -p --all | grep -iE 'YARISMA|flag|ctf|pass|secret|key'
+git log -p --all | grep -iE 'yarismaformati{|flag{|pass|secret|key'
 git branch -a
 git stash list
 git tag

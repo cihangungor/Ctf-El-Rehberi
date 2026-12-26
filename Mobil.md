@@ -4,8 +4,6 @@ Sana `.apk` dosyası verilir. Kolay soruların çoğu uygulamayı hiç çalışt
 
 > Örnek dosya adı `challenge.apk`. Çalıştırman gerekirse kendi telefonunda değil, emülatörde aç.
 
-> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
-
 ## Sırayla yap
 
 1. [JADX ile aç](#1-jadx-ile-aç), `flag` ara
@@ -27,14 +25,16 @@ jadx-gui challenge.apk
 **Hemen ara:** `Ctrl+Shift+F` ile metin aramasını aç, `Resource` kutusunu da işaretle, sırayla yaz:
 
 ```text
-YARISMA   flag   ctf{   pass   parola   sifre   key   secret   token   admin   http   firebase
+yarismaformati{   flag   pass   parola   sifre   key   secret   token   admin   http   firebase
 ```
+
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir. Örneğin `stmctf{`, `bayraksende{`, `mebrobot{`. Doğru format yarışmanın kurallar sayfasında yazar. Değiştirmezsen flag dosyada olsa bile göremezsin.
 
 **Terminalden:** Hepsini klasöre çıkarıp tek seferde ara.
 
 ```bash
 jadx -d kod challenge.apk
-grep -rniE 'YARISMA|flag|ctf\{|passw|parola|sifre|secret|api_?key|firebase' kod/resources/res/values kod/sources | grep -vE 'sources/(android|androidx|com/google|kotlin)' | head -50
+grep -rniE 'yarismaformati{|flag{|passw|parola|sifre|secret|api_?key|firebase' kod/resources/res/values kod/sources | grep -vE 'sources/(android|androidx|com/google|kotlin)' | head -50
 ```
 
 **Kurulum yapamıyorsan:** [decompiler.com](https://www.decompiler.com/) sitesine APK'yı yükle, kodu tarayıcıda oku (kurallar izin veriyorsa).
@@ -83,7 +83,7 @@ ls -R icerik/assets icerik/res/raw
 ```bash
 7z x challenge.apk -oicerik
 ls icerik/lib/*
-strings icerik/lib/x86_64/lib*.so | grep -iE 'YARISMA|flag|ctf|pass|key'
+strings icerik/lib/x86_64/lib*.so | grep -iE 'yarismaformati{|flag{|pass|key'
 ```
 
 Çıkmadıysa `.so` dosyasını **Ghidra** ile aç, fonksiyon listesinde `Java_` ile başlayanı bul. Adımlar: [Reverse rehberi, Ghidra](Reverse.md#6-ghidra-windows-ve-linux).
@@ -100,7 +100,7 @@ adb install challenge.apk
 **Uygulamanın yazdığı mesajları gör** (flag bazen buraya yazılır):
 
 ```bash
-adb logcat | grep -iE 'YARISMA|flag|ctf'
+adb logcat | grep -iE 'yarismaformati{|flag{'
 ```
 
 **Gizli ekranı aç:** Manifest'te `exported="true"` olan ekranın adını yaz:
@@ -150,7 +150,7 @@ APK değil de klasörler veya `.tar` verildiyse:
 
 ```bash
 find . -name '*.db' -o -name '*.xml' | head -100
-grep -raliE 'YARISMA|flag|ctf\{' .
+grep -raliE 'yarismaformati{|flag{' .
 ```
 
 Veritabanlarını [Forensics rehberindeki](Forensics.md#6-veritabanı-ve-tarayıcı-geçmişi) gibi aç.

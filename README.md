@@ -1,7 +1,7 @@
 Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır. Yıl 2026, ai çağı ama olabiliyor böyle durumlar :)
 
 
-> **⚠️ Yarışma başlamadan flag formatını öğren.** Rehberlerdeki arama komutlarında `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Format `BAYRAK{...}` ise `bayrak` yazarsın. Yazmazsan flag'i gözden kaçırabilirsin.
+> **⚠️ Yarışma başlamadan flag formatını öğren.** Rehberlerdeki komutlarda `yarismaformati{` yazan yere kendi yarışmanın formatını yaz: `stmctf{`, `bayraksende{`, `mebrobot{` gibi. Değiştirmezsen flag'i gözden kaçırırsın.
 
 ## Rehberler
 

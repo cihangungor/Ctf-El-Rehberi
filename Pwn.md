@@ -6,8 +6,6 @@ Sana bir program ve genellikle bir `nc adres port` verilir. Program sunucuda ça
 
 Pwn en zor kategorilerden biridir. Bu rehber **kolay soruları** ve doğru başlangıcı anlatır. 20 dakikada ilerleyemezsen başka soruya geç.
 
-> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
-
 ## Sırayla yap
 
 1. [Bağlan ve oyna](#1-bağlan-ve-oyna)
@@ -41,13 +39,16 @@ Menü varsa her seçeneği dene. Ne sorduğunu not et: isim mi, sayı mı, parol
 ```bash
 sudo apt install checksec
 file challenge
-strings challenge | grep -iE 'YARISMA|flag|ctf|pass|/bin/sh|system'
+strings challenge | grep -iE 'yarismaformati{|flag{'
+strings challenge | grep -iE 'flag|pass|/bin/sh|system'
 checksec --file=challenge
 chmod +x challenge
 ./challenge
 ```
 
-Yerelde denemek için sahte flag koy: `echo 'CTF{deneme}' > flag.txt`
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir. Örneğin `stmctf{`, `bayraksende{`, `mebrobot{`. Doğru format yarışmanın kurallar sayfasında yazar. Değiştirmezsen flag dosyada olsa bile göremezsin.
+
+Yerelde denemek için sahte flag koy: `echo 'flag{deneme}' > flag.txt`
 
 **checksec ne diyor?**
 
@@ -96,7 +97,7 @@ python3 -c "print('A'*100)" | ./challenge
 
 ```bash
 for i in $(seq 1 200); do
-  python3 -c "print('A'*$i)" | ./challenge 2>/dev/null | grep -qiE 'YARISMA\{|ctf\{' && echo "Uzunluk: $i" && break
+  python3 -c "print('A'*$i)" | ./challenge 2>/dev/null | grep -qiE 'yarismaformati{|flag{' && echo "Uzunluk: $i" && break
 done
 ```
 
@@ -111,10 +112,10 @@ done
 Ekranda `0x7ffd...` gibi sayılar görürsen açık vardır. Flag bellekteyse yazı olarak okumayı dene:
 
 ```bash
-for i in $(seq 1 40); do echo "%$i\$s" | ./challenge 2>/dev/null | grep -aiE 'YARISMA\{|ctf\{'; done
+for i in $(seq 1 40); do echo "%$i\$s" | ./challenge 2>/dev/null | grep -aiE 'yarismaformati{|flag{'; done
 ```
 
-Bir sonuç gelmezse aynı şeyi `%$i\$p` ile yap, çıkan hex sayıları CyberChef'te `From Hex` ile çöz. Harfler ters sırada çıkar (`{FTC`), 8'li parçaları kendi içinde ters çevir.
+Bir sonuç gelmezse aynı şeyi `%$i\$p` ile yap, çıkan hex sayıları CyberChef'te `From Hex` ile çöz. Harfler ters sırada çıkar (`{galf`), 8'li parçaları kendi içinde ters çevir.
 
 ## 5. Sunucuya gönder
 
