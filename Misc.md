@@ -95,18 +95,38 @@ john --wordlist=liste.txt --rules hash.txt
 
 ## 3. İç içe ZIP
 
-Hepsini elle açma, yapıştır ve bekle:
+ZIP açılıyor, içinden yine ZIP çıkıyor (matruşka). Onlarca katman olabilir, elle açma. [HazirScriptler](HazirScriptler/README.md) klasöründe her türü için hazır script var.
+
+**Önce hepsini deneyeni çalıştır.** Script'i soru dosyasının yanına koy:
 
 ```bash
-mkdir ac && cp challenge.zip ac/ && cd ac
-while f=$(ls *.zip 2>/dev/null | head -1) && [ -n "$f" ]; do
-  mv "$f" eski.arsiv
-  unzip -o -q eski.arsiv && rm eski.arsiv || break
-done
-ls
+sudo apt install p7zip-full john libimage-exiftool-perl zbar-tools
+python3 00_hepsini_dene.py challenge.zip
 ```
 
-Parola sorarsa bir önceki dosyanın adı parola olabilir.
+**Olmazsa** ilk 2-3 katmanı elle aç, parolanın nereden geldiğini anla ve uygun script'i seç:
+
+| Parola nerede? | Script |
+|---|---|
+| Parola yok | [01_sifresiz.py](HazirScriptler/01_sifresiz.py) |
+| Hepsinde aynı | [02_ayni_sifre.py](HazirScriptler/02_ayni_sifre.py) |
+| Dosyanın adında | [03_sifre_dosya_adi.py](HazirScriptler/03_sifre_dosya_adi.py) |
+| Yandaki yazı dosyasında | [04_sifre_txt_icinde.py](HazirScriptler/04_sifre_txt_icinde.py) |
+| Yandaki dosyada, Base64 veya Hex olarak | [05_sifre_base64.py](HazirScriptler/05_sifre_base64.py) |
+| Yandaki resmin EXIF bilgisinde | [06_sifre_exif.py](HazirScriptler/06_sifre_exif.py) |
+| QR kodda | [07_sifre_qr.py](HazirScriptler/07_sifre_qr.py) |
+| ZIP'in notunda (`unzip -z challenge.zip`) | [08_sifre_zip_notunda.py](HazirScriptler/08_sifre_zip_notunda.py) |
+| Her katmanda bir sayı (PIN) | [09_sifre_pin.py](HazirScriptler/09_sifre_pin.py) |
+| İpucu yok, yaygın bir kelime | [10_sifre_wordlist.py](HazirScriptler/10_sifre_wordlist.py) |
+| Hash olarak verilmiş | [11_sifre_hash.py](HazirScriptler/11_sifre_hash.py) |
+
+**Benzer sorular:**
+
+| Soru | Script |
+|---|---|
+| Resmin içinde ZIP, ZIP'in içinde resim | [12_resim_icinde_zip.py](HazirScriptler/12_resim_icinde_zip.py) |
+| Çok sayıda ZIP, her birinde bir harf | [13_parcalari_birlestir.py](HazirScriptler/13_parcalari_birlestir.py) |
+| Defalarca Base64 yapılmış yazı | [14_base64_matruska.py](HazirScriptler/14_base64_matruska.py) |
 
 ## 4. QR kod ve barkod
 
