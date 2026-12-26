@@ -12,6 +12,8 @@ Sana bir sunucuya giriş bilgisi verilir. Görevin sunucunun içinde flag'i bulm
 | "Permission denied" diyor, root olmam gerek | [4](#4-yetki-yükseltme) |
 | Sunucuda servis, Docker veya veritabanı var | [5](#5-başka-nereye-bakmalıyım) |
 
+> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
+
 ## 1. Bağlan
 
 ```bash
@@ -38,7 +40,7 @@ id
 ls -la
 ls -la ~ /home/* 2>/dev/null
 cat ~/.bash_history 2>/dev/null
-env | grep -iE 'flag|ctf|pass'
+env | grep -iE 'YARISMA|flag|ctf|pass'
 ```
 
 `ls -la` gizli dosyaları da gösterir. Adı nokta ile başlayanlar gizlidir.
@@ -47,10 +49,8 @@ env | grep -iE 'flag|ctf|pass'
 
 ```bash
 find / -iname '*flag*' -type f 2>/dev/null | grep -vE '^/(proc|sys)'
-grep -rIlE 'CTF\{' /home /opt /var /tmp /etc /srv /root 2>/dev/null
+grep -rIliE 'YARISMA\{|CTF\{' /home /opt /var /tmp /etc /srv /root 2>/dev/null
 ```
-
-`CTF\{` yerine yarışmanın flag ön ekini yaz.
 
 **Son değişen dosyalar:**
 
@@ -66,7 +66,7 @@ find / -type f -mmin -600 2>/dev/null | grep -vE '^/(proc|sys|run)' | head -50
 | Adı `--not--` gibi | `cat -- --not--` |
 | Adında boşluk var | `cat "dosya adi.txt"` |
 | Ekrana saçma karakterler geldi | `file dosya`, sonra `strings dosya` |
-| Dosya çok uzun | `grep -iE 'flag\|ctf' dosya` |
+| Dosya çok uzun | `grep -iE 'YARISMA\|flag\|ctf' dosya` |
 | Tek farklı satırı bul | `sort dosya \| uniq -u` |
 | İki dosyanın farkı | `diff bir.txt iki.txt` |
 | Base64, Hex | `base64 -d dosya`, `xxd -r -p dosya` |

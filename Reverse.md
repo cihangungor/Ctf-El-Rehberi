@@ -10,6 +10,8 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 >
 > Mobil (APK) sorular ayrı rehberdedir.
 
+> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
+
 ## Yol haritası
 
 1. [DIE ile türüne bak](#1-die-ile-türüne-bak)
@@ -65,8 +67,8 @@ Kolay sorularda flag veya parola programın içinde düz yazı olarak durur.
 **Kali'de:**
 
 ```bash
-strings challenge.exe | grep -iE 'flag|ctf|pass|pwd|parola|ifre|key|anahtar|secret|gizli|token|serial|lisans|licen|login|giri|user|admin|correct|wrong|dogru|yanl|success|fail|congrat|tebrik|http'
-strings -e l challenge.exe | grep -iE 'flag|ctf|pass|pwd|parola|ifre|key|anahtar|secret|gizli|token|serial|lisans|licen|login|giri|user|admin|correct|wrong|dogru|yanl|success|fail|congrat|tebrik|http'
+strings challenge.exe | grep -iE 'YARISMA|flag|ctf|pass|pwd|parola|ifre|key|anahtar|secret|gizli|token|serial|lisans|licen|login|giri|user|admin|correct|wrong|dogru|yanl|success|fail|congrat|tebrik|http'
+strings -e l challenge.exe | grep -iE 'YARISMA|flag|ctf|pass|pwd|parola|ifre|key|anahtar|secret|gizli|token|serial|lisans|licen|login|giri|user|admin|correct|wrong|dogru|yanl|success|fail|congrat|tebrik|http'
 ```
 
 İkinci komut önemlidir: Windows ve .NET programlarındaki bazı yazılar yalnızca `-e l` ile görünür.
@@ -75,7 +77,7 @@ strings -e l challenge.exe | grep -iE 'flag|ctf|pass|pwd|parola|ifre|key|anahtar
 
 | Ne arıyorsun? | Kelimeler |
 |---|---|
-| Flag | `flag`, `ctf`, `{`, yarışmanın flag ön eki |
+| Flag | **Yarışmanın flag ön eki** (`YARISMA` yerine), `flag`, `ctf`, `{` |
 | Parola | `pass`, `password`, `pwd`, `parola`, `sifre`, `şifre` |
 | Anahtar | `key`, `anahtar`, `secret`, `gizli`, `token`, `serial`, `license`, `lisans` |
 | Giriş | `login`, `giris`, `user`, `kullanici`, `admin`, `root` |

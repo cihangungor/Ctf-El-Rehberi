@@ -16,7 +16,7 @@ Sana bir web sitesi adresi verilir. Kolay soruların çoğu yalnızca tarayıcı
 
 | Nereye? | Nasıl? | Ne arıyorsun? |
 |---|---|---|
-| Kaynak kod | `Ctrl+U`, sonra `Ctrl+F` | `flag`, `ctf`, `<!--`, `password`, `admin`, `hidden` |
+| Kaynak kod | `Ctrl+U`, sonra `Ctrl+F` | **Yarışmanın flag ön eki**, `flag`, `ctf`, `<!--`, `password`, `admin`, `hidden` |
 | JavaScript dosyaları | Kaynak koddaki `.js` bağlantılarına tıkla | Parola, gizli adres, `if (...)` kontrolü |
 | Gizli sayfalar | Adresin sonuna `/robots.txt` yaz | `Disallow` satırındaki sayfaları aç |
 | Çerezler | `F12` → `Application` (Firefox'ta `Storage`) → `Cookies` | `admin=0`, `role=user`, Base64 metin |

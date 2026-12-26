@@ -19,12 +19,14 @@ Sana bir disk kopyası, bellek dökümü, log veya veritabanı verilir. Tabloda 
 
 > **Soruyu dikkatli oku.** Cevap her zaman gizli bir flag değildir. "Saldırganın IP adresi nedir?" gibi sorularda cevabı bulup flag formatına sen yazarsın.
 
+> **⚠️ Önce flag formatını öğren!** Komutlarda `YARISMA` yazan yere yarışmanın flag ön ekini yaz. Örneğin format `BAYRAK{...}` ise `YARISMA|flag|ctf` yerine `bayrak|flag|ctf` yaz. Değiştirmezsen flag dosyada olduğu halde **göremeyebilirsin**.
+
 ## 1. Her dosyada önce bunu dene
 
 ```bash
 file challenge.img
-strings challenge.img | grep -iE 'flag|ctf\{|pass|secret' | head -50
-strings -e l challenge.img | grep -iE 'flag|ctf\{|pass|secret' | head -50
+strings challenge.img | grep -iE 'YARISMA|flag|ctf\{|pass|secret' | head -50
+strings -e l challenge.img | grep -iE 'YARISMA|flag|ctf\{|pass|secret' | head -50
 ```
 
 Şanslıysan flag burada çıkar. `-e l` Windows'un kullandığı yazıları gösterir, ikisini de çalıştır.
@@ -49,7 +51,7 @@ mmls challenge.img
 mkdir -p cikti
 tsk_recover -e -o 2048 challenge.img cikti
 find cikti -type f | head -100
-grep -raiE 'flag|ctf\{' cikti
+grep -raiE 'YARISMA|flag|ctf\{' cikti
 ```
 
 `mmls` hata veriyorsa `-o 2048` kısmını silip dene.
@@ -111,7 +113,7 @@ vol -f challenge.raw windows.info
 vol -f challenge.raw windows.pstree
 vol -f challenge.raw windows.cmdline
 vol -f challenge.raw windows.netscan
-vol -f challenge.raw windows.filescan | grep -iE 'flag|desktop|\.txt|\.zip|\.kdbx'
+vol -f challenge.raw windows.filescan | grep -iE 'YARISMA|flag|desktop|\.txt|\.zip|\.kdbx'
 vol -f challenge.raw windows.hashdump
 ```
 
@@ -182,7 +184,7 @@ Bir IP çok kez `Failed`, sonra `Accepted` ise parola deneyerek girmiştir. `.gz
 ```bash
 sudo apt install python3-evtx
 evtx_dump.py challenge.evtx > olaylar.xml
-grep -iE 'flag|ctf\{' olaylar.xml
+grep -iE 'YARISMA|flag|ctf\{' olaylar.xml
 grep -A 45 -E '<EventID[^>]*>4624<' olaylar.xml | less
 ```
 
@@ -208,8 +210,8 @@ En kolayı menülü araçtır: `sudo apt install sqlitebrowser`, sonra `sqlitebr
 Terminalden bütün veritabanında ara:
 
 ```bash
-sqlite3 challenge.db .dump | grep -iE 'flag|ctf\{|pass'
-strings challenge.db | grep -iE 'flag|ctf\{|pass'
+sqlite3 challenge.db .dump | grep -iE 'YARISMA|flag|ctf\{|pass'
+strings challenge.db | grep -iE 'YARISMA|flag|ctf\{|pass'
 ```
 
 İkinci komut **silinmiş** kayıtları da gösterebilir.
@@ -233,7 +235,7 @@ Telefon imajı ise [Mobil rehberine](Mobil.md) bak.
 
 ```bash
 sudo apt install poppler-utils
-pdftotext challenge.pdf - | grep -iE 'flag|ctf'
+pdftotext challenge.pdf - | grep -iE 'YARISMA|flag|ctf'
 pdfdetach -list challenge.pdf
 pdfimages -all challenge.pdf resim
 exiftool challenge.pdf
