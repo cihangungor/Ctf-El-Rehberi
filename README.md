@@ -8,3 +8,4 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 - [Tersine Mühendislik (Reverse)](Reverse.md)
 - [Misc (Karışık)](Misc.md)
 - [Network (Ağ Trafiği)](Network.md)
+- [Forensics (Adli Bilişim)](Forensics.md)
