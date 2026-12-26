@@ -3,14 +3,16 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 
 ## Rehberler
 
-- [Kriptografi (Crypto)](Crypto.md)
-- [Steganografi (Stego)](Stego.md)
-- [Tersine Mühendislik (Reverse)](Reverse.md)
-- [Misc (Karışık)](Misc.md)
-- [Network (Ağ Trafiği)](Network.md)
-- [Forensics (Adli Bilişim)](Forensics.md)
-- [Web](Web.md)
-- [Mobil (Android)](Mobil.md)
-- [OSINT](Osint.md)
-- [Linux (Sistem)](Linux.md)
-- [Pwn](Pwn.md)
+| Elindeki | Rehber |
+|---|---|
+| Anlamsız metin, sayı, sembol, hash, RSA | [Crypto](Crypto.md) |
+| Resim, ses, GIF | [Stego](Stego.md) |
+| `.exe` veya Linux programı | [Reverse](Reverse.md) |
+| Program ve `nc adres port` | [Pwn](Pwn.md) |
+| Web sitesi adresi | [Web](Web.md) |
+| `.pcap`, `.pcapng` | [Network](Network.md) |
+| Disk, bellek, log, veritabanı, belge | [Forensics](Forensics.md) |
+| `.apk`, telefon imajı | [Mobil](Mobil.md) |
+| Fotoğraf, kullanıcı adı, "burası neresi?" | [OSINT](Osint.md) |
+| Sunucuya giriş bilgisi (`ssh`) | [Linux](Linux.md) |
+| Parolalı ZIP, QR kod, diğer her şey | [Misc](Misc.md) |
