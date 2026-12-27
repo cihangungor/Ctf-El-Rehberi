@@ -156,6 +156,8 @@ Devamı: [Web rehberi](Web.md)
 hydra -l kullanici -P /usr/share/wordlists/rockyou.txt ssh://10.0.2.5
 ```
 
+Makinedeki web sitesinde isimler, hobiler varsa parola onlardan olabilir: [siteden parola listesi üret](Wordlistler/OzelListe.md)
+
 > **Altın kural:** Bulduğun her parolayı her kullanıcıda dene. Web sitesinde bulduğun parola SSH'de de çalışabilir.
 
 SSH `no matching host key type` hatası verirse: `ssh -oHostKeyAlgorithms=+ssh-rsa kullanici@10.0.2.5`

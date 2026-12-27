@@ -18,6 +18,8 @@ cd Ctf-El-Rehberi/Wordlistler
 
 ## Parola listeleri
 
+> Soru "parola sitedeki bir kelime" veya "adım ve doğum yılım" gibi ipucu veriyorsa → [CeWL ve Crunch ile kendi listeni üret](OzelListe.md)
+
 | Dosya | Ne zaman? |
 |---|---|
 | `parola/rockyou_ilk_1000.txt` | Siteye veya SSH'a parola denerken. Kısa sürer |

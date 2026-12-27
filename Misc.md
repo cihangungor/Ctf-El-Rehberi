@@ -96,8 +96,10 @@ john --incremental=digits hash.txt
 
 ```bash
 printf '%s\n' 'pendik' 'Pendik' 'pendik2026' > liste.txt
-john --wordlist=liste.txt --rules hash.txt
+john --wordlist=liste.txt --rules=Jumbo hash.txt
 ```
+
+Parola bir sitedeki kelimelerdense veya kalıbını biliyorsan (`pendik` + 4 rakam): [CeWL ve Crunch ile liste üret](Wordlistler/OzelListe.md)
 
 ### Arşiv açılmıyor
 
