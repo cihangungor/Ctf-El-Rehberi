@@ -6,6 +6,7 @@ Sık çıkan soruları senin yerine çözen scriptler. Kod bilmen gerekmez. Konu
 |---|---|---|
 | Misc | [icicezip](misc/icicezip/README.md) | Arşivin içinden arşiv çıkıyor (matruşka) |
 | Misc | [arsiv](misc/arsiv/README.md) | Tek bir RAR, 7z, ZIP: tanınmıyor, açılmıyor, parola istiyor, parçalı |
+| Misc | [qr](misc/qr/README.md) | Binlerce QR kod, köşesi silinmiş QR, yazı olarak verilmiş QR |
 
 ## Yarışmadan önce
 
@@ -15,10 +16,18 @@ Sık çıkan soruları senin yerine çözen scriptler. Kod bilmen gerekmez. Konu
 git clone https://github.com/cihangungor/Ctf-El-Rehberi
 sudo apt update
 sudo apt install 7zip unrar john wordlists libimage-exiftool-perl zbar-tools zstd lz4 lzip lzop brotli lhasa
+sudo apt install python3-opencv python3-pyzbar poppler-utils
 sudo gunzip /usr/share/wordlists/rockyou.txt.gz
 ```
 
 Son komut "No such file" derse liste zaten açıktır.
+
+**Python kütüphanesi gerekir mi?**
+
+| Klasör | pip |
+|---|---|
+| icicezip, arsiv | Gerekmez, yukarıdaki araçlar yeter |
+| qr | `opencv-python`, `pyzbar`. Kali'de yukarıdaki `apt` komutu ikisini de kurar |
 
 ## Nasıl kullanılır?
 

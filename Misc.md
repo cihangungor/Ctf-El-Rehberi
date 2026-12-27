@@ -10,7 +10,7 @@ Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili b
 | Parola isteyen ZIP, RAR, 7z, PDF, Word, Excel | [2](#2-parolalı-dosyalar) |
 | İçinden sürekli arşiv çıkan ZIP, RAR, 7z | [3](#3-iç-içe-zip) |
 | Açılmayan, bozuk veya parçalı arşiv | [Arşiv açılmıyor](#arşiv-açılmıyor) |
-| QR kod veya barkod | [4](#4-qr-kod-ve-barkod) |
+| QR kod, barkod, binlerce QR | [4](#4-qr-kod-ve-barkod) |
 | Boş veya normal görünen metin | [5](#5-görünmeyen-metin) |
 | `.git` klasörü | [6](#6-git-deposu) |
 | `nc adres port` | [7](#7-nc-ile-bağlanılan-sorular) |
@@ -98,6 +98,8 @@ john --wordlist=liste.txt --rules hash.txt
 
 ### Arşiv açılmıyor
 
+pip ile kütüphane kurman gerekmez.
+
 RAR, 7z, ZIP fark etmez. **Önce bunu çalıştır**, türünü söyler ve açar:
 
 ```bash
@@ -127,6 +129,8 @@ Script yoksa elle:
 ## 3. İç içe ZIP
 
 ZIP açılıyor, içinden yine ZIP çıkıyor (matruşka). Aynısı RAR, 7z ve diğerleriyle de olur, scriptler hepsini tanır. Onlarca katman olabilir, elle açma. [HazirScriptler](HazirScriptler/misc/icicezip/README.md) klasöründe her türü için hazır script var.
+
+pip ile kütüphane kurman gerekmez, aşağıdaki `apt` komutu yeter.
 
 **Önce hepsini deneyeni çalıştır.** Script'i soru dosyasının yanına koy:
 
@@ -172,14 +176,28 @@ sudo apt install zbar-tools
 zbarimg challenge.png
 ```
 
-**Okumadıysa sırayla dene:**
+Okumadıysa veya çok sayıda QR varsa aşağıdaki scriptleri kullan. **Önce kütüphaneleri kur:**
 
-1. Renkleri ters çevir: `convert challenge.png -negate ters.png`, sonra tekrar `zbarimg ters.png`
-2. Büyüt: `convert challenge.png -scale 400% buyuk.png`
-3. Köşedeki büyük kareler eksikse resim düzenleyicide başka bir QR'dan kopyala.
-4. Hasarlıysa [QRazyBox](https://merri.cx/qrazybox/) ile onar (bilgisayardan aç).
+```bash
+sudo apt install python3-opencv python3-pyzbar poppler-utils
+```
 
-QR parçalara bölünmüşse parçaları bir resim düzenleyicide birleştir.
+Bulamazsa pip ile: `pip install opencv-python pyzbar --break-system-packages`
+
+| Durum | Script |
+|---|---|
+| PDF, resim, GIF veya klasörde yüzlerce, binlerce QR | [01_cok_qr.py](HazirScriptler/misc/qr/01_cok_qr.py) |
+| Çok küçük, soluk, renkli veya renkleri ters QR | [01_cok_qr.py](HazirScriptler/misc/qr/01_cok_qr.py) |
+| Köşedeki büyük kareler eksik | [02_kose_tamamla.py](HazirScriptler/misc/qr/02_kose_tamamla.py) |
+| 0 ve 1, `#`, `█` veya koordinat olarak yazılmış QR | [03_yazidan_qr.py](HazirScriptler/misc/qr/03_yazidan_qr.py) |
+
+```bash
+python3 01_cok_qr.py challenge.pdf stmctf
+```
+
+`stmctf` yerine yarışmanın flag formatını yaz. Bütün QR'ları okur, flag'i arar, parçalıysa birleştirir ve diğerlerine benzemeyenleri gösterir. Ayrıntı: [QR scriptleri](HazirScriptler/misc/qr/README.md)
+
+**Yine olmadıysa:** Hasarlı QR'ı [QRazyBox](https://merri.cx/qrazybox/) ile onar (bilgisayardan aç). Parçalara bölünmüş resmi bir resim düzenleyicide birleştir.
 
 ## 5. Görünmeyen metin
 
