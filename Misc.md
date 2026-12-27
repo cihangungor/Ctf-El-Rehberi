@@ -16,6 +16,7 @@ Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili b
 | `nc adres port` | [7](#7-nc-ile-bağlanılan-sorular) |
 | Sohbet botu, yapay zekâ | [8](#8-sohbet-botu) |
 | Garip, anlamsız metin | [Crypto rehberi](Crypto.md) |
+| Video | [9](#9-video) |
 | Resim veya ses | [Stego rehberi](Stego.md) |
 
 ## 1. Dosyayı tanı
@@ -270,12 +271,40 @@ python3 coz.py
 
 Flag'i saklayan bir botla konuşman gerekiyorsa → [AI rehberi](AI.md)
 
+## 9. Video
+
+Flag tek bir karede görünüp kaybolabilir. **Önce araçları ve kütüphaneleri kur:**
+
+```bash
+sudo apt install ffmpeg tesseract-ocr python3-opencv python3-pyzbar
+```
+
+Kütüphaneleri bulamazsa pip ile: `pip install opencv-python pyzbar --break-system-packages`
+
+Sonra [01_video_tara.py](HazirScriptler/misc/video/01_video_tara.py) scriptini çalıştır:
+
+```bash
+python3 01_video_tara.py challenge.mp4 stmctf
+```
+
+`stmctf` yerine yarışmanın flag formatını yaz. Script gizli kareyi, QR'ı ve yazıyı arar; altyazıya, video bilgisine ve dosyanın sonuna eklenmiş ZIP'e de bakar.
+
+**Flag ekrana yazılmadıysa** `video_sonuc/supheli_kareler.png` resmini aç. Bir an görünüp kaybolan her şey oradadır. Ayrıntı: [video scripti](HazirScriptler/misc/video/README.md)
+
+**Elle bakmak için** bütün kareleri çıkar:
+
+```bash
+mkdir kareler
+ffmpeg -i challenge.mp4 -vsync 0 kareler/%05d.png
+```
+
 ## Takıldım
 
 - [ ] Soru başlığını Google'da arattım.
 - [ ] Çıkan her yeni dosyaya tekrar `file` ve `strings` uyguladım.
 - [ ] Bulduğum garip metni CyberChef `Magic` ile denedim.
 - [ ] Açılmayan arşivde `03_bozuk_arsiv_onar.py` ve `04_sahte_sifre.py` denedim.
+- [ ] Video varsa şüpheli karelere ve sesin spektrogramına baktım.
 - [ ] Resim varsa Stego rehberine baktım.
 - [ ] Başlıktaki kelimeyi parola olarak denedim.
 

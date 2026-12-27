@@ -26,3 +26,4 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | İç içe açılan ZIP, RAR, 7z (matruşka) | [Hazır script: icicezip](HazirScriptler/misc/icicezip/README.md) |
 | Açılmayan, bozuk, parçalı arşiv | [Hazır script: arsiv](HazirScriptler/misc/arsiv/README.md) |
 | Binlerce veya bozuk QR kod | [Hazır script: qr](HazirScriptler/misc/qr/README.md) |
+| Videoda gizlenmiş kare, yazı, QR | [Hazır script: video](HazirScriptler/misc/video/README.md) |
