@@ -135,7 +135,13 @@ sudo apt install 7zip unrar john libimage-exiftool-perl zbar-tools
 python3 00_hepsini_dene.py challenge.zip
 ```
 
-**Olmazsa** ilk 2-3 katmanı elle aç, parolanın nereden geldiğini anla ve uygun script'i seç:
+**Olmazsa** ilk 2-3 katmanı elle aç, düzeni anla ve [sihirbazı](HazirScriptler/misc/icicezip/15_sihirbaz.py) çalıştır. Türlerin sırasını ve parolanın yerini sorar, ona göre açar:
+
+```bash
+python3 15_sihirbaz.py challenge.zip
+```
+
+**Soru sormayan, kısa bir script istersen** parolanın yerine göre seç:
 
 | Parola nerede? | Script |
 |---|---|

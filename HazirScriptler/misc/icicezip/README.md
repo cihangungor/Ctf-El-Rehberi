@@ -19,6 +19,26 @@ Bütün yolları sırayla dener: yandaki yazı dosyası, dosya adı, ZIP/RAR not
 python3 00_hepsini_dene.py challenge.zip parola
 ```
 
+## Sırayı veya parolanın yerini biliyorsan: sihirbaz
+
+İlk 2-3 katmanı elle açtın ve düzeni anladın (örnek: ZIP → RAR → gz, sonra baştan). Sihirbaz sana sorar, cevabına göre açar:
+
+```bash
+python3 15_sihirbaz.py challenge.zip
+```
+
+| Sorduğu | Cevap |
+|---|---|
+| Sıkıştırma türü hep aynı mı? | `E` tek tür seç, `H` sırayla seç (`0` ile bitir), `B` kendisi tanısın |
+| Parola var mı? | `H` düz açar, `E` parolanın yerini sorar |
+| Parolanın yeri her katmanda aynı mı? | `H` dersen yerleri de sırayla seçersin |
+| Flag formatı? | Yarışmanın formatı, örneğin `stmctf`. Bilmiyorsan Enter |
+
+- Diziyi bir kez gir, sonuna gelince baştan tekrarlar.
+- Arada **Base64, Hex veya ters çevrilmiş** katman varsa onu da sıraya ekle.
+- `parola1`, `parola2`, `parola3` gibi artan parolalar için **Kalıplı** seçeneğini kullan, `parola#` yaz.
+- Takılırsa durur ve sorar: parolayı elle yazabilir veya başka yer seçebilirsin. Baştan başlamaz.
+
 ## Olmazsa soruya uygun olanı seç
 
 | Script | Ne zaman? | Örnek soru |
