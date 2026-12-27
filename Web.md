@@ -86,6 +86,8 @@ Tek tek dene, cevaptaki **değişikliğe** bak. Bir şey değiştiyse doğru yol
 
 Türü bulduysan aşağıdaki kısa listelere bak. Yetmezse türün adını [PortSwigger Academy](https://portswigger.net/web-security/all-topics) sayfasında aç; her tür için örnek vardır.
 
+Denenecek satırların uzun listeleri ve otomatik deneme komutları: [Wordlistler](Wordlistler/README.md#web-payload-listeleri)
+
 ### 4.1. SQL Injection
 
 **Giriş formunda** kullanıcı adına sırayla yaz, parolaya rastgele bir şey yaz:
@@ -174,6 +176,8 @@ nmap -sV challenge.site
 # Bilinen eksikler
 nikto -h http://challenge.site
 ```
+
+Çıkmadıysa Türkçe sayfa adlarını ve gizli dosyaları dene: [Wordlistler](Wordlistler/README.md#web-gizli-sayfa-bulma)
 
 Gobuster çıktısında `200` ve `301` olan satırları tarayıcıda aç. `403` olanın altındaki dosyaları da tara.
 

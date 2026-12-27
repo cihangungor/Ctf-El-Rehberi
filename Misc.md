@@ -71,6 +71,8 @@ john --show hash.txt
 
 Bulunan parola `--show` çıktısında ilk iki noktadan sonra yazar. Son komut parolayı sorar.
 
+**rockyou'da çıkmadı mı?** Türkçe parola listesini ve diğerlerini dene: [Wordlistler](Wordlistler/README.md#parola-listeleri)
+
 **Diğer dosyalar:** Yalnızca ilk komut değişir. RAR'ı açarken `7z x` yerine `unrar x challenge.rar` yaz.
 
 | Dosya | İlk komut |
