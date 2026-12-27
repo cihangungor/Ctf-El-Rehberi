@@ -6,7 +6,7 @@ Numara sırasına göre açar ve içindekileri yan yana yazar (10, 2'den sonra g
 
 Kullanım:  python3 13_parcalari_birlestir.py klasor
            python3 13_parcalari_birlestir.py klasor parola
-Kurulum:   sudo apt install p7zip-full
+Kurulum:   sudo apt install 7zip unrar
 """
 import os, re, subprocess, sys
 
@@ -20,10 +20,12 @@ def sira(ad):
 
 sonuc = b""
 for ad in sorted(os.listdir(klasor), key=sira):
-    if not ad.lower().endswith((".zip", ".7z", ".rar", ".gz")):
+    if not ad.lower().endswith((".zip", ".7z", ".rar", ".gz", ".bz2", ".xz")):
         continue
-    r = subprocess.run(["7z", "x", "-so", "-p" + parola, os.path.join(klasor, ad)],
-                       capture_output=True, stdin=subprocess.DEVNULL)
+    komut = ["7z", "x", "-so", "-p" + parola]
+    if ad.lower().endswith(".rar"):
+        komut = ["unrar", "p", "-inul", "-p" + (parola or "-")]
+    r = subprocess.run(komut + [os.path.join(klasor, ad)], capture_output=True, stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         print("Açılamadı:", ad)
     sonuc += r.stdout.strip(b"\r\n")

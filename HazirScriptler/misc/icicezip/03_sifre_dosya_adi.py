@@ -1,17 +1,31 @@
 #!/usr/bin/env python3
 """
-ŞİFRE YANDAKİ YAZI DOSYASINDA
-Örnek: Açılan klasörde sonraki.zip ve sifre.txt var. Parola sifre.txt içinde yazıyor.
-'Parola: elma' gibi satırları da anlar.
+ŞİFRE DOSYA ADINDA
+Örnek: 8372.zip dosyasının parolası 8372 veya içindeki dosyanın adıdır.
 
-Kullanım:  python3 04_sifre_txt_icinde.py challenge.zip
-İlk ZIP'in parolasını biliyorsan sonuna ekle:  python3 04_sifre_txt_icinde.py challenge.zip parola
-Kurulum:   sudo apt install p7zip-full
+Kullanım:  python3 03_sifre_dosya_adi.py challenge.zip
+İlk ZIP'in parolasını biliyorsan sonuna ekle:  python3 03_sifre_dosya_adi.py challenge.zip parola
+Kurulum:   sudo apt install 7zip unrar
 """
 import os, re, shutil, subprocess, sys, tempfile
 
+def dosya_adlari(arsiv):
+    """Parola, dosyanın kendi adı veya içindeki dosyanın adı olabilir."""
+    adlar = [os.path.basename(arsiv)]
+    r = subprocess.run(["7z", "l", "-slt", "-ba", "-p", arsiv], capture_output=True, text=True,
+                       errors="ignore", stdin=subprocess.DEVNULL)
+    adlar += [os.path.basename(s[7:]) for s in r.stdout.splitlines() if s.startswith("Path = ")]
+    if shutil.which("unrar"):
+        r = subprocess.run(["unrar", "lb", "-p-", arsiv], capture_output=True, text=True,
+                           errors="ignore", stdin=subprocess.DEVNULL)
+        adlar += [os.path.basename(s) for s in r.stdout.splitlines()]
+    sonuclar = []
+    for ad in adlar:
+        sonuclar += [ad, ad.split(".")[0], os.path.splitext(ad)[0]]
+    return [a for a in dict.fromkeys(sonuclar) if a]
+
 def adaylar(arsiv):
-    return metinler(arsiv)
+    return dosya_adlari(arsiv)
 
 # ---------- Buradan aşağısını değiştirmene gerek yok ----------
 
@@ -22,21 +36,51 @@ while os.path.exists(CIKTI):
     _n += 1
     CIKTI = f"matruska_cikti_{_n}"
 
+def bas_oku(yol):
+    with open(yol, "rb") as f:
+        return f.read(33000)
+
+# 7z'nin tek başına açtığı türler: ZIP, 7z, gz, bz2, xz, Z, lzma, cab, arj, wim, ar, cpio, squashfs
+IMZALAR = (b"PK\x03\x04", b"7z\xbc\xaf", b"\x1f\x8b", b"BZh", b"\xfd7zXZ", b"\x1f\x9d", b"MSCF", b"\x60\xea",
+           b"MSWIM", b"!<arch>\n", b"070701", b"070707", b"\xc7\x71", b"hsqs")
+# Ayrı araç isteyen türler
+ARACLAR = {b"\x28\xb5\x2f\xfd": "zstd", b"\x04\x22\x4d\x18": "lz4", b"LZIP": "lzip", b"\x89LZO": "lzop"}
+
 def arsiv_mi(yol):
     """Dosyanın uzantısına değil, ilk baytlarına bakar."""
-    with open(yol, "rb") as f:
-        bas = f.read(300)
-    return (bas.startswith((b"PK\x03\x04", b"7z\xbc\xaf", b"Rar!", b"\x1f\x8b", b"BZh", b"\xfd7zXZ"))
-            or bas[257:262] == b"ustar")
+    bas = bas_oku(yol)
+    return (bas.startswith(IMZALAR) or bas.startswith(b"Rar!") or bas[:4] in ARACLAR
+            or bas[257:262] == b"ustar" or bas[2:5] == b"-lh" or bas[32769:32774] == b"CD001"
+            or (bas[:3] == b"\x5d\0\0" and bas[5:13] == b"\xff" * 8) or yol.endswith(".br"))
+
+def arac_lazim(arac):
+    if not shutil.which(arac):
+        sys.exit(f"Bu arşiv için önce kur: sudo apt install {arac}")
 
 def ac(arsiv, klasor, parola):
     """Arşivi açmayı dener. Parola doğruysa True döner."""
-    r = subprocess.run(["7z", "x", "-y", "-p" + parola, "-o" + klasor, arsiv],
-                       capture_output=True, stdin=subprocess.DEVNULL)
+    bas = bas_oku(arsiv)
+    tek = "brotli" if arsiv.endswith(".br") else ARACLAR.get(bas[:4])
+    os.makedirs(klasor, exist_ok=True)
+    if tek:                                 # zst, lz4, lz, lzo, br: tek dosya sıkıştırır
+        arac_lazim(tek)
+        hedef = os.path.join(klasor, os.path.splitext(os.path.basename(arsiv))[0])
+        with open(arsiv, "rb") as giris, open(hedef, "wb") as cikis:
+            r = subprocess.run([tek, "-dc"], stdin=giris, stdout=cikis, stderr=subprocess.DEVNULL)
+    elif bas.startswith(b"Rar!"):
+        arac_lazim("unrar")
+        r = subprocess.run(["unrar", "x", "-y", "-p" + (parola or "-"), arsiv, klasor + "/"],
+                           capture_output=True, stdin=subprocess.DEVNULL)
+    else:
+        r = subprocess.run(["7z", "x", "-y", "-p" + parola, "-o" + klasor, arsiv],
+                           capture_output=True, stdin=subprocess.DEVNULL)
     if r.returncode in (0, 1):
         return True
     shutil.rmtree(klasor, ignore_errors=True)
     return False
+
+def parola_alir(arsiv):
+    return bas_oku(arsiv).startswith((b"PK", b"7z", b"Rar!"))
 
 def dosyalar(klasor):
     return sorted(os.path.join(k, d) for k, _, ds in os.walk(klasor) for d in ds)
@@ -71,7 +115,7 @@ def basla():
     if len(sys.argv) < 2 or not os.path.isfile(sys.argv[1]):
         sys.exit("Kullanım: python3 " + os.path.basename(sys.argv[0]) + " challenge.zip [ilk_parola]")
     if not shutil.which("7z"):
-        sys.exit("Önce kur: sudo apt install p7zip-full")
+        sys.exit("Önce kur: sudo apt install 7zip")
     bilinen = [""] + sys.argv[2:3]          # denenecek ve daha önce işe yaramış parolalar
     sira, no = [sys.argv[1]], 0
     while sira:
@@ -82,7 +126,7 @@ def basla():
             if ac(arsiv, klasor, parola):
                 break
         else:
-            for parola in adaylar(arsiv):
+            for parola in adaylar(arsiv) if parola_alir(arsiv) else []:
                 if ac(arsiv, klasor, parola):
                     break
             else:
@@ -92,7 +136,8 @@ def basla():
         print(f"[{no}] açıldı: {os.path.basename(arsiv)}" + (f"   parola: {parola}" if parola else ""))
         if parola:
             bilinen = [parola] + [b for b in bilinen if b != parola][:20]
-        sira += [y for y in dosyalar(klasor) if arsiv_mi(y)]
+        # .part2.rar, .part3.rar ... ayrıca açılmaz, ilk parçayla birlikte açılır
+        sira += [y for y in dosyalar(klasor) if arsiv_mi(y) and not re.search(r"\.part0*([2-9]|\d\d+)\.rar$", y)]
     sonuc()
 
 def sonuc():

@@ -23,4 +23,5 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | Firmware, sinyal kaydı, MQTT, Arduino, Flipper | [IoT](IoT.md) |
 | Sohbet botu, yapay zekâ modeli | [AI](AI.md) |
 | Parolalı ZIP, QR kod, diğer her şey | [Misc](Misc.md) |
-| İç içe açılan ZIP (matruşka) | [HazirScriptler](HazirScriptler/README.md) |
+| İç içe açılan ZIP, RAR, 7z (matruşka) | [Hazır script: icicezip](HazirScriptler/misc/icicezip/README.md) |
+| Açılmayan, bozuk, parçalı arşiv | [Hazır script: arsiv](HazirScriptler/misc/arsiv/README.md) |

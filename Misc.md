@@ -8,7 +8,8 @@ Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili b
 |---|---|
 | Ne olduğunu bilmediğim bir dosya | [1](#1-dosyayı-tanı) |
 | Parola isteyen ZIP, RAR, 7z, PDF, Word, Excel | [2](#2-parolalı-dosyalar) |
-| İçinden sürekli ZIP çıkan ZIP | [3](#3-iç-içe-zip) |
+| İçinden sürekli arşiv çıkan ZIP, RAR, 7z | [3](#3-iç-içe-zip) |
+| Açılmayan, bozuk veya parçalı arşiv | [Arşiv açılmıyor](#arşiv-açılmıyor) |
 | QR kod veya barkod | [4](#4-qr-kod-ve-barkod) |
 | Boş veya normal görünen metin | [5](#5-görünmeyen-metin) |
 | `.git` klasörü | [6](#6-git-deposu) |
@@ -37,8 +38,10 @@ xxd challenge | head
 
 | Sonuç | Yap |
 |---|---|
-| `Zip archive`, `7-zip`, `RAR` | `7z x challenge` |
-| `gzip`, `bzip2`, `XZ`, `tar` | `7z x challenge` (çıkanı tekrar `file` ile kontrol et) |
+| `Zip archive`, `7-zip` | `7z x challenge` |
+| `RAR archive` | `unrar x challenge` (`sudo apt install unrar`) |
+| `gzip`, `bzip2`, `XZ`, `tar`, `cpio`, `ISO 9660` | `7z x challenge` (çıkanı tekrar `file` ile kontrol et) |
+| `Zstandard`, `LZ4`, `lzip`, `lzop` | `zstd -dc < challenge > cikti` (araç adı: `zstd`, `lz4`, `lzip`, `lzop`) |
 | `Microsoft Word`, `Excel`, `OOXML` | `7z x challenge -oicerik`, sonra `grep -riE 'yarismaformati{\|flag{' icerik` |
 | `ASCII text` | `cat challenge` |
 | `data` | Dosya başlığı bozuk olabilir → [Stego rehberi, Bölüm 2](Stego.md) |
@@ -50,7 +53,7 @@ xxd challenge | head
 **Olmadıysa** hazırlık (bir kez):
 
 ```bash
-sudo apt install john wordlists p7zip-full
+sudo apt install john wordlists 7zip unrar
 sudo gunzip /usr/share/wordlists/rockyou.txt.gz
 ```
 
@@ -67,7 +70,7 @@ john --show hash.txt
 
 Bulunan parola `--show` çıktısında ilk iki noktadan sonra yazar. Son komut parolayı sorar.
 
-**Diğer dosyalar:** Yalnızca ilk komut değişir.
+**Diğer dosyalar:** Yalnızca ilk komut değişir. RAR'ı açarken `7z x` yerine `unrar x challenge.rar` yaz.
 
 | Dosya | İlk komut |
 |---|---|
@@ -93,14 +96,42 @@ printf '%s\n' 'pendik' 'Pendik' 'pendik2026' > liste.txt
 john --wordlist=liste.txt --rules hash.txt
 ```
 
+### Arşiv açılmıyor
+
+RAR, 7z, ZIP fark etmez. **Önce bunu çalıştır**, türünü söyler ve açar:
+
+```bash
+sudo apt install 7zip unrar
+python3 01_tani_ve_ac.py challenge
+```
+
+| Durum | Script |
+|---|---|
+| Tür belli değil, uzantı yanlış | [01_tani_ve_ac.py](HazirScriptler/misc/arsiv/01_tani_ve_ac.py) |
+| Parola istiyor | [02_parola_bul.py](HazirScriptler/misc/arsiv/02_parola_bul.py) (sorudaki kelimeleri sonuna ekle) |
+| Bozuk, ilk baytları değiştirilmiş, ters çevrilmiş veya Hex/Base64 yazısı | [03_bozuk_arsiv_onar.py](HazirScriptler/misc/arsiv/03_bozuk_arsiv_onar.py) |
+| ZIP parola istiyor ama ipucu yok (sahte şifre) | [04_sahte_sifre.py](HazirScriptler/misc/arsiv/04_sahte_sifre.py) |
+| `.part1.rar`, `.001`, `.z01`, `xaa` gibi parçalar | [05_parcali_arsiv.py](HazirScriptler/misc/arsiv/05_parcali_arsiv.py) |
+| Şifreli arşivde 1-5 baytlık küçük dosyalar | [06_crc_ile_oku.py](HazirScriptler/misc/arsiv/06_crc_ile_oku.py) |
+
+Script yoksa elle:
+
+| Durum | Yap |
+|---|---|
+| Parçalı RAR | Hepsi aynı klasördeyken `unrar x challenge.part1.rar` |
+| Parçalı 7z veya ZIP | `7z x challenge.7z.001` |
+| `xaa`, `xab`, `xac` | `cat xa* > hepsi`, sonra `file hepsi` |
+| RAR'da not var mı? | `unrar l challenge.rar` |
+| İlk baytlar bozuk mu? | `xxd challenge \| head -1` → ZIP `504b 0304`, RAR `5261 7221`, 7z `377a bcaf` olmalı |
+
 ## 3. İç içe ZIP
 
-ZIP açılıyor, içinden yine ZIP çıkıyor (matruşka). Onlarca katman olabilir, elle açma. [HazirScriptler](HazirScriptler/README.md) klasöründe her türü için hazır script var.
+ZIP açılıyor, içinden yine ZIP çıkıyor (matruşka). Aynısı RAR, 7z ve diğerleriyle de olur, scriptler hepsini tanır. Onlarca katman olabilir, elle açma. [HazirScriptler](HazirScriptler/misc/icicezip/README.md) klasöründe her türü için hazır script var.
 
 **Önce hepsini deneyeni çalıştır.** Script'i soru dosyasının yanına koy:
 
 ```bash
-sudo apt install p7zip-full john libimage-exiftool-perl zbar-tools
+sudo apt install 7zip unrar john libimage-exiftool-perl zbar-tools
 python3 00_hepsini_dene.py challenge.zip
 ```
 
@@ -108,25 +139,25 @@ python3 00_hepsini_dene.py challenge.zip
 
 | Parola nerede? | Script |
 |---|---|
-| Parola yok | [01_sifresiz.py](HazirScriptler/01_sifresiz.py) |
-| Hepsinde aynı | [02_ayni_sifre.py](HazirScriptler/02_ayni_sifre.py) |
-| Dosyanın adında | [03_sifre_dosya_adi.py](HazirScriptler/03_sifre_dosya_adi.py) |
-| Yandaki yazı dosyasında | [04_sifre_txt_icinde.py](HazirScriptler/04_sifre_txt_icinde.py) |
-| Yandaki dosyada, Base64 veya Hex olarak | [05_sifre_base64.py](HazirScriptler/05_sifre_base64.py) |
-| Yandaki resmin EXIF bilgisinde | [06_sifre_exif.py](HazirScriptler/06_sifre_exif.py) |
-| QR kodda | [07_sifre_qr.py](HazirScriptler/07_sifre_qr.py) |
-| ZIP'in notunda (`unzip -z challenge.zip`) | [08_sifre_zip_notunda.py](HazirScriptler/08_sifre_zip_notunda.py) |
-| Her katmanda bir sayı (PIN) | [09_sifre_pin.py](HazirScriptler/09_sifre_pin.py) |
-| İpucu yok, yaygın bir kelime | [10_sifre_wordlist.py](HazirScriptler/10_sifre_wordlist.py) |
-| Hash olarak verilmiş | [11_sifre_hash.py](HazirScriptler/11_sifre_hash.py) |
+| Parola yok | [01_sifresiz.py](HazirScriptler/misc/icicezip/01_sifresiz.py) |
+| Hepsinde aynı | [02_ayni_sifre.py](HazirScriptler/misc/icicezip/02_ayni_sifre.py) |
+| Dosyanın adında | [03_sifre_dosya_adi.py](HazirScriptler/misc/icicezip/03_sifre_dosya_adi.py) |
+| Yandaki yazı dosyasında | [04_sifre_txt_icinde.py](HazirScriptler/misc/icicezip/04_sifre_txt_icinde.py) |
+| Yandaki dosyada, Base64 veya Hex olarak | [05_sifre_base64.py](HazirScriptler/misc/icicezip/05_sifre_base64.py) |
+| Yandaki resmin EXIF bilgisinde | [06_sifre_exif.py](HazirScriptler/misc/icicezip/06_sifre_exif.py) |
+| QR kodda | [07_sifre_qr.py](HazirScriptler/misc/icicezip/07_sifre_qr.py) |
+| ZIP veya RAR'ın notunda (`unzip -z challenge.zip`, `unrar l challenge.rar`) | [08_sifre_zip_notunda.py](HazirScriptler/misc/icicezip/08_sifre_zip_notunda.py) |
+| Her katmanda bir sayı (PIN) | [09_sifre_pin.py](HazirScriptler/misc/icicezip/09_sifre_pin.py) |
+| İpucu yok, yaygın bir kelime | [10_sifre_wordlist.py](HazirScriptler/misc/icicezip/10_sifre_wordlist.py) |
+| Hash olarak verilmiş | [11_sifre_hash.py](HazirScriptler/misc/icicezip/11_sifre_hash.py) |
 
 **Benzer sorular:**
 
 | Soru | Script |
 |---|---|
-| Resmin içinde ZIP, ZIP'in içinde resim | [12_resim_icinde_zip.py](HazirScriptler/12_resim_icinde_zip.py) |
-| Çok sayıda ZIP, her birinde bir harf | [13_parcalari_birlestir.py](HazirScriptler/13_parcalari_birlestir.py) |
-| Defalarca Base64 yapılmış yazı | [14_base64_matruska.py](HazirScriptler/14_base64_matruska.py) |
+| Resmin içinde ZIP, ZIP'in içinde resim | [12_resim_icinde_zip.py](HazirScriptler/misc/icicezip/12_resim_icinde_zip.py) |
+| Çok sayıda ZIP, her birinde bir harf | [13_parcalari_birlestir.py](HazirScriptler/misc/icicezip/13_parcalari_birlestir.py) |
+| Defalarca Base64 yapılmış yazı | [14_base64_matruska.py](HazirScriptler/misc/icicezip/14_base64_matruska.py) |
 
 ## 4. QR kod ve barkod
 
@@ -220,6 +251,7 @@ Flag'i saklayan bir botla konuşman gerekiyorsa → [AI rehberi](AI.md)
 - [ ] Soru başlığını Google'da arattım.
 - [ ] Çıkan her yeni dosyaya tekrar `file` ve `strings` uyguladım.
 - [ ] Bulduğum garip metni CyberChef `Magic` ile denedim.
+- [ ] Açılmayan arşivde `03_bozuk_arsiv_onar.py` ve `04_sahte_sifre.py` denedim.
 - [ ] Resim varsa Stego rehberine baktım.
 - [ ] Başlıktaki kelimeyi parola olarak denedim.
 
