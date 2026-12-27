@@ -95,6 +95,7 @@ smbclient //10.0.2.5/PAYLASIM -N
 | Elindeki | Yap |
 |---|---|
 | Eski sürüm | [3.1. Metasploit](#31-metasploit-ile), olmazsa [VM_Linux, searchsploit](VM_Linux.md#52-searchsploit-ile) |
+| Sitede komut çalıştırabiliyorum veya dosya yükleyebiliyorum | [Reverse shell](ReverseShell.md#35-windows) |
 | Parola ve 5985 açık | `evil-winrm -i 10.0.2.5 -u kullanici -p 'parola'` |
 | Parola ve 3389 açık | `xfreerdp3 /v:10.0.2.5 /u:kullanici /p:'parola' /cert:ignore` |
 | Parola ama hangisi bilmiyorum | `nxc smb 10.0.2.5 -u kullanici -p 'parola'` → `[+]` görürsen parola doğru |

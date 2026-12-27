@@ -138,7 +138,9 @@ gobuster dir -u http://10.0.2.5 -w /usr/share/wordlists/dirb/common.txt -x php,t
 6. Giriş sayfası varsa `admin:admin`, `admin:password` dene.
 7. Site **WordPress** ise: `wpscan --url http://10.0.2.5 -e u`
 
-Devamı: [Web rehberi](Web.md)
+8. Kutulara ve adresteki değerlere [bu tablodaki](Web.md#4-ne-görüyorsun-ne-deneyeceksin) satırları dene. VM'lerde en çok [komut çalıştırma](Web.md#8-command-injection), [dosya yükleme](Web.md#10-dosya-yükleme), [LFI](Web.md#9-lfi-dosya-okuma) ve [SQL Injection](Web.md#6-sql-injection) çıkar.
+
+Komut çalıştırabildiysen veya dosya yükleyebildiysen → [Reverse shell](ReverseShell.md)
 
 ## 5. İçeri gir
 
@@ -148,6 +150,7 @@ Devamı: [Web rehberi](Web.md)
 | Kullanıcı adı **ve** parola | `ssh kullanici@10.0.2.5` |
 | Yalnızca kullanıcı adı | Parola denet (aşağıda) |
 | `id_rsa` dosyası | `chmod 600 id_rsa`, sonra `ssh -i id_rsa kullanici@10.0.2.5` |
+| Sitede komut çalıştırabiliyorum veya dosya yükleyebiliyorum | [Reverse shell](ReverseShell.md) |
 | Parolalı ZIP | [Misc rehberi](Misc.md#2-parolalı-dosyalar) |
 
 **Parola denetme** (yasak değilse):
@@ -314,6 +317,7 @@ cat /root/*.txt
 - [ ] Siteyi tarayıcıda gezdim, kaynak koda ve `robots.txt` dosyasına baktım.
 - [ ] nmap'teki **her** program adını ve sürümünü Google'da `exploit` kelimesiyle arattım.
 - [ ] Bulduğum her parolayı her kullanıcıda denedim.
+- [ ] Sitede komut çalıştırma veya dosya yükleme bulduysam [reverse shell](ReverseShell.md) denedim.
 - [ ] Sitede gördüğüm isimleri kullanıcı adı olarak denedim.
 - [ ] Başka bir kullanıcıya geçtiysem `sudo -l` komutunu **tekrar** yazdım.
 - [ ] Makine garip davranıyorsa snapshot'a döndüm.

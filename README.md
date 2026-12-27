@@ -12,6 +12,7 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | `.exe` veya Linux programı | [Reverse](Reverse.md) |
 | Program ve `nc adres port` | [Pwn](Pwn.md) |
 | Web sitesi adresi | [Web](Web.md) |
+| Sitede komut çalışıyor, makineye geçeceğim | [Reverse shell](ReverseShell.md) |
 | `.pcap`, `.pcapng` | [Network](Network.md) |
 | Disk, bellek, log, veritabanı, belge | [Forensics](Forensics.md) |
 | `.apk`, telefon imajı | [Mobil](Mobil.md) |
