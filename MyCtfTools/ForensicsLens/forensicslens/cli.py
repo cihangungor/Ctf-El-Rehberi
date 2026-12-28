@@ -34,6 +34,7 @@ def klasor_sec():
 
 def tara(mod, arg):
     try:
+        from .adcrypt import sifreli_mi
         from .motor import Motor
         from .rapor import DOSYA, NOT
     except ImportError as h:
@@ -57,6 +58,12 @@ def tara(mod, arg):
     print(f"ForensicsLens {__version__}  |  {mod}  |  format: {ad}")
     for h in hedef:
         m.yol_ekle(h)
+    kilitli = [y for y, _, _ in m.imajlar if sifreli_mi(y)]
+    if kilitli and sys.stdin.isatty():
+        try:
+            m.imaj_parolasi = input(f"{kilitli[0]} parolalı. Parolası (bilmiyorsan Enter, yaygın parolaları denerim): ").strip()
+        except EOFError:
+            pass
     n = len(m.dosyalar) + len(m.imajlar)
     if not n:
         sys.exit("İncelenecek dosya yok.")
@@ -94,7 +101,9 @@ def identify(arg):
         t, b = imaj.tur(y)
         print(f"\n{y}\n  Boy      : {os.path.getsize(y):,} bayt".replace(",", "."))
         if t == "disk":
-            print(f"  Tür      : disk imajı ({b})")
+            with open(y, "rb") as f:
+                kilitli = f.read(8) == b"ADCRYPT\0"
+            print(f"  Tür      : {'FTK Imager ile parolalanmış imaj' if kilitli else f'disk imajı ({b})'}")
             if b == "ham imaj" or b.startswith("ham"):
                 with open(y, "rb") as f:
                     p, notlar = imaj.bolumler(f, os.path.getsize(y))

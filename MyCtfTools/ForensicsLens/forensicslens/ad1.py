@@ -22,7 +22,7 @@ def parcalar(yol):
 
 
 class Oge:
-    __slots__ = ("yol", "klasor", "boy", "veri", "bilgi")
+    __slots__ = ("yol", "klasor", "boy", "veri", "bilgi", "silik", "akis")
 
 
 class Ad1:
@@ -30,7 +30,7 @@ class Ad1:
         with open(yol, "rb") as f:
             b = f.read(4096)
         if b[:7] == b"ADCRYPT":
-            raise ImajHatasi("bu AD1 parolayla şifrelenmiş. FTK Imager ile parolasını yazarak aç, 'Export Files' ile bir klasöre çıkar, klasörü tarat")
+            raise ImajHatasi("bu AD1 parolayla şifrelenmiş")
         if b[:15] != b"ADSEGMENTEDFILE" or b[512:526] != b"ADLOGICALIMAGE":
             raise ImajHatasi("AD1 başlığı bozuk")
         say = struct.unpack("<I", b[28:32])[0]
@@ -77,8 +77,11 @@ class Ad1:
                     break
                 ad = self.oku(k + 48, uz).decode("utf-8", "replace").replace("/", "_")
                 o = Oge()
-                o.yol = f"{on}/{ad}" if on else ad
-                o.boy, o.veri, o.bilgi = boy, veri, self.ust(meta)
+                o.bilgi = self.ust(meta)
+                o.akis = ad if o.bilgi.get((2, 2)) == b"D" else ""      # gizli veri akışı (ADS)
+                o.yol = f"{on}{':' if o.akis else '/'}{ad}" if on else ad
+                o.silik = tur == 2
+                o.boy, o.veri = boy, veri
                 o.klasor = tur == 5 or bool(alt) and not boy
                 yield o
                 if alt:
@@ -141,9 +144,8 @@ def ac(yol, hedef, kontrol=lambda: True):
                 if not y:
                     continue
                 d = Dosya(y, str(n), o.boy, tuple(_saat(o.bilgi.get((5, x))) for x in (7, 8, 0, 9)), b)
-                d.klasor = o.klasor
-                if ":" in d.ad and not d.klasor:
-                    d.akis = d.ad.split(":", 1)[1]
+                d.klasor, d.silik = o.klasor, o.silik
+                d.akis = o.akis or (d.ad.split(":", 1)[1] if ":" in d.ad and not d.klasor else "")
                 b.dosyalar.append(d)
                 if d.klasor or not o.boy or not kontrol():
                     continue

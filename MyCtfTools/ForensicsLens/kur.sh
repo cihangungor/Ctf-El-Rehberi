@@ -4,7 +4,7 @@ cd "$(dirname "$0")" || exit 1
 [ -f forensicslens.pyz ] || { echo "forensicslens.pyz yok. Klasörü eksiksiz indirdiğinden emin ol."; exit 1; }
 echo "[1/4] Gerekli paketler kuruluyor (parola isteyebilir)..."
 sudo apt update
-sudo apt install -y python3 python3-numpy python3-pil sleuthkit || { echo "Gerekli paketler kurulamadı. İnternetini kontrol et."; exit 1; }
+sudo apt install -y python3 python3-numpy python3-pil sleuthkit openssl || { echo "Gerekli paketler kurulamadı. İnternetini kontrol et."; exit 1; }
 echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections 2>/dev/null
 # Tek tek kurulur: biri bulunamazsa diğerleri etkilenmez
 for p in qemu-utils john wordlists python3-impacket impacket-scripts pst-utils openssl file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess ffmpeg minimodem multimon-ng 7zip unrar poppler-utils tshark brotli zstd; do

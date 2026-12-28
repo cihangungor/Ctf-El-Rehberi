@@ -10,7 +10,7 @@ from stegolens import motor as sm
 from stegolens import yapi
 from stegolens.araclar import ARACLAR, calistir, var
 
-from . import disk, imaj, izler, kayit, ofis, olaylar, ram, tarama, tarayici, zaman
+from . import adcrypt, disk, imaj, izler, kayit, ofis, olaylar, ram, tarama, tarayici, zaman
 from .rapor import Rapor
 
 ARACLAR.setdefault("fls", ("sleuthkit", "disk imajındaki dosyalar ve silinenler"))
@@ -23,6 +23,7 @@ class Motor(nm.Motor):
     def __init__(self, *a):
         super().__init__(*a)
         self.r, self.imajlar, self.disk_say, self.gosterilen = Rapor(), [], 0, 0
+        self.imaj_parolasi = ""
         self.r.parola = lambda p: self.t.sozcukler.__setitem__(p, 0)
 
     def oran(self):
@@ -56,6 +57,10 @@ class Motor(nm.Motor):
     def _calis(self):
         for yol, t, b in self.imajlar:
             try:
+                if adcrypt.sifreli_mi(yol):
+                    yol, t, b = self.kilit_ac(yol)
+                    if not yol:
+                        continue
                 ((disk.Ad1Imaj if b == "AD1" else disk.Imaj)(self, yol, b) if t == "disk" else ram.Ram(self, yol, b)).incele()
             except (MemoryError, KeyboardInterrupt):
                 raise
@@ -65,6 +70,32 @@ class Motor(nm.Motor):
                     raise
         super()._calis()
         self.son()
+
+    def kilit_ac(self, yol):
+        """FTK Imager'ın parolalı imajı: söylenen parola, yanındaki yazı dosyaları ve yaygın parolalar denenir"""
+        try:
+            k = adcrypt.Kilit(yol)
+            if k.sertifika:
+                self.not_al(f"{yol}: parolayla değil sertifikayla şifrelenmiş. FTK Imager'da sertifika dosyasını (.pfx, .p12, .pem) seçerek aç, 'Export Files' ile bir klasöre çıkar, klasörü tarat")
+                return None, None, None
+            self.durum(f"{yol}: parolalı FTK imajı, parola deneniyor")
+            yazi = [v.decode("utf-8", "replace") for _, v in self.dosyalar if len(v) < 5_000_000 and b"\0" not in v[:4096]]
+            aday = [self.imaj_parolasi] + [x for s in yazi for x in (*map(str.strip, s.splitlines()), *re.split(r"[\s,;:=\"'()<>]+", s))] + self.parolalar(3000) + hazir_kelimeler()
+            for p in dict.fromkeys(x for x in aday if x and len(x) < 100):
+                if self.oran() > 0.4:
+                    break
+                a = k.dene(p)
+                if a:
+                    self.r.ekle("BULUNAN PAROLALAR", f"{yol} imajının parolası: {p}")
+                    self.r.parola(p)
+                    self.durum(f"{yol}: parola {p}, imaj çözülüyor")
+                    y = k.coz(a, os.path.join(self.t.klasor, "cozulen_imaj"))
+                    t, b = imaj.tur(y)
+                    return (y, t, b) if t != "dosya" else (y, "disk", "ham imaj")
+            self.not_al(f"{yol}: parolayla şifrelenmiş, parolası bulunamadı. Parolayı biliyorsan parola.txt dosyasına yaz, imajla aynı klasöre koy ve klasörü tarat")
+        except (imaj.ImajHatasi, struct.error) as h:
+            self.not_al(f"{yol}: {h}")
+        return None, None, None
 
     # ------------------------------------------------------------ diskten çıkanlar
     def _is(self, v, yol, yer, kaynak, islem, oncelik=0):
