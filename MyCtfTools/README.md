@@ -27,7 +27,8 @@ Yalnızca birini istiyorsan onun klasörüne girip `bash kur.sh` yaz.
 1. Önce `quick` dene, en fazla 1-3 dakika sürer.
 2. Bulamazsa `quick` yerine `deep` yaz.
 3. Sonuç klasöründeki `rapor.txt` dosyasına bak. StegoLens için `gozle_bak/` klasöründeki resimleri de aç.
-4. Yalnızca bir flag parçası çıktıysa sorunun bütün dosyalarını aynı klasöre koy, sonra: `flaglens quick . stmctf`
+4. Ağ sorusu flag değil bilgi istiyorsa (saldırganın IP adresi, port, MAC, zararlının adı veya linki...) `networklens_sonuc/ag_analizi.txt` dosyasını oku.
+5. Yalnızca bir flag parçası çıktıysa sorunun bütün dosyalarını aynı klasöre koy, sonra: `flaglens quick . stmctf`
 
 Alıştırma yapmak için her aracın `examples/` klasöründe hazır örnekler ve cevapları var.
 

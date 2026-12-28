@@ -42,7 +42,8 @@ def incele(m, i):
     if any(x.proto == "wifi" for x in p):
         wifi(m, i, p)
     a = paket.akislar(p)
-    ozet(m, i, p, a)
+    m.kyt = m.an.bak(m, i, k, p, a)                     # ag_analizi.txt
+    ozet(m, i, a)
     sorgu, cevap = [], []
     for x in p:
         if x.proto == "udp" and (53 in (x.sport, x.dport) or 5353 in (x.sport, x.dport) or 5355 in (x.sport, x.dport)):
@@ -60,7 +61,6 @@ def incele(m, i):
         gizli.dns(m, i, sorgu, cevap)
     ftp(m, i, a)
     web(m, i, a)
-    duzenli(m, a)
     for x in a:
         if not m.vakit():
             return
@@ -81,44 +81,9 @@ def incele(m, i):
             gizli.tara(m, i, s)
 
 
-def ozet(m, i, p, a):
-    c = Counter()
-    for x in p:
-        if x.proto in ("tcp", "udp"):
-            q = min((y for y in (x.sport, x.dport) if y in PORT), default=None)
-            c[PORT[q] if q is not None else f"{x.proto.upper()} port {min(x.sport, x.dport)}"] += 1
-        else:
-            c[x.proto.upper()] += 1
-    ip = Counter()
-    for x in p:
-        if x.src and x.proto in ("tcp", "udp", "icmp"):
-            ip[x.src] += 1
-            ip[x.dst] += 1
-    m.bilgi("AĞDA NE VAR", f"{len(p)} paket, {len(a)} TCP konuşması. En çok: " + ", ".join(f"{b} ({n})" for b, n in c.most_common(8)))
-    if ip:
-        m.bilgi("AĞDA NE VAR", "En çok konuşan adresler: " + ", ".join(f"{b} ({n})" for b, n in ip.most_common(6)))
-    kon = [f"{uc(x.ist):28} → {uc(x.sun):28} giden {len(x.yon(x.ist)[0]):>8} bayt, gelen {len(x.yon(x.sun)[0]):>8} bayt   {PORT.get(x.sun[1], '')}" for x in a[:3000]]
+def ozet(m, i, a):
+    kon = [f"{uc(x.ist):28} → {uc(x.sun):28} giden {len(x.yon(x.ist)[0]):>8} bayt, gelen {len(x.yon(x.sun)[0]):>8} bayt   paket {x.ilk_no}   {PORT.get(x.sun[1], '')}" for x in a[:20_000]]
     m.t.cikti("tcp_konusmalari.txt", "\n".join(kon))
-    # port taraması
-    hedef = {}
-    for x in p:
-        if x.proto == "tcp" and x.alan["bayrak"] & 0x12 == 2:
-            hedef.setdefault((x.src, x.dst), set()).add(x.dport)
-    for (s, d), q in hedef.items():
-        if len(q) > 50:
-            acik = sorted({x.sport for x in p if x.proto == "tcp" and x.src == d and x.dst == s and x.alan["bayrak"] & 0x12 == 0x12})
-            m.bilgi("PORT TARAMASI VAR", f"{s} → {d}, {len(q)} port denenmiş. Açık çıkanlar: {', '.join(map(str, acik[:30])) or 'yok'}")
-
-
-def duzenli(m, a):
-    """Aynı adrese eşit aralıklarla bağlanma: zararlı yazılımın komut merkezi (C2) olabilir."""
-    g = {}
-    for x in a:
-        g.setdefault((x.ist[0], uc(x.sun)), []).append(x.ilk)
-    for (s, d), z in g.items():
-        f = np.diff(sorted(z))
-        if len(z) >= 5 and np.median(f) >= 1 and np.std(f) < np.mean(f) * 0.2:
-            m.bilgi("DÜZENLİ ARALIKLARLA BAĞLANTI (C2 olabilir)", f"{s} → {d}, yaklaşık {np.mean(f):.0f} saniyede bir, {len(z)} kez")
 
 
 # ==================== web ====================
@@ -131,8 +96,7 @@ def web(m, i, a):
         v = x.yon(x.ist)[0]
         if b"HTTP/1." not in v[:3_000_000] and not http.CEVAP.match(x.yon(x.sun)[0]):
             continue
-        q = http.istekler(v)
-        r = [z for z in http.cevaplar(x.yon(x.sun)[0], [z[0] for z in q]) if z[0] >= 200]
+        q, r = x.web()
         for j, (yon, adres, bas, govde, _) in enumerate(q):
             ev = http._al(bas, "host").decode("utf-8", "replace") or uc(x.sun)
             ce = r[j] if j < len(r) else None
@@ -200,9 +164,6 @@ def web(m, i, a):
             m.dosya(oku(os.path.join(d, x)), i, f"Siteden inen dosya: {x}", ad=x)
     if liste:
         m.t.cikti("web_istekleri.txt", "\n".join(liste))
-        m.bilgi("WEB İSTEKLERİ", f"{len(liste)} istek var, hepsi arac_ciktilari/web_istekleri.txt dosyasında")
-        for s in liste[:12]:
-            m.bilgi("WEB İSTEKLERİ", s)
     for s in dict.fromkeys(parola):
         m.bilgi("AÇIK GİDEN KULLANICI ADI VE PAROLALAR", s)
     for (kim, ev, ad), d in seri.items():               # her istekte bir harf veya parça
@@ -233,7 +194,6 @@ def konusma(m, i, x):
     web_mi = http.ISTEK.match(g) or http.CEVAP.match(s)
     sifreli = g[:2] == b"\x16\x03" or s[:2] == b"\x16\x03" or g[:4] == b"SSH-"
     if not sifreli and not web_mi:
-        t = s[:4000]
         if len(g) + len(s) < 3_000_000 and sum(32 <= c < 127 or c in b"\r\n\t\x1b" for c in (g + s)[:4000]) > 0.8 * len((g + s)[:4000]):
             m.t.cikti(f"tcp_{x.no:04d}_{x.sun[0]}_{kap}.txt", b">>> GONDEREN " + uc(x.ist).encode() + b"\n" + g + b"\n\n<<< CEVAP VEREN " + uc(x.sun).encode() + b"\n" + s)
         for ad, v, kim in (("gönderilen", g, x.ist), ("gelen", s, x.sun)):
@@ -249,16 +209,14 @@ def konusma(m, i, x):
                 m.metin(v, y, f"TCP konuşmasında {ad} veri")
                 for _, tr, d in yapi.gomulu(b"\0" + v, None)[:20]:
                     m.dosya(d, y, f"TCP konuşmasında {ad} verinin içindeki {tr.upper()} dosyası")
-        if re.match(rb"(?i)\s*(?:whoami|id|ls|dir|pwd|uname|cat )", g) or b"uid=0(" in t or re.search(rb"[$#] $", s[:300]) and kap not in (21, 22, 23, 25):
-            m.bilgi("KOMUT SATIRI (ters bağlantı olabilir)", f"{uc(x.ist)} ↔ {uc(x.sun)}, konuşma: arac_ciktilari/tcp_{x.no:04d}_{x.sun[0]}_{kap}.txt")
     parolalar(m, x, g, s, kap)
     if kap in (25, 587, 2525) or re.search(rb"(?im)^MAIL FROM:", g[:3000]):
         for d in re.findall(rb"(?ims)^DATA\r?\n(.*?)\r?\n\.\r?\n", g):
-            posta(m, y, d)
+            posta(m, y, d, x)
     if kap in (110, 143):
         for d in re.split(rb"\r?\n\.\r?\n", s) if kap == 110 else re.findall(rb"(?s)\{\d+\}\r\n(.*?)\r\n\)", s):
             if b"\nSubject:" in d or b"\nsubject:" in d.lower():
-                posta(m, y, re.sub(rb"\A\+OK[^\n]*\n", b"", d))
+                posta(m, y, re.sub(rb"\A\+OK[^\n]*\n", b"", d), x)
 
 
 def geri_al(v):
@@ -304,18 +262,20 @@ def parolalar(m, x, g, s, kap):
         m.metin(p[1], m.sanal(uc(x.sun)), f"{p[2]} parolası")
 
 
-def posta(m, i, d):
+def posta(m, i, d, x):
     d = re.sub(rb"(?m)^\.\.", b".", d)
     try:
         e = email.message_from_bytes(d, policy=email.policy.default)
         m.metin("\n".join(f"{a}: {b}" for a, b in e.items()), i, "E-postanın başlıkları")
-        m.bilgi("E-POSTALAR", f"{e.get('From', '?')} → {e.get('To', '?')}: {e.get('Subject', '')}")
+        m.kyt.posta += [f"Konu: {e.get('Subject', '')}", f"    Gönderen: {e.get('From', '?')}   Alan: {e.get('To', '?')}" + (f"   Bilgi: {e.get('Cc')}" if e.get("Cc") else ""), f"    Tarih: {e.get('Date', '?')}   {uc(x.ist)} → {uc(x.sun)}, paket {x.ilk_no}"] + ([f"    Program: {e.get('X-Mailer') or e.get('User-Agent')}"] if e.get("X-Mailer") or e.get("User-Agent") else [])
         for p in e.walk():
             if p.is_multipart():
                 continue
             v = p.get_payload(decode=True) or b""
             ad = p.get_filename()
             if ad or yapi.tur(v):
+                m.kyt.posta.append(f"    Ek: {ad or 'adsız'} ({len(v)} bayt)")
+                m.kyt.dosya_ekle(ad or "adsız", v, f"E-posta eki ({e.get('From', '?')} → {e.get('To', '?')})", "", x.ist if x.sun[1] in (25, 587, 2525) else x.sun, x.sun if x.sun[1] in (25, 587, 2525) else x.ist, x.ilk_no)
                 m.dosya(v, i, f"E-postanın eki: {ad or 'adsız'}", ad=ad or "", goster=60)
             else:
                 m.metin(v, i, "E-postanın yazısı")
@@ -325,10 +285,8 @@ def posta(m, i, d):
 
 def ftp(m, i, a):
     """Veri kanallarını dosya adlarıyla eşleştirir."""
-    adlar = []
     for x in a:
         if x.sun[1] == 21 or re.match(rb"220[ -].*ftp", x.yon(x.sun)[0][:200], re.I | re.S):
-            adlar += [(yazi(b.strip()), a_) for a_, b in re.findall(rb"(?im)^(RETR|STOR|APPE) (.+?)\r?$", x.yon(x.ist)[0])]
             kap = [int(p) * 256 + int(q) for p, q in re.findall(rb"227[^\r\n]*\((?:\d+,){4}(\d+),(\d+)\)", x.yon(x.sun)[0])]
             kap += [int(p) for p in re.findall(rb"\(\|\|\|(\d+)\|\)", x.yon(x.sun)[0])]
             kap += [int(p) * 256 + int(q) for p, q in re.findall(rb"(?im)^PORT (?:\d+,){4}(\d+),(\d+)", x.yon(x.ist)[0])]
@@ -338,9 +296,9 @@ def ftp(m, i, a):
                 v = y.yon(y.sun)[0] or y.yon(y.ist)[0]
                 if k.upper() in (b"RETR", b"STOR", b"APPE") and v:
                     ad = yazi(ad, 80)
+                    iki = (x.sun, x.ist) if k.upper() == b"RETR" else (x.ist, x.sun)
+                    m.kyt.dosya_ekle(ad.rsplit("/", 1)[-1], v, f"FTP ile {'indirilmiş' if k.upper() == b'RETR' else 'yüklenmiş'}", f"ftp://{x.sun[0]}/{ad.lstrip('/')}", *iki, y.ilk_no, "", "EKSİK: kayıtta kayıp paket var, hash gerçek dosyanınkiyle tutmaz" if y.bosluk else "")
                     m.dosya(v, i, f"FTP ile {'inen' if k.upper() == b'RETR' else 'yüklenen'} dosya: {ad}", ad=ad, goster=60)
-    for ad, k in dict.fromkeys(adlar):
-        m.bilgi("FTP İLE AKTARILAN DOSYALAR", f"{ad} ({'indirilmiş' if k.upper() == b'RETR' else 'yüklenmiş'})")
 
 
 # ==================== TLS, tshark ====================
@@ -355,9 +313,6 @@ def tls(m, i, k):
         anahtar += re.findall(rb"-----BEGIN (?:RSA )?PRIVATE KEY-----.+?-----END (?:RSA )?PRIVATE KEY-----", v, re.S)
     if not re.search(rb"\x16\x03[\x00-\x04]..\x01", i.v, re.S):
         return
-    ad = sorted({yazi(x) for x in re.findall(rb"\0\0..\0..\0(?:.)([a-z0-9][a-z0-9.\-]{3,80}\.[a-z]{2,12})", i.v, re.S)})[:20]
-    if ad:
-        m.bilgi("ŞİFRELİ (HTTPS) SİTELER", ", ".join(ad))
     if not s.strip() and not anahtar:
         m.not_al(f"{i.yer}: şifreli (TLS/HTTPS) trafik var. Anahtar dosyası (sslkeys.log veya server.key) bulursan bu dosyayla aynı klasöre koy ve klasörü tarat.")
         return
@@ -378,13 +333,24 @@ def tls(m, i, k):
         m.dosya(oku(os.path.join(d, a)), i, f"TLS şifresini anahtarla aç, siteden inen dosya: {a}", ad=a)
     o = calistir(["tshark", *ek, "-r", y, "-Y", "http || http2", "-T", "fields", "-e", "http.request.full_uri", "-e", "http.request.line", "-e", "http.response.line", "-e", "http.file_data", "-e", "http2.header.value", "-e", "http2.data.data"], 90)[0]
     akis = calistir(["tshark", *ek, "-r", y, "-Y", "tls.app_data", "-T", "fields", "-e", "tcp.stream"], 60)[0].split()
+    acik = []
     for a in list(dict.fromkeys(akis))[:60]:
         q = calistir(["tshark", *ek, "-r", y, "-q", "-z", f"follow,tls,raw,{a.decode()}"], 40)[0]
-        h = b"".join(bytes.fromhex(z.strip().decode()) for z in q.split(b"\n") if re.fullmatch(rb"\s*[0-9a-f]+\s*", z) and len(z.strip()) % 2 == 0)
+        sat = [z for z in q.split(b"\n") if re.fullmatch(rb"\s*[0-9a-f]+\s*", z) and len(z.strip()) % 2 == 0]
+        h = b"".join(bytes.fromhex(z.strip().decode()) for z in sat)
+        uc_ = re.findall(rb"Node [01]: (\S+):(\d+)", q)
+        if h and len(uc_) == 2:                         # çözülmüş konuşmayı da analize kat: linkin tamamı artık görünür
+            ist, sun = ((c.decode(), int(e)) for c, e in uc_)
+            t = next((c for c in m.kyt.a if {c.ist, c.sun} == {ist, sun}), None)
+            x = paket.Akis(0, ist, sun)
+            x.ilk, x.ilk_no = (t.ilk, t.ilk_no) if t else (0, 0)
+            x._on = {u: (b"".join(bytes.fromhex(z.strip().decode()) for z in sat if z.startswith(b"\t") == geri), [(0, x.ilk_no)]) for u, geri in ((ist, False), (sun, True))}
+            acik.append(x)
         if h:
             n += 1
             m.metin(h, i, f"TLS şifresini anahtarla aç ({a.decode()}. konuşma)")
             m.t.cikti(f"tls_cozulmus_{a.decode()}.txt", h)
+    m.kyt.http(acik, "https")
     if o.strip():
         n += 1
         m.metin(o, i, "TLS şifresini anahtarla aç")
@@ -413,6 +379,10 @@ def tshark_dosyalari(m, i):
             v = oku(os.path.join(d, a), 100_000_000)
             os.remove(os.path.join(d, a))
             m.dosya(v, i, f"{p.upper()} ile aktarılan dosya: {ad}", ad=ad, goster=60)
+            if v.strip(b"\0"):
+                x = next((x for x in m.kyt.a if x.sun[1] in (139, 445) and ad.encode("utf-16-le") in x.yon(x.ist)[0]), None) or next((x for x in m.kyt.a if x.sun[1] in (139, 445)), None)
+                if x:
+                    m.kyt.dosya_ekle(ad, v, f"{p.upper()} paylaşımı üzerinden", f"\\\\{x.sun[0]}\\{ad}", x.sun, x.ist, x.ilk_no)
 
 
 def smb_hash(m, i):
@@ -484,7 +454,9 @@ def udp(m, i, p):
     for (a, ad), q in blok.items():
         if len(q) < 65_000:
             q = sorted(dict(q).items())
-        m.bilgi("TFTP İLE AKTARILAN DOSYALAR", ad)
+        t = next(x for x in p if x.dport == 69 and (x.src, x.sport) == a)
+        iki = ((t.dst, 69), a) if t.veri[1] == 1 else (a, (t.dst, 69))
+        m.kyt.dosya_ekle(ad.rsplit("/", 1)[-1], b"".join(v for _, v in q), "TFTP", f"tftp://{t.dst}/{ad}", *iki, t.no)
         m.dosya(b"".join(v for _, v in q), i, f"TFTP ile aktarılan dosya: {ad}", ad=ad, goster=60)
     p = [x for x in p if not tftp & {x.sport, x.dport} and x.dport != 69]
     for x in p:

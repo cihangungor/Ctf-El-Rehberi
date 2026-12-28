@@ -3,6 +3,7 @@ from stegolens import motor as sm
 from stegolens.araclar import ARACLAR
 
 from . import ag, gunluk
+from .analiz import Analiz
 
 ARACLAR.setdefault("tshark", ("tshark", "TLS açma, SMB ve TFTP dosyaları"))
 ARACLAR.setdefault("aircrack-ng", ("aircrack-ng", "Wi-Fi parolası"))
@@ -11,6 +12,10 @@ SONUC = "networklens_sonuc"
 
 class Motor(sm.Motor):
     ag_bilir = True
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.an = Analiz()
 
     def ag(self, i):
         ag.incele(self, i)

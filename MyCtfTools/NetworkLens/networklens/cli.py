@@ -19,7 +19,7 @@ YARDIM = f"""NetworkLens {__version__}: ağ kaydında (pcap, pcapng) ve sunucu l
 
 DOSYA yerine klasör de verebilirsin. sslkeys.log gibi bir anahtar dosyan varsa kayıtla aynı klasöre koy.
 stmctf yerine yarışmanın flag formatını yaz. Bilmiyorsan yazma.
-Sonuçlar {SONUC}/rapor.txt dosyasına, trafikten çıkan dosyalar {SONUC}/cikan_dosyalar/ klasörüne yazılır."""
+Bulunan flag'ler {SONUC}/rapor.txt dosyasına, ağ analizi (IP, port, MAC, link, dosya, hash) {SONUC}/ag_analizi.txt dosyasına, trafikten çıkan dosyalar {SONUC}/cikan_dosyalar/ klasörüne yazılır."""
 
 
 def klasor_sec():
@@ -32,6 +32,7 @@ def klasor_sec():
 
 def tara(mod, arg):
     try:
+        from .analiz import NOT
         from .motor import Motor
     except ImportError as h:
         sys.exit(f"Eksik kütüphane: {h.name}\nKurmak için: sudo apt install -y python3-numpy python3-pil")
@@ -58,13 +59,20 @@ def tara(mod, arg):
         sys.exit("İncelenecek dosya yok.")
     print(f"{len(m.dosyalar)} dosya inceleniyor, en fazla {SURE[mod] // 60 if SURE[mod] % 60 == 0 else SURE[mod] / 60:g} dakika (durdurmak için Ctrl+C, bulunanlar kaybolmaz)", flush=True)
     m.calis()
+    analiz = m.an.yaz(m.t)
     tek = " ".join([f"'{h}'" if " " in h else h for h in hedef] + bicim)
 
     def devam(k):
+        if not analiz:
+            return ["\nŞimdi: rapordaki notlara bak, sonra: networklens deep " + tek] if not k and mod == "quick" else []
+        c = ["\n" + "=" * 60, "AĞ ANALİZİ", NOT, ""] + ["  " + s[:170] for s in analiz[:18]] + ["", f"Hepsi (IP, port, MAC, link, dosya adı, hash, saat): {klasor}/ag_analizi.txt"]
+        return c + sonraki(k)
+
+    def sonraki(k):
         if k:
             return []
         if mod == "quick":
-            return [f"\nŞimdi: {klasor}/rapor.txt dosyasını ve {klasor}/cikan_dosyalar/ klasörünü incele, sonra: networklens deep {tek}"]
+            return [f"\nŞimdi: {klasor}/ag_analizi.txt dosyasını oku. Soru gizli bir flag istiyorsa: networklens deep {tek}"]
         return ["\nŞimdi: kaydı Wireshark ile aç. Rapordaki şüpheli konuşmaya sağ tıkla: Follow > TCP Stream."]
     m.t.kapat("NetworkLens", __version__, mod, f"{len(m.dosyalar)} dosya", ad, devam)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)

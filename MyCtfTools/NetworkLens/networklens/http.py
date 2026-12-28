@@ -1,5 +1,6 @@
 """TCP konuşmasından HTTP isteklerini, cevaplarını ve gövdelerini ayırır."""
 import re
+import subprocess
 import zlib
 
 ISTEK = re.compile(rb"(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|CONNECT|TRACE|PROPFIND|[A-Z]{3,12}) (\S+) HTTP/1\.[01]\r?\n")
@@ -56,6 +57,12 @@ def _govde(c, v, p, cevap):
                 break
             except zlib.error:
                 pass
+    elif k in (b"br", b"zstd") and g:
+        try:
+            r = subprocess.run([{"br": "brotli", "zstd": "zstd"}[k.decode()], "-dc"], input=g, capture_output=True, timeout=20)
+            g = r.stdout if r.returncode == 0 and r.stdout else g
+        except (OSError, subprocess.SubprocessError):
+            pass
     return g, p
 
 

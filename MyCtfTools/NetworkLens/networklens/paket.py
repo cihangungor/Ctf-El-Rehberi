@@ -1,4 +1,5 @@
 """PCAP ve PCAPNG okuyucu: paketleri, TCP konuşmalarını ve başlık alanlarını çıkarır. Ek kütüphane gerekmez."""
+import socket
 import struct
 from collections import namedtuple
 
@@ -9,6 +10,7 @@ Paket = namedtuple("Paket", "no zaman src dst proto sport dport veri alan akis s
 class Kayit:
     def __init__(self):
         self.ham, self.yorumlar, self.sirlar, self.adlar, self.bozuk = [], [], [], [], False   # ham: (zaman, bağlantı türü, veri)
+        self.tunel = set()                              # (dış kaynak, dış hedef, tür)
 
 
 def oku(v):
@@ -95,7 +97,44 @@ def _ip4(b):
 
 
 def _ip6(b):
-    return ":".join(f"{x:x}" for x in struct.unpack(">8H", b))
+    return socket.inet_ntop(socket.AF_INET6, b)
+
+
+def _tunel(tip, d):
+    """GRE, ERSPAN, IP içinde IP ve MPLS tünellerini açar: (tür, içerik, dış adresler)"""
+    dis = []
+    for _ in range(4):
+        if tip == 0x8847 and len(d) > 24:               # MPLS etiketleri
+            p = 0
+            while p + 4 < len(d) and not d[p + 2] & 1:
+                p += 4
+            ic = d[p + 4:]
+            yeni = {4: 0x800, 6: 0x86DD}.get(ic[0] >> 4) if ic else None
+            ad = ("", "", "MPLS")
+        elif tip == 0x800 and len(d) > 40 and d[0] >> 4 == 4 and d[9] in (4, 41, 47) and not struct.unpack(">H", d[6:8])[0] & 0x3FFF:
+            h = (d[0] & 15) * 4
+            y, yeni = d[h:struct.unpack(">H", d[2:4])[0] or None], {4: 0x800, 41: 0x86DD}.get(d[9])
+            ic, ad = y, (_ip4(d[12:16]), _ip4(d[16:20]), {4: "IP içinde IP", 41: "6in4", 47: "GRE"}[d[9]])
+            if d[9] == 47:
+                if len(y) < 8 or y[1] & 7:
+                    break
+                b, tur = y[0], struct.unpack(">H", y[2:4])[0]
+                ic = y[4 + 4 * bool(b & 0x80) + 4 * bool(b & 0x20) + 4 * bool(b & 0x10):]
+                if tur in (0x6558, 0x88BE, 0x22EB):     # içinde Ethernet var
+                    ic = ic[{0x88BE: 8 if b & 0x10 else 0, 0x22EB: 12}.get(tur, 0):]
+                    if len(ic) < 34:
+                        break
+                    tur, ic = struct.unpack(">H", ic[12:14])[0], ic[14:]
+                    while tur == 0x8100 and len(ic) > 4:
+                        tur, ic = struct.unpack(">H", ic[2:4])[0], ic[4:]
+                yeni = tur
+        else:
+            break
+        if not (yeni == 0x800 and len(ic) >= 20 and ic[0] >> 4 == 4 or yeni == 0x86DD and len(ic) >= 40 and ic[0] >> 4 == 6):
+            break
+        tip, d = yeni, ic
+        dis.append(ad)
+    return tip, d, dis
 
 
 def coz(k):
@@ -125,6 +164,8 @@ def coz(k):
         else:
             c.append(Paket(no, zaman, "", "", {105: "wifi", 127: "wifi", 119: "wifi", 189: "usb", 220: "usb", 249: "usb"}.get(tur, f"tür{tur}"), tur, 0, d, {}, None, sm, dm))
             continue
+        tip, d, dis = _tunel(tip, d)
+        k.tunel.update(dis)
         if tip == 0x800 and len(d) >= 20 and d[0] >> 4 == 4:
             h = (d[0] & 15) * 4
             tos, tam, ipid, fr, ttl, pr = d[1], *struct.unpack(">HHH", d[2:8]), d[8], d[9]
@@ -191,8 +232,23 @@ class Akis:
         self.no, self.ist, self.sun = no, ist, sun
         self.parca = {ist: [], sun: []}
         self.ilk, self.ilk_no = None, None
+        self._on, self._web, self.bosluk = {}, None, {}   # bosluk: uç → kayıp paket olan konumlar
 
     def yon(self, uc):
+        """(içerik, [(konum, paket no)])"""
+        if uc not in self._on:
+            self._on[uc] = self._diz(uc)
+        return self._on[uc]
+
+    def web(self):
+        """(istekler, cevaplar): HTTP konuşması, bir kez ayrıştırılır."""
+        if self._web is None:
+            from . import http
+            q = http.istekler(self.yon(self.ist)[0])
+            self._web = q, [z for z in http.cevaplar(self.yon(self.sun)[0], [z[0] for z in q]) if z[0] >= 200]
+        return self._web
+
+    def _diz(self, uc):
         """Baytları sıra numarasına göre dizer; tekrar gönderilenleri atar."""
         p = self.parca[uc]
         if not p:
@@ -204,6 +260,7 @@ class Akis:
             if s + len(d) <= son and c:
                 continue
             if s > son:
+                self.bosluk.setdefault(uc, []).append(len(c))
                 son = s                                 # kayıp paket: boşluk bırakmadan devam
             d = d[max(0, son - s):] if s < son else d
             yer.append((len(c), n))

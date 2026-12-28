@@ -224,7 +224,7 @@ def uret():
     k.tcp(9002, [(">", b"DOSYA zip\n" + g)], karistir=True)
     ekle("tcp_karisik_zip", k)
     k = yeni()
-    k.tcp(4444, [("<", "$ "), (">", "whoami\n"), ("<", "root\n$ "), (">", "cat /root/f | base32\n"), ("<", base64.b32encode(f("ters_kabuk").encode()) + b"\n$ ")])
+    k.tcp(4444, [(">", "$ "), ("<", "whoami\n"), (">", "root\n$ "), ("<", "cat /root/f | base32\n"), (">", base64.b32encode(f("ters_kabuk").encode()) + b"\n$ ")])
     ekle("ters_kabuk", k)
     k = yeni()
     k.tcp(23, [("<", "login: "), (">", "veli\r\n"), ("<", "Password: "), (">", "STMCTX\x7fF{telnex\x08t_sil}\x7fme}\r\n"), ("<", "Hosgeldin\r\n")])
