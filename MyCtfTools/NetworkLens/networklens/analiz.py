@@ -126,7 +126,7 @@ class Kayit:
         return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(z)) + " UTC"
 
     def nerede(self, no):
-        return f"paket {no}, {self.saat(no)}"
+        return f"paket {no}, {self.saat(no)}" if no else "paket numarası belirlenemedi"
 
     @staticmethod
     def no_bul(yer, konum):

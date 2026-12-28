@@ -2,9 +2,11 @@
 import base64
 import email
 import email.policy
+import hashlib
 import os
 import re
 from collections import Counter
+from urllib.parse import unquote_plus
 
 import numpy as np
 
@@ -327,10 +329,11 @@ def tls(m, i, k):
         ek += ["-o", 'uat:rsa_keys:"' + m.gecici.yaz(a + b"\n", ".pem") + '",""']
     d = m.gecici.klasor()
     calistir(["tshark", *ek, "-r", y, "-q", "--export-objects", "http," + d], 90)
-    n = 0
+    n, nesne = 0, []
     for a in sorted(os.listdir(d))[:500]:
         n += 1
-        m.dosya(oku(os.path.join(d, a)), i, f"TLS şifresini anahtarla aç, siteden inen dosya: {a}", ad=a)
+        nesne.append((a, oku(os.path.join(d, a))))
+        m.dosya(nesne[-1][1], i, f"TLS şifresini anahtarla aç, siteden inen dosya: {a}", ad=a)
     o = calistir(["tshark", *ek, "-r", y, "-Y", "http || http2", "-T", "fields", "-e", "http.request.full_uri", "-e", "http.request.line", "-e", "http.response.line", "-e", "http.file_data", "-e", "http2.header.value", "-e", "http2.data.data"], 90)[0]
     akis = calistir(["tshark", *ek, "-r", y, "-Y", "tls.app_data", "-T", "fields", "-e", "tcp.stream"], 60)[0].split()
     acik = []
@@ -351,6 +354,7 @@ def tls(m, i, k):
             m.metin(h, i, f"TLS şifresini anahtarla aç ({a.decode()}. konuşma)")
             m.t.cikti(f"tls_cozulmus_{a.decode()}.txt", h)
     m.kyt.http(acik, "https")
+    http2(m, y, ek, nesne)
     if o.strip():
         n += 1
         m.metin(o, i, "TLS şifresini anahtarla aç")
@@ -360,6 +364,29 @@ def tls(m, i, k):
         m.bilgi("ŞİFRELİ TRAFİK AÇILDI", "Bulunan anahtarla TLS çözüldü, içerikler arac_ciktilari ve cikan_dosyalar klasörlerinde")
     else:
         m.not_al(f"{i.yer}: TLS anahtarı bulundu ama trafik açılmadı. Anahtar başka bir kayda ait olabilir.")
+
+
+def http2(m, y, ek, nesne):
+    """Şifresi açılan HTTP/2 istekleri ve dosyaları da ağ analizine girsin."""
+    o = calistir(["tshark", *ek, "-r", y, "-Y", "http2.headers.method || http2.headers.status", "-T", "fields", "-E", "aggregator= ", *[z for a in ("frame.number", "ip.src", "tcp.srcport", "ip.dst", "tcp.dstport", "tcp.stream", "http2.streamid", "http2.headers.method", "http2.request.full_uri", "http2.headers.status") for z in ("-e", a)]], 60)[0].decode("utf-8", "replace")
+    kod, ist = {}, []
+    for t in (z.split("\t") for z in o.split("\n")):
+        if len(t) < 10 or not t[2].isdigit() or not t[4].isdigit():
+            continue
+        akis = t[6].split()
+        if t[9]:
+            for a, c in zip([a for a in akis if a != "0"], t[9].split()):
+                kod.setdefault((t[5], a), int(c) if c.isdigit() else None)
+        for a, yon, link in zip([a for a in akis if a != "0"], t[7].split(), t[8].split()):
+            ist.append((int(t[0]), (t[1], int(t[2])), (t[3], int(t[4])), yon, link, (t[5], a)))
+    for no, a, b, yon, link, k in ist:
+        m.kyt.web.append((no, a, b, yon, link, kod.get(k), "", 0))
+    var_ = {x.sha256 for x in m.kyt.dosya}
+    for ad, v in nesne:                                 # adresi bulunamayan dosya da adı ve hash'iyle yazılsın
+        if hashlib.sha256(v).hexdigest() not in var_:
+            yalin = re.sub(r"\(\d+\)(?=\.|$)", "", unquote_plus(ad))
+            q = next((z for z in ist if unquote_plus(z[4]).split("?")[0].rstrip("/").rsplit("/", 1)[-1] == yalin.split("?")[0]), None)
+            m.kyt.dosya_ekle(ad, v, "HTTPS (anahtarla açıldı)", q[4] if q else "", q[2] if q else ("?", 0), q[1] if q else ("?", 0), q[0] if q else None)
 
 
 def tshark_dosyalari(m, i):
