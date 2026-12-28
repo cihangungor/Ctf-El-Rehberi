@@ -1,0 +1,336 @@
+"""Bulunan bütün metinleri FlagLens motorundan geçirir, sonuçları tek raporda toplar. (StegoLens ve NetworkLens ortak kullanır)"""
+import os
+import re
+import sys
+import time
+
+from flaglens import rapor as fr
+from flaglens.bicim import govde_puani, yazdirilabilir
+from flaglens.motor import IPUCU, SOZCUK, Motor
+
+boya = fr.boya
+
+
+def guvenli(ad):
+    ad = str(ad).translate(str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU"))
+    return re.sub(r"[^A-Za-z0-9_.\-]+", "_", ad).strip("._")[:80] or "dosya"
+
+
+class Bulunan:
+    def __init__(self, flag, guven, yer, zincir, sifreli=b"", dosya="", kontrol="", parcalar=()):
+        self.flag, self.guven, self.yer, self.zincir, self.sifreli = flag, guven, yer, tuple(zincir), sifreli
+        self.dosya, self.kontrol, self.parcalar, self.ayrica = dosya, kontrol, list(parcalar), []
+
+
+class Toplayici:
+    def __init__(self, bicim, derin, klasor, sessiz=False):
+        self.b, self.derin, self.klasor, self.sessiz = bicim, derin, klasor, sessiz
+        self.belgeler, self.yeni, self.gorulen = {}, [], set()      # ad → (yer, zincir, içerik, asıl dosya mı, kayıtlı dosya)
+        self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
+        self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
+        self.eksik, self.bilgi = {}, []
+        self.parcalar = {}                              # tamamlanmamış flag parçaları
+        self.bas = time.time()
+        self.desen = bicim.desen
+
+    # ------------------------------------------------------------ kayıt
+    def yol(self, *p):
+        y = os.path.join(self.klasor, *p)
+        os.makedirs(os.path.dirname(y), exist_ok=True)
+        return y
+
+    def yaz(self, ad, v):
+        """Sonuç klasörüne dosya yazar, aynı ad varsa numara ekler."""
+        y = self.yol(ad)
+        kok, son = os.path.splitext(y)
+        n = 1
+        while os.path.exists(y):
+            n += 1
+            y = f"{kok}_{n}{son}"
+        with open(y, "wb") as f:
+            f.write(v if isinstance(v, bytes) else v.encode("utf-8", "replace"))
+        return y
+
+    def cikti(self, ad, v):
+        """Araç çıktısı: arac_ciktilari/ klasörüne."""
+        if v and v.strip():
+            return self.yaz(os.path.join("arac_ciktilari", guvenli(ad)), v)
+
+    def not_al(self, s):
+        if s not in self.notlar and len(self.notlar) < 60:
+            self.notlar.append(s)
+
+    def bak(self, dosya, aciklama, puan=0):
+        self.gozle.append((puan, dosya, aciklama))
+
+    def metin(self, v, yer, zincir=(), asil=False, dosya="", sozcuk=True):
+        """Bir metni (veya dosyanın kendisini) aranacaklara ekler. Açık yazılmış flag varsa hemen söyler."""
+        if isinstance(v, str):
+            v = v.encode("utf-8", "replace")
+        if len(v) < 3:
+            return False
+        if zincir and len(v) > 20_000_000:
+            v = v[:20_000_000]
+        k = (len(v), hash(v))
+        if k in self.gorulen:
+            return False
+        self.gorulen.add(k)
+        ad = f"{yer} ▸ {' → '.join(zincir)}" if zincir else str(yer)
+        n = 1
+        while ad in self.belgeler:
+            n += 1
+            ad = f"{yer} ▸ {' → '.join(zincir)} ({n})"
+        self.belgeler[ad] = (yer, tuple(zincir), v, asil, dosya)
+        self.yeni.append(ad)
+        if sozcuk and len(v) < 200_000:
+            self.sozcuk_topla(v.decode("utf-8", "replace"))
+        buldu = False
+        for m in self.desen.finditer(v):
+            if self.b.guven(m.group(0).strip(), bool(zincir)) == "kesin":
+                self.flag(m.group(0).decode("utf-8", "replace").strip(), "kesin", self._yer(yer, v, m.start(), asil, zincir, dosya), zincir, dosya=dosya)
+                buldu = True
+        return buldu
+
+    @staticmethod
+    def _yer(yer, v, konum, asil, zincir=(), dosya="", satir=None):
+        if not asil:
+            return yer
+        from flaglens.konum import satir_bul
+        s = fr.satir_yaz(satir if satir is not None else satir_bul(v, konum))
+        if zincir:                                      # satır, içinden çıkan dosyanın satırıdır
+            return f"{yer} (içinden çıkan {os.path.basename(dosya) or 'dosya'}, {s})"
+        return f"{yer}, {s}"
+
+    def sozcuk_topla(self, y):
+        """Parola olabilecek kelimeler: önce 'parola: xx' satırları."""
+        for s in y.split("\n")[:3000]:
+            m = IPUCU.search(s[:400]) if len(s) < 2000 else None
+            if m:
+                d = m.group(1).strip().strip("\"'`.,;")
+                self.ipuclari.setdefault(s.strip()[:160], 1)
+                for k in [d, d.split(":")[-1].strip()] + d.split()[:6]:
+                    if 1 < len(k) <= 40:
+                        self.sozcukler[k] = 0
+        for k in SOZCUK.findall(y[:100_000]):
+            if len(self.sozcukler) < 5000:
+                self.sozcukler.setdefault(k, 1)
+
+    def parolalar(self, n):
+        c = [k for k, _ in sorted(self.sozcukler.items(), key=lambda x: x[1])]
+        c += [k.lower() for k in c[:200]]
+        return list(dict.fromkeys(c))[:n]
+
+    # ------------------------------------------------------------ flag
+    def flag(self, flag, guven, yer, zincir=(), sifreli=b"", dosya="", kontrol="", parcalar=()):
+        y = Bulunan(flag, guven, yer, zincir, sifreli, dosya, kontrol, parcalar)
+        e = self.flagler.get(flag)
+        sira = {"kesin": 0, "olasi": 1}
+        if guven not in sira:
+            return
+        if e is None:
+            self.flagler[flag] = y
+            if guven == "kesin" and not self.sessiz:
+                print(boya("1;32", f"\n[+] FLAG: {flag}"))
+                for s in self.satirlar(y, "    "):
+                    print(s)
+                sys.stdout.flush()
+        elif (sira[guven], len(y.zincir)) < (sira[e.guven], len(e.zincir)):
+            y.ayrica = e.ayrica + ([e.yer] if e.yer != y.yer else [])
+            self.flagler[flag] = y
+            if guven == "kesin" and e.guven != "kesin" and not self.sessiz:
+                print(boya("1;32", f"\n[+] FLAG: {flag}") + f"   <- {yer}", flush=True)
+        elif yer != e.yer and yer not in e.ayrica:
+            e.ayrica.append(yer)
+
+    def tara(self, sure, grupla=()):
+        """Yeni eklenen metinleri FlagLens ile çözer. Metinlerin içinden çıkan dosyaları döndürür: [(içerik, yer, zincir)]"""
+        if not self.yeni:
+            return []
+        gec = self.yol(".flaglens", "x")
+        m = Motor(self.b, derin=self.derin, sure=sure, klasor=os.path.dirname(gec), haber=lambda b: None)
+        for k in list(self.sozcukler)[:500]:
+            m.onemli.setdefault(k, 1)
+        for ad in self.yeni:
+            m.metin_ekle(self.belgeler[ad][2], ad, grupla=False)
+        for ad, p in grupla:                            # birden çok dosyaya bölünmüş flag
+            m.parca_ekle(ad, p)
+        self.yeni = []
+        m.calis()
+        for b in m.flagler.values():
+            if b.guven not in ("kesin", "olasi"):
+                continue
+            m.konumla(b)
+            self._aktar(m, b)
+        k = [b for b in m.flagler.values() if b.guven == "kesin"]
+        for s in fr.parca_listesi(m, k):
+            self.parcalar.setdefault(s, 1)
+        for s in m.ipuclari:
+            self.ipuclari.setdefault(s, 1)
+        for h, t in m.hashler.items():
+            self.hashler.setdefault(h, t)
+        c = []
+        for ad, d, _, z in m.cikanlar:
+            y = os.path.join(m.klasor, ad)
+            with open(y, "rb") as f:
+                v = f.read()
+            os.remove(y)
+            yer, on = self.belgeler.get(str(d), (str(d), ()))[:2]
+            c.append((v, yer, tuple(on) + tuple(z)))
+        try:
+            os.rmdir(m.klasor)
+        except OSError:
+            pass
+        return c
+
+    def yeniden(self):
+        """Ayrı turlarda çıkan kısa yazıları bir arada yeniden arar: flag parçaları farklı yerlerden gelmiş olabilir."""
+        self.yeni = [a for a, (_, z, v, asil, _) in self.belgeler.items() if len(v) <= 100_000 and (z or not asil or len(v) < 20_000)]
+
+    def yazilari_kaydet(self):
+        """Bulunan bütün yazılar tek dosyada: öğrenci okuyabilsin, FlagLens tarayabilsin."""
+        c, n = [], 0
+        for yer, z, v, asil, _ in self.belgeler.values():
+            if asil and not z or len(v) > 20_000 or yazdirilabilir(v) < 0.9 or n > 3_000_000:
+                continue
+            y = v.decode("utf-8", "replace").strip()
+            if y:
+                c.append(f"## {yer}" + (f": {fr.islem(z)}" if z else "") + f"\n{y}\n")
+                n += len(v)
+        if c:
+            with open(self.yol("arac_ciktilari", "bulunan_yazilar.txt"), "w", encoding="utf-8") as f:
+                f.write("\n".join(c))
+
+    def _tarif(self, ad):
+        ad = str(ad)
+        ic = ""
+        if ad not in self.belgeler:
+            for d in self.belgeler:
+                g = re.match(r"(?: \([^()]*arşivin\))? içindeki (.*)", ad[len(d):], re.S) if ad.startswith(d) else None
+                if g:
+                    ic, ad = g.group(1), d
+                    break
+        if ad not in self.belgeler:
+            return ad, (), False, "", b""
+        yer, z, v, asil, dosya = self.belgeler[ad]
+        return yer, z + ((f"Çıkan arşivin içindeki {ic}",) if ic else ()), asil and not ic, dosya, v
+
+    def _aktar(self, m, b):
+        yer, on, asil, dosya, v = self._tarif(b.yer_adi or b.dosya)
+        if b.guven == "olasi" and yazdirilabilir(v[:5000]) < 0.9 and b.zincir:
+            return                                      # ikili gürültüden tahminle çıkanlar
+        g = b.flag.split("{", 1)[-1][:-1]
+        if b.guven == "olasi" and b.zincir and (not re.fullmatch(r"[\w!?@.\- ]+", g) or govde_puani(g) < 0.4):
+            return
+        if asil and b.satir is not None:
+            yer = self._yer(yer, b"", 0, True, on, dosya, b.satir)
+        p = []
+        for d, s, x in b.parcalar:
+            y, z, a, _, _ = self._tarif(d)
+            p.append((y + (f", {fr.satir_yaz(s)}" if a and s is not None else ""), z, x))
+        z = tuple(b.zincir) if b.zincir else ()
+        self.flag(b.flag, b.guven, yer, tuple(on) + z, b.sifreli or b.girdi if z else b"", dosya, parcalar=p if len({q[0] for q in p}) > 1 or len(p) > 1 else ())
+
+    # ------------------------------------------------------------ rapor
+    def satirlar(self, b, g="   ", hepsi=False):
+        c = [f"{g}Nerede   : {b.yer}"]
+        if b.ayrica:
+            n = 20 if hepsi else 2
+            c.append(f"{g}Ayrıca   : " + "; ".join(b.ayrica[:n]) + (f" ve {len(b.ayrica) - n} yerde daha" if len(b.ayrica) > n else ""))
+        n = 200 if hepsi else 8
+        for k, (y, z, x) in enumerate(b.parcalar[:n], 1):
+            c.append(f"{g}  parça {k}: {fr._yazi(x, 60)}   <- {y}" + (f" ({fr.islem(z)})" if z else ""))
+        if len(b.parcalar) > n:
+            c.append(f"{g}  ... {len(b.parcalar) - n} parça daha, hepsi raporda")
+        c.append(f"{g}Zincir   : {fr.islem(b.zincir)}")
+        if b.sifreli and fr._yazi(b.sifreli, 90) != b.flag:
+            c.append(f"{g}Şifreli  : {fr._yazi(b.sifreli, 90)}")
+        if b.dosya:
+            c.append(f"{g}Dosya    : {b.dosya}")
+        if b.kontrol:
+            c.append(f"{g}Dikkat   : {b.kontrol}")
+        return c
+
+    def ayir(self):
+        k = [b for b in self.flagler.values() if b.guven == "kesin"]
+        o = [b for b in self.flagler.values() if b.guven == "olasi"]
+        return sorted(k, key=lambda b: len(b.zincir)), sorted(o, key=lambda b: (not b.kontrol, len(b.zincir)))
+
+    def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam):
+        """rapor.txt yazar, ekrana özet basar."""
+        k, o = self.ayir()
+        self.yazilari_kaydet()
+        eksik = [] if k else list(self.parcalar)
+        gz = [x[1:] for x in sorted(self.gozle, key=lambda x: -x[0])]
+        baslik = lambda s: [s, "-" * 60]
+        c = [f"{arac.upper()} RAPORU", "=" * 60, f"Tarih   : {time.strftime('%d.%m.%Y %H:%M')}", f"Sürüm   : {surum}", f"Mod     : {mod}", f"Format  : {format_yazi}", f"Dosya   : {dosya_bilgi}", f"Süre    : {time.time() - self.bas:.0f} saniye", ""]
+        c += baslik(f"BULUNAN FLAG'LER ({len(k)})")
+        for n, b in enumerate(k, 1):
+            c += [f"{n}) {b.flag}"] + self.satirlar(b, hepsi=True) + [""]
+        c += [] if k else ["Yok.", ""]
+        if o:
+            c += baslik(f"OLABİLİR, GÖZLE KONTROL ET ({len(o)})")
+            for b in o[:100]:
+                c += [f"- {b.flag}"] + self.satirlar(b, hepsi=True) + [""]
+        if eksik:
+            c += baslik("FLAG PARÇALARI (eksik flag, kalanını diğer dosyalarda ara)") + [f"- {x}" for x in eksik] + [""]
+        if gz:
+            c += baslik("GÖZLE BAK (resimleri aç, içinde yazı veya QR var mı?)") + [f"- {d}   {a}" for d, a in gz] + [""]
+        if self.cikan:
+            c += baslik("DOSYANIN İÇİNDEN ÇIKANLAR") + [f"- {d}   <- {y}: {fr.islem(z)}" for d, y, z in self.cikan] + [""]
+        for ad, d in self.bilgi:
+            c += baslik(ad) + [f"- {x}" for x in d] + [""]
+        if self.ipuclari:
+            c += baslik("PAROLA, ANAHTAR, İPUCU SATIRLARI") + [f"- {s}" for s in list(self.ipuclari)[:100]] + [""]
+        if self.hashler:
+            c += baslik("HASH'LER (CrackStation'da dene)") + [f"- {h}   ({t})" for h, t in list(self.hashler.items())[:100]] + [""]
+        if self.notlar or self.eksik:
+            c += baslik("NOTLAR") + [f"- {n}" for n in self.notlar] + [f"- {a} kurulu değil: {n} yapılamadı." for a, n in self.eksik.items()] + [""]
+        with open(self.yol("rapor.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(c) + "\n")
+
+        print("\n" + "=" * 60)
+        if k:
+            print(boya("1;32", f"{len(k)} FLAG BULUNDU"))
+            for b in k[:20]:
+                print(boya("1;32", f"  {b.flag}") + f"   <- {b.yer}")
+        else:
+            print(boya("1;33", "Flag bulunamadı."))
+        if o and (not k or any(b.kontrol for b in o)):
+            print(f"\nOLABİLİR, gözle kontrol et ({len(o)}):")
+            for b in o[:4 if k else 8]:
+                print(f"  {b.flag}   <- {b.yer}, {fr.islem(b.zincir)[:80]}")
+        if eksik:
+            print("\nFLAG PARÇALARI (eksik flag, kalanını diğer dosyalarda ara):")
+            for x in eksik[:8]:
+                print("  " + x[:170])
+        if gz and not k:
+            print("\nGÖZLE BAK (en şüpheliler önce):")
+            for d, a in gz[:6]:
+                print(f"  {d}   {a}")
+            if len(gz) > 6:
+                print(f"  ... {len(gz) - 6} resim daha: {self.klasor}/gozle_bak/")
+        if self.cikan and not k:
+            print("\nDOSYANIN İÇİNDEN ÇIKANLAR:")
+            for d, y, z in self.cikan[:6]:
+                print(f"  {d}   <- {y}")
+            if len(self.cikan) > 6:
+                print(f"  ... {len(self.cikan) - 6} dosya daha, hepsi raporda")
+        if not k:
+            for ad, d in self.bilgi:
+                if d:
+                    print(f"\n{ad}:")
+                    for x in d[:6]:
+                        print("  " + x[:150])
+                    if len(d) > 6:
+                        print(f"  ... {len(d) - 6} tane daha, hepsi raporda")
+            if self.ipuclari:
+                print("\nİŞE YARAYABİLİR:")
+                for s in list(self.ipuclari)[:5]:
+                    print(f"  {s[:110]}")
+        for n in self.notlar[:4 if k else 8]:
+            print(f"\nNot: {n}")
+        if self.eksik:
+            print(f"\nKurulu olmayan araçlar: {', '.join(self.eksik)}. Kurmak için: bash kur.sh")
+        for s in devam(k):
+            print(s)
+        print(f"\nRapor: {self.klasor}/rapor.txt")
