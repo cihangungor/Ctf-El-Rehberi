@@ -1,0 +1,4 @@
+{"id":0,"veri":"STMCTF"}
+{"id":1,"veri":"{gizli"}
+{"id":2,"veri":"_mesaj"}
+{"id":3,"veri":"_42}"}

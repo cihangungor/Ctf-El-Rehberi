@@ -1,0 +1,1 @@
+STMCTF{sahte} ve STMCTF{asil_olan}

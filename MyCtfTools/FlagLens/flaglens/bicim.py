@@ -1,0 +1,142 @@
+"""Flag biçimi: neyi arıyoruz ve bulduğumuz şey gerçekten flag'e benziyor mu?"""
+import re
+
+# Format verilmezse şifre çözerken bunlar aranır
+BILINEN = ["flag", "ctf", "stmctf", "picoctf", "htb", "thm", "bayraksende", "mebrobot"]
+YAZDIRILIR = bytes(range(32, 127)) + b"\t\r\n"
+_SIL = bytes.maketrans(b"", b"")
+
+# İngilizce ve Türkçede sık geçen harf çiftleri: çözülen yazı anlamlı mı, rastgele mi?
+IKILILER = set("""th he in er an re nd at on nt ha es st en ed to it ou ea hi is or ti as te et ng of al de se le sa si ar ve ra ld
+ur la li ri io co me ne ta ma el ll ro be il us so om ec ic ca no em ch ot ec ut un ss ge ac ke ey pa wo rd
+ar la an er in le de en ya ir bi ka ma di da al ak iz li yi ol im ik ki ti si sa ba il un ay az ad am at as
+gi zl ek ok uk ul um us ut uz ru du bu mu nu su tu yu lu ku or oz oy on ce ca ci sl sm rk rt rm rd lm ld kl kt mi et ed ez
+uy vi va gu gl na ni ha he ho hi me mo""".split())
+
+
+def yazdirilabilir(veri):
+    """Baytların kaçta kaçı normal yazı? (UTF-8 Türkçe harfler de sayılır)"""
+    if not veri:
+        return 0.0
+    kotu = veri.translate(None, YAZDIRILIR)
+    if not kotu:
+        return 1.0
+    try:
+        yazi = veri.decode("utf-8")
+    except UnicodeDecodeError:
+        return 1 - len(kotu) / len(veri)
+    return sum(h.isprintable() or h in "\r\n\t" for h in yazi) / len(yazi)
+
+
+def metin_mi(veri):
+    """Yazı dosyası mı? Görünmez Unicode karakterleri yazıdan sayılır, denetim karakterleri sayılmaz."""
+    p = veri[:100_000]
+    if yazdirilabilir(p) >= 0.88:
+        return True
+    try:
+        y = p.decode("utf-8")
+    except UnicodeDecodeError as h:
+        if h.start < len(p) - 4:
+            return False
+        y = p[:h.start].decode("utf-8")
+    return sum(ord(h) < 32 and h not in "\t\r\n\x1b" for h in y) < len(y) * 0.02
+
+
+SADE = str.maketrans("çğıöşü", "cgiosu")
+LEET = str.maketrans("431057", "aeiost")
+
+
+def govde_puani(govde):
+    """Flag içindeki yazı anlamlı mı? '1zm1r' gibi rakamla yazılmış harfleri de tanır."""
+    return max(dil_puani(govde), dil_puani(govde.translate(LEET)))
+
+
+def dil_puani(yazi):
+    """0-1 arası. Rastgele harflerde ~0.2, gerçek kelimelerde ~0.5 ve üstü."""
+    kucuk = yazi.lower().translate(SADE)
+    ciftler = [kucuk[i:i + 2] for i in range(len(kucuk) - 1) if kucuk[i:i + 2].isalpha()]
+    if len(ciftler) < 4:
+        return 0.35
+    return sum(c in IKILILER for c in ciftler) / len(ciftler)
+
+
+class Bicim:
+    def __init__(self, formatlar=()):
+        temiz = []
+        for f in formatlar or ():
+            f = f.strip().split("{")[0].strip()
+            if f and f not in temiz:
+                temiz.append(f)
+        self.verildi = bool(temiz)
+        self.adlar = temiz or list(BILINEN)
+        # "FLAG-", "KEY:" gibi süslü parantezsiz biçimler
+        self.parantezsiz = [a for a in self.adlar if not re.fullmatch(r"[\w.\- ]*\w", a)]
+        self.parantezli = [a for a in self.adlar if a not in self.parantezsiz]
+        govde = rb"(?:[^{}\r\n]|\{[^{}\r\n]{0,80}\}){1,400}"
+        desenler = []
+        if self.parantezli:
+            on = b"" if self.verildi else rb"\w{0,20}"
+            secenek = b"|".join(re.escape(a.encode()) for a in sorted(self.parantezli, key=len, reverse=True))
+            desenler.append(on + b"(?:" + secenek + rb")[ \t]{0,3}\{" + govde + rb"\}")
+        for a in self.parantezsiz:
+            desenler.append(re.escape(a.encode()) + rb"[ \t]?[\w.\-]{4,200}")
+        self.desen = re.compile(b"(?i)" + b"|".join(b"(?:" + d + b")" for d in desenler))
+        self.genel = re.compile(rb"(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9_]{1,24}\{" + rb"[^{}\r\n]{3,200}" + rb"\}")
+        if self.parantezli:
+            self.yarim = re.compile(b"(?i)(?:" + secenek + rb")[ \t]{0,3}\{[^{}\r\n]{2,300}(?=[\r\n]|$)")
+        else:
+            self.yarim = None
+        # Şifre çözerken bilinen başlangıçlar ("stmctf{"), farklı yazılışlarıyla
+        self.ipler = []
+        for a in self.adlar:
+            son = "" if a in self.parantezsiz else "{"
+            for y in (a, a.upper(), a.lower(), a.capitalize()):
+                ip = (y + son).encode()
+                if ip not in self.ipler and len(ip) >= 3:
+                    self.ipler.append(ip)
+        self.kucuk_ipler = list(dict.fromkeys(i.lower() for i in self.ipler))
+        # Harfleri verilen adlar (süslü parantezin yazılamadığı şifreler için)
+        self.harfler = list(dict.fromkeys(re.sub(r"[^a-z]", "", a.lower()) for a in self.adlar))
+        self.harfler = [h for h in self.harfler if len(h) >= 4]
+
+    TAHMIN = ("Sezar", "Affine", "ROT47 benzeri", "XOR", "Her bayttan", "Atbash", "Rakam", "Rail", "Scytale", "Sütunlu", "Her ", "Metin ", "Ters çevir → ",
+              "İkinci", "Baştan ve", "Hex basamak", "Bit sırası", "EBCDIC", "Vigenere", "Beaufort", "RC4", "ROT13")
+
+    def tahminli(self, zincir):
+        return any(z.startswith(self.TAHMIN) for z in zincir)
+
+    def tahmini(self, flag, zincir):
+        """Çok sayıda anahtar deneyerek bulunan kısa önekli flag'ler (ctf{, flag{) rastlantı olabilir."""
+        if not self.tahminli(zincir):
+            return "kesin"
+        yazi = flag.decode("utf-8", "replace")
+        i = yazi.find("{")
+        ad, govde = yazi[:i], yazi[i + 1:-1]
+        if ad.strip().encode() + b"{" not in self.ipler and not (not self.verildi and ad.strip() in (ad.strip().upper(), ad.strip().lower())):
+            return None                         # "PicoCtF": yanlış anahtarın bozduğu harfler
+        temiz = re.fullmatch(r"[\w!?@$.\-çğıöşüÇĞİÖŞÜ' ]+", govde) is not None
+        p = govde_puani(govde)
+        if len(re.sub(r"\W", "", ad)) >= 6 and not ad.endswith(" ") and len(govde) >= 3:
+            return "kesin"
+        if temiz and not ad.endswith(" ") and len(govde) >= 4 and (p >= 0.45 or "_" in govde and p >= 0.35):
+            return "kesin"
+        return "olasi" if temiz and len(govde) >= 4 and p >= 0.3 else None
+
+    def guven(self, flag, cozuldu):
+        """'kesin' / 'olasi' / None (gösterme)"""
+        yazi = flag.decode("utf-8", "replace")
+        i = yazi.find("{")
+        ad, govde = (yazi[:i].strip().lower(), yazi[i + 1:-1]) if i >= 0 else ("", yazi)
+        if yazdirilabilir(flag) < 0.99 or "\ufffd" in yazi:
+            return None
+        if cozuldu and re.search(r"\s{4}|(?:[0-9a-f]{4} ){3}|[0-9a-f]{6,8}:|:[0-9a-f]{6,8}(?![0-9a-f])", govde):
+            return None                         # hex dökümünün adres sütunu araya karışmış
+        if re.fullmatch(r"[.\s*xX_?…-]*|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I):
+            return "ornek"                      # STMCTF{...} gibi format anlatımı
+        if i >= 0 and self.verildi and ad in {a.lower() for a in self.parantezli}:
+            return "kesin"
+        if i < 0:
+            return "kesin"
+        if ad.endswith(("ctf", "flag")) or ad in BILINEN:
+            return "olasi" if self.verildi else "kesin"
+        return None if cozuldu else "olasi"

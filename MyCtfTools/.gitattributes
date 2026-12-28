@@ -1,0 +1,5 @@
+# Örnekler ve betikler Windows'ta indirilirken değişmesin
+*/examples/** -text
+*.sh text eol=lf
+*.py text eol=lf
+*.pyz binary

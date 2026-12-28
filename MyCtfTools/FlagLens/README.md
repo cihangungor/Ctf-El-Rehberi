@@ -1,0 +1,153 @@
+# FlagLens 1.1
+
+CTF dosyalarının ve araç çıktılarının içinde flag arar. Şifreli, kodlanmış, parçalanmış veya gizlenmiş olsa da dener, bulunca **nerede** ve **hangi işlemle** bulduğunu yazar.
+
+## Kurulum
+
+Ek kütüphane gerekmez. İndirdikten sonra internetsiz kurulur ve çalışır:
+
+```bash
+git clone https://github.com/cihangungor/Ctf-El-Rehberi.git
+cd Ctf-El-Rehberi/MyCtfTools/FlagLens
+bash kur.sh
+```
+
+Kurmadan da çalışır: `python3 flaglens.pyz quick DOSYA stmctf`
+
+## Kullanım
+
+```bash
+flaglens quick challenge.txt stmctf
+```
+
+Bulamazsa:
+
+```bash
+flaglens deep challenge.txt stmctf
+```
+
+"Bu hangi şifreleme?" diye sormak için:
+
+```bash
+flaglens identify 'SYNT{EBG13}'
+```
+
+> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yazmazsan sorar. **Format vermek çok şey değiştirir:** araç XOR ve Vigenere anahtarını bu bilgiden hesaplar.
+
+| Vermek istediğin | Örnek |
+|---|---|
+| Dosya | `flaglens quick challenge.png stmctf` |
+| Bütün klasör (alt klasörleriyle) | `flaglens quick klasor stmctf` |
+| Bir yazı | `flaglens quick 'U1RNQ1RGe21lcmhhYmF9' stmctf` |
+| Başka aracın çıktısı | `tshark -r challenge.pcap -V \| flaglens quick - stmctf` |
+
+## Sonuç
+
+```text
+[+] FLAG: STMCTF{gizli_mesaj}
+    Nerede   : ciktilar/stegolens/exiftool.txt, 12. satır
+    Zincir   : Base64 (3 kez)  →  XOR (anahtar 'kedi')
+    Şifreli  : VkZSU...
+    CyberChef: From Base64 → From Base64 → From Base64 → XOR
+```
+
+- Her çalıştırmada rapor kendiliğinden oluşur: `flaglens_sonuc/rapor.txt`. Yeni aramada `flaglens_sonuc_2` açılır, eskisi silinmez.
+- Şifrenin içinden resim, ZIP gibi bir dosya çıkarsa aynı klasöre kaydeder.
+- **OLABİLİR** başlığı altındakiler tahmindir, gözle kontrol et.
+- **Zincir**, flag'e ulaşana kadar yapılan çözme işlemleridir, soldan sağa okunur.
+- İkili dosyalarda (exe, png) satır olmadığı için `bayt 20480 (0x5000)` gibi adres yazar.
+
+## Bütün araçların çıktısını birlikte tarat
+
+StegoLens, NetworkLens, exiftool, strings... Hepsinin çıktısını tek klasörde topla, sonra klasörü ver:
+
+```bash
+mkdir ciktilar
+strings challenge.exe > ciktilar/strings.txt
+exiftool challenge.jpg > ciktilar/exiftool.txt
+flaglens quick ciktilar stmctf
+```
+
+StegoLens ve NetworkLens'in sonuç klasörlerini de okur. Parçalar resimden, trafikten ve bir metin dosyasından ayrı ayrı çıktıysa üçünü birleştirir:
+
+```bash
+stegolens quick challenge.png stmctf
+networklens quick challenge.pcap stmctf
+flaglens quick . stmctf
+```
+
+(Sondaki `.` "bulunduğum klasör" demek.)
+
+## Flag parçalanmışsa
+
+Parçaların **hepsini aynı klasöre** koy ve klasörü tarat. FlagLens birleştirmeyi kendisi dener ve her parçanın yerini yazar:
+
+```text
+[+] FLAG: STMCTF{gizli_mesaj}
+    Nerede   : 3 dosyaya bölünmüş
+      parça 1: STMCTF{   <- ciktilar/exiftool.txt, 10. satır
+      parça 2: gizli_    <- ciktilar/http.txt, 25. satır
+      parça 3: mesaj}    <- ciktilar/strings.txt, 48. satır
+```
+
+| Elindeki | Yap |
+|---|---|
+| Bir parçayı elle buldun | `parca1.txt`, `parca2.txt` diye kaydet, aynı klasöre koy |
+| Parçaların sırasını bilmiyorsun | Herhangi bir adla kaydet, sırayı kendisi dener (en çok 7 dosya) |
+| Parçalar ayrı ayrı kodlanmış | Olduğu gibi koy, önce çözmeyi dener |
+| Ekranda **FLAG PARÇALARI** başlığı çıktı | Flag eksik demektir. Listedeki yerlere bak, kalan parçayı diğer dosyalarda ara |
+
+## quick mi, deep mi?
+
+| | quick | deep |
+|---|---|---|
+| En fazla süre | 1 dakika | 15 dakika |
+| Ne zaman? | Her zaman önce bu | quick bulamazsa |
+| Farkı | Bütün türleri dener | Daha çok anahtar (rockyou dahil), daha uzun zincirler, gömülü sıkıştırılmış veriler |
+
+Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanmış flag'ler bütün dosyalarda aranmıştır.
+
+## Neleri dener?
+
+| Tür | Örnekler |
+|---|---|
+| Kodlama (üst üste de olabilir) | Base16, 32, 36, 45, 58, 62, 64, 85, 91, binary, ondalık, sekizlik, URL, HTML, Unicode, UUEncode, Mors, Bacon, A1Z26, Braille, Brainfuck, Ook |
+| Harf şifreleri | ROT13, Sezar, **29 harfli Türkçe Sezar**, Atbash, Affine, ROT47, Vigenere, Beaufort |
+| Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
+| XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
+| Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
+| Gizlenmiş | Görünmez Unicode, boşluk/sekme, satır başları, her n. karakter, UTF-16, ikili dosyanın içi |
+| Dosya içleri | Parolasız ZIP, DOCX, TAR, GZ, BZ2, XZ, PDF metni, `xxd`/`hexdump`/Wireshark dökümü |
+
+## Neleri bulamaz?
+
+Hiçbir araç her flag'i bulamaz. Şunlar için ilgili kategorinin rehberine geç:
+
+- Resmin, sesin veya videonun **içine** gizlenmiş veri (LSB, steghide, spektrogram)
+- Parolalı ZIP, RAR, 7z (parolalı dosya görürse söyler)
+- AES, RSA gibi anahtarı bilinmeyen modern şifreler
+- Üzerinde numara veya `stmctf{` / `}` gibi bir işaret olmayan **orta** parçalar, uzun bir raporun içindeyse
+- Uzun ve hiçbir listede geçmeyen anahtarla yapılmış Vigenere veya XOR. Bazen anahtarın başını bulup yazar
+- Harfleri rastgele eşleştirilmiş şifre (substitution). `identify` türünü söyler, quipqiup.com çözer
+
+## Denemen için
+
+`examples/` klasöründe denenmiş örnekler var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+
+```bash
+flaglens quick examples/031_base64_hex_karisik_x10.txt stmctf
+```
+
+## Geliştirmek için
+
+`flaglens/` klasöründe değişiklik yaptıktan sonra testleri çalıştır, sonra tek dosyayı yeniden üret:
+
+```bash
+python3 tests/testler.py quick
+python3 tests/tanima_test.py
+python3 tests/yer_test.py
+python3 tests/rastgele.py 300 1
+bash paketle.sh
+```
+
+Yeni bir soru türünü kaçırırsa örneğini `tests/testler.py` içindeki listeye ekle.

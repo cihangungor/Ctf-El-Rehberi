@@ -1,0 +1,1 @@
+flag1="STMCTF{giz" x flag2="li_mesaj" y flag3="_42}"

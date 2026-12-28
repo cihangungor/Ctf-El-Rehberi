@@ -1,0 +1,1 @@
+stmctf{gizli_mesaj_42}

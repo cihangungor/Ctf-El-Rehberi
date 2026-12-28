@@ -1,0 +1,4 @@
+10.0.2.5 -> 8.8.8.8 DNS query U1RNQ1RG.x.example
+10.0.2.5 -> 8.8.8.8 DNS query e2dpemxp.x.example
+10.0.2.5 -> 8.8.8.8 DNS query X21lc2Fq.x.example
+10.0.2.5 -> 8.8.8.8 DNS query XzQyfQ==.x.example

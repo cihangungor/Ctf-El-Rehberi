@@ -1,0 +1,34 @@
+# MyCtfTools
+
+Bu deponun kendi araçları. Üçü de aynı şekilde kullanılır ve kurulduktan sonra **internetsiz çalışır**.
+
+| Elindeki | Araç | Komut |
+|---|---|---|
+| Metin, şifre, kod, uzun çıktı, bir klasör dolusu dosya | [FlagLens](FlagLens/README.md) | `flaglens quick challenge.txt stmctf` |
+| Resim, ses, video, PDF, Office, tuhaf bir dosya | [StegoLens](StegoLens/README.md) | `stegolens quick challenge.png stmctf` |
+| Ağ kaydı (`.pcap`, `.pcapng`), sunucu logu | [NetworkLens](NetworkLens/README.md) | `networklens quick challenge.pcap stmctf` |
+
+> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`.
+
+## Kurulum
+
+**Yarışmadan önce, internet varken kur.** Üçünü birden kurmak için:
+
+```bash
+git clone https://github.com/cihangungor/Ctf-El-Rehberi.git
+cd Ctf-El-Rehberi/MyCtfTools
+bash kur.sh
+```
+
+Yalnızca birini istiyorsan onun klasörüne girip `bash kur.sh` yaz.
+
+## Nasıl kullanılır?
+
+1. Önce `quick` dene, en fazla 1-3 dakika sürer.
+2. Bulamazsa `quick` yerine `deep` yaz.
+3. Sonuç klasöründeki `rapor.txt` dosyasına bak. StegoLens için `gozle_bak/` klasöründeki resimleri de aç.
+4. Yalnızca bir flag parçası çıktıysa sorunun bütün dosyalarını aynı klasöre koy, sonra: `flaglens quick . stmctf`
+
+Alıştırma yapmak için her aracın `examples/` klasöründe hazır örnekler ve cevapları var.
+
+> Araçlar her flag'i bulamaz. Bulamadığında rehberlerdeki elle yapılan adımlara geç.

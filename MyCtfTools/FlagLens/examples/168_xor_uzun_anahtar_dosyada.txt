@@ -1,0 +1,2 @@
+anahtar: istanbulbogazi
+sifreli: 3a2739223a240e0b0b150b0825040c00150b31564711

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flaglens"
+version = "1.1.1"
+description = "CTF dosya ve çıktılarında flag arayan araç"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+flaglens = "flaglens.cli:main"
+
+[tool.setuptools]
+packages = ["flaglens"]
+
+[tool.setuptools.package-data]
+flaglens = ["*.txt"]
