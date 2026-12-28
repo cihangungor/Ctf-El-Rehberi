@@ -21,6 +21,15 @@ Sana bir disk kopyası, bellek dökümü, log veya veritabanı verilir. Tabloda 
 
 ## 1. Her dosyada önce bunu dene
 
+**En kolayı: [ForensicsLens](MyCtfTools/ForensicsLens/README.md).** Bu sayfadaki işlerin çoğunu kendisi yapar: silinen dosyaları çıkarır, diskin her yerinde flag arar, inceleme raporu yazar.
+
+```bash
+forensicslens quick challenge.img stmctf
+less forensicslens_sonuc/inceleme.txt
+```
+
+Bulamazsa veya kurulu değilse elle devam et:
+
 ```bash
 file challenge.img
 strings challenge.img | grep -iE 'yarismaformati{|flag{'
