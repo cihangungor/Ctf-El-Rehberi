@@ -131,6 +131,8 @@ class Bicim:
             return None
         if cozuldu and re.search(r"\s{4}|(?:[0-9a-f]{4} ){3}|[0-9a-f]{6,8}:|:[0-9a-f]{6,8}(?![0-9a-f])", govde):
             return None                         # hex dökümünün adres sütunu araya karışmış
+        if cozuldu and govde.count("_") > len(govde) * 0.5:
+            return None                         # harfleri ayıklanmış artık
         if re.fullmatch(r"[.\s*xX_?…-]*|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I):
             return "ornek"                      # STMCTF{...} gibi format anlatımı
         if i >= 0 and self.verildi and ad in {a.lower() for a in self.parantezli}:

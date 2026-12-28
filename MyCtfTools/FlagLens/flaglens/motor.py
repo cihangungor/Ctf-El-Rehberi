@@ -13,7 +13,9 @@ from pathlib import Path
 
 from . import cozuculer as C
 from . import dagitik as D
+from . import ilave as E
 from . import parcalar as P
+from . import rsa
 from . import sifreler as S
 from .bicim import dil_puani, govde_puani, metin_mi, yazdirilabilir
 from .konum import Yer, konumla
@@ -83,6 +85,7 @@ class Motor:
         self.doldu, self.hedef = False, None        # hedef: yalnızca bu flag aranıyor (satır daraltma)
         self.kucukler, self.veriler, self.boylar = [], {}, []
         self.dagitik = D.Dagitik(bicim)
+        self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
         self.tek_satir, self.cozulen, self.duyurulan, self.ilk_flag = set(), set(), set(), None
 
     # ------------------------------------------------------------ yardımcılar
@@ -256,6 +259,7 @@ class Motor:
         o = yazdirilabilir(c)
         if o >= 0.93 and (len(c) >= 6 or b"{" in c):
             self.ekle(yeni)
+            self.okunani_sakla(c, yeni, ad)
             if ad in ("Base64", "Hex", "Base32", "Ondalık (ASCII kodu)") and not tahmin and 6 <= len(c) <= 2000 and b" " not in c:
                 self.cop(c, yeni)                   # yazı gibi duruyor ama XOR'lu olabilir
             return
@@ -270,6 +274,22 @@ class Motor:
             return
         if len(c) >= 6:
             self.cop(c, yeni)
+
+    def okunani_sakla(self, c, i, ad):
+        """Çözülünce flag değil de okunur bir cümle veya link çıktıysa öğrenciye göster"""
+        if i.tahmin or self.hedef or not 10 <= len(c) <= 3000 or len(self.okunanlar) >= 60 or ad.startswith(("HTML", "UTF-16", "Dosyadaki", "PDF", "Terminal", "Satır", "Tırnak", "Koddaki", "JSON", "Her ", "Süslü", "Unicode /")):
+            return
+        y = c.decode("utf-8", "replace").strip()
+        if self.b.desen.search(c) or E.okunur(i.girdi.decode("utf-8", "replace")) > 0.6:
+            return
+        if E.okunur(y) >= 0.72:
+            self.okunanlar.setdefault(y, (i.dosya, i.satir, i.zincir))
+        elif E.okunur(y[::-1]) >= 0.72:
+            self.okunanlar.setdefault(y[::-1], (i.dosya, i.satir, i.zincir + ("Ters çevir",)))
+        elif c.isascii() and re.search(r"[A-Za-z]{2}", y):
+            en = max(((E.okunur(c.translate(t).decode()), n, c.translate(t).decode().strip()) for n, t in S.HARF_T[:26]), default=(0, "", ""))
+            if en[0] >= 0.75:
+                self.okunanlar.setdefault(en[2], (i.dosya, i.satir, i.zincir + (en[1],)))
 
     def cop(self, c, i):
         """Çözülünce anlamsız çıkan veri: şifreli olabilir."""
@@ -355,6 +375,8 @@ class Motor:
         if not self.hedef:
             self.hizli.son = self.bas + self.sure * 2 + 30
         for i in kokler:
+            if self.etiket(i):
+                continue
             self.on_tarama(i)
             if not self.hedef and time.time() > self.hizli.son:
                 self.notlar.append("Dosyalar çok büyük, hepsi baştan sona taranamadı. Dosyaları tek tek ver.")
@@ -423,6 +445,16 @@ class Motor:
             finally:
                 self.kes = False
 
+    def etiket(self, i):
+        """'base32:...' gibi, sıradaki işlemin adı başında yazan veri. Uzun zincirse başka şey denenmez."""
+        e = E.etiketli(i.v) if (len(i.v), hash(i.v)) not in self.etiketli else None
+        self.etiketli.add((len(i.v), hash(i.v)))
+        if e and (e[0] > 1 or not i.zincir):
+            z = f"Başında yazan işlemi yap ({e[0]} kez: {', '.join(e[1][:8])}{'...' if len(e[1]) > 8 else ''})"
+            self.bak(e[2], i, i.zincir + (z,), i.v[:120])
+            self.cocuk(e[2], z, i, None if i.zincir else 1, i.v[:120])
+        return bool(e and e[0] > 3)
+
     def dur(self):
         """Uzun incelemenin adımları arasında: süre bittiyse çık."""
         if self.kes and not self.vakit():
@@ -464,6 +496,8 @@ class Motor:
     def incele(self, i):
         v = i.v
         self.incelenen += 1
+        if self.etiket(i):
+            return
         if i.zincir:
             if len(v) < 400:
                 if i.tahmin == 0 and not any("birleştir" in z or "sil" in z or "çevir" in z.lower() or "karakter" in z for z in i.zincir):
@@ -619,6 +653,23 @@ class Motor:
                 self.tersler(v, i, satirlar, kok)
             self.aralikli(v, i)
         self.dur()
+        if not ikili and i.tahmin == 0 and re.search(r"(?i)\b(?:n|c|modulus|cipher(?:text)?|ct)[_ ]?\d{0,2}\s*(?:=|:)\s*(?:0x)?[0-9a-f]{12}", yazi):
+            for ad, c in rsa.coz(yazi, self.derin):
+                if len(c) >= 4:
+                    self.bak(c, i, i.zincir + (ad,), b"n, e, c")
+                    self.cocuk(c, ad, i, girdi=b"n, e, c")
+                self.dur()
+        if not ikili and not i.zincir and not self.hedef:   # bütün satır harf kaydırmalı bir cümle olabilir
+            for no, s in enumerate(satirlar[:300], 1):
+                if 25 <= len(s) <= 3000 and len(re.findall(r"[A-Za-z]{2,}", s)) >= 5 and E.okunur(s) < 0.4:
+                    en = max((E.okunur(y), n, y) for n, y in ((n, s.encode().translate(t).decode("utf-8", "replace").strip()) for n, t in S.HARF_T[:26]))
+                    if en[0] >= (0.68 if len(s) > 80 else 0.75) and len(self.okunanlar) < 60:
+                        self.okunanlar.setdefault(en[2], (i.dosya, no, (en[1],)))
+        for ad, c in E.isaretli_sayilar(yazi):
+            self.bak(c, i, i.zincir + (ad,))
+            self.cocuk(c, ad, i)
+        for ad, c, no, t in E.kaydirilmis(yazi, [x.decode() for x in self.b.ipler]):
+            self.cocuk(c.encode(), ad, i, no if kok else None, t[:60].encode())
         for m in re.finditer(r"[+\-<>\[\].,\s]{30,}", yazi):
             for ad, c in C.brainfuck(m.group(0)):
                 self.cocuk(c, ad, i)
@@ -644,6 +695,8 @@ class Motor:
                         self.cocuk(c, ad, j, None, c[:120])
             if not ikili:
                 for ad, c, y in P.bas_harfler(yazi, satirlar) if tam else ():
+                    if ad.startswith("Yalnızca büyük"):     # açıkta yazan flag'in büyük harflerini yeni flag sanma
+                        c = "".join(h for h in self.b.desen.sub(b"", v).decode("utf-8", "replace") if h.isupper() or h in "{}_").encode()
                     j = self.haritali(i, y, yerli)
                     self.gorunum(c, ad, j)
                     self.harf_bak(c, j, i.zincir + (ad,), c[:80])
@@ -905,6 +958,7 @@ class Motor:
         if len(h) >= 10 and len(h) % 2 == 0:
             c = bytes.fromhex(h.decode())
             self.bak(c, i, i.zincir + ("Hex",), t[:120])
+            self.cizim(c, i)
             self.cocuk(c, "Hex", i, satir, t[:120])
             for n in (2, 4, 8):
                 self.bak(self.blok_ters(c, n), Is(b"", i.zincir, i.dosya, satir), i.zincir + ("Hex", f"Her {n} baytı ters çevir (little endian)"), t[:120])
@@ -956,7 +1010,40 @@ class Motor:
                 continue
         return []
 
+    def cizim(self, c, i):
+        """Yazıyla çizilmiş resim: araç okuyamaz, öğrenci gözüyle okur"""
+        r = E.cizim(c)
+        if r and self.klasor and not self.hedef and len(self.cizimler) < 5 and not any(r[1].strip()[:-3] in x for x in self.cizimler):
+            self.cizimler.append(r[1])
+            os.makedirs(self.klasor, exist_ok=True)
+            y = os.path.join(self.klasor, f"yazili_resim_{len(self.cizimler)}.txt")
+            with open(y, "w") as f:
+                f.write(r[1])
+            self.notlar.append(f"{i.dosya}: harflerle çizilmiş resim çıktı (Hex{f', her bayttan {r[0]} çıkar' if r[0] else ''}). Oku: cat {y}")
+
+    def benzerler(self):
+        """Birbirine çok benzeyen iki metin: aradaki farklar flag olabilir"""
+        d = [(a, v.decode("utf-8", "replace")) for a, v in list(self.veriler.items())[:400] if 40 <= len(v) <= 400_000 and metin_mi(v)]
+        say = 0
+        for (a, x), (b, y) in itertools.combinations(sorted(d, key=lambda k: len(k[1])), 2):
+            if x == y or len(y) > len(x) * 1.6:
+                continue
+            say += 1
+            if say > (400 if self.derin else 60) or not self.vakit():
+                return
+            for ad, c in E.farklar(x, y):
+                if any(b.guven == "kesin" and b.zincir and b.zincir[0].startswith("İki metni") for b in self.flagler.values()):
+                    break
+                yer = Yer(f"{a} ile {b} arasındaki fark")
+                j, z = Is(b"", (), yer, None, c[:120].encode()), (f"İki metni karşılaştır: {ad}",)
+                self.bak(c.encode(), j, z, c[:120].encode())
+                self.gorunum(c.encode(), z[0], j)
+                self.ekle(Is(c.encode(), z, yer, None, c[:120].encode()))
+
     def son_asama(self):
+        if not self.hedef:
+            self.benzerler()
+            self.kuyrugu_bitir()
         k = self.kelimeler()
         onemli = [x for x in list(self.onemli) + k[:len(self.onemli) + 80]]
         onemli = [x for x in dict.fromkeys(onemli) if 2 <= len(x) <= 24]

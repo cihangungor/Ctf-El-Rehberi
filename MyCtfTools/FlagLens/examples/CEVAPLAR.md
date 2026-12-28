@@ -205,3 +205,8 @@
 | `199_exif_yorumu.jpg` | `STMCTF{gizli_mesaj_42}` | Base64 |
 | `200_nibble_swap.bin` | `STMCTF{gizli_mesaj_42}` | Hex basamakları yer değiştirmiş (nibble swap) |
 | `201_ebcdic.bin` | `STMCTF{gizli_mesaj_42}` | EBCDIC |
+| `202_rsa_kucuk_e.txt` | `STMCTF{rsa_kucuk_e}` | RSA: e küçük (e=3), 3. dereceden kökünü al |
+| `203_rsa_yakin_asallar.txt` | `STMCTF{rsa_yakin_asallar}` | RSA: p ve q birbirine çok yakın (Fermat) |
+| `204_etiketli_zincir.txt` | `STMCTF{etiketli_zincir}` | Başında yazan işlemi yap (41 kez: base64, bz2_codec, base16, zlib_codec, base32, xor_k, rot_13) |
+| `205_kaydirilmis_unicode.txt` | `STMCTF{kaydirilmis_unicode}` | Unicode kaydırma: her karakterin kodundan 11968 çıkar |
+| `206_iki_metin_farki.zip` | `STMCTF{iki_metin_farki}` | İki metni karşılaştır: ikincideki farklı harfler |

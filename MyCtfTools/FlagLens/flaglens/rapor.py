@@ -141,6 +141,10 @@ def ozet(m, klasor, mod, tek):
             print("  " + x)
         if len(pl) > 12:
             print(f"  ... {len(pl) - 12} tane daha, hepsi raporda")
+    if not k and m.okunanlar:
+        print("\nÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir):")
+        for y, (d, s, z) in list(m.okunanlar.items())[:8]:
+            print(f"  {' '.join(y.split())[:200]}   <- {d}" + (f", {satir_yaz(s)}" if s is not None else "") + f": {islem(z)[:90]}")
     if not k and m.ipuclari:
         print("\nİŞE YARAYABİLİR:")
         for s in list(m.ipuclari)[:6]:
@@ -198,6 +202,8 @@ def yaz(m, klasor, mod, format_yazi):
     pl = parca_listesi(m, k)
     if pl:
         c += ["FLAG PARÇALARI (eksik flag, elle birleştir)", "-" * 60] + [f"- {x}" for x in pl] + [""]
+    if m.okunanlar:
+        c += ["ÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir)", "-" * 60] + [f"- {y}   <- {d}: {islem(z)}" for y, (d, s, z) in m.okunanlar.items()] + [""]
     if m.ipuclari:
         c += ["PAROLA, ANAHTAR, İPUCU SATIRLARI", "-" * 60] + [f"- {s}" for s in list(m.ipuclari)[:200]] + [""]
     if m.hashler:

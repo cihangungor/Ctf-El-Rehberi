@@ -116,8 +116,13 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 | Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
 | XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
+| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, Wiener, ortak n, Hastad, verilen p, q veya d |
+| İki benzer metin | Aradaki farklı harfler |
+| Etiketli zincir | `base32:...` gibi, başında sıradaki işlemin adı yazan iç içe kodlama (yüzlerce kat olabilir) |
 | Gizlenmiş | Görünmez Unicode, boşluk/sekme, satır başları, her n. karakter, UTF-16, ikili dosyanın içi |
 | Dosya içleri | Parolasız ZIP, DOCX, TAR, GZ, BZ2, XZ, PDF metni, `xxd`/`hexdump`/Wireshark dökümü |
+
+Flag çıkmadı ama okunur bir cümle veya link çözüldüyse **ÇÖZÜLEN YAZILAR** başlığında gösterir. Çoğu zaman sıradaki ipucudur.
 
 ## Neleri bulamaz?
 
@@ -125,7 +130,7 @@ Hiçbir araç her flag'i bulamaz. Şunlar için ilgili kategorinin rehberine ge�
 
 - Resmin, sesin veya videonun **içine** gizlenmiş veri (LSB, steghide, spektrogram)
 - Parolalı ZIP, RAR, 7z (parolalı dosya görürse söyler)
-- AES, RSA gibi anahtarı bilinmeyen modern şifreler
+- AES gibi anahtarı bilinmeyen modern şifreler, sağlam RSA
 - Üzerinde numara veya `stmctf{` / `}` gibi bir işaret olmayan **orta** parçalar, uzun bir raporun içindeyse
 - Uzun ve hiçbir listede geçmeyen anahtarla yapılmış Vigenere veya XOR. Bazen anahtarın başını bulup yazar
 - Harfleri rastgele eşleştirilmiş şifre (substitution). `identify` türünü söyler, quipqiup.com çözer
