@@ -169,8 +169,9 @@ def _doku(p):
         for x in range(0, max(1, w - ax // 2), ax):
             b = p[y:y + ay, x:x + ax]
             o = b.mean() if b.size else 0
-            if 0.02 < o < 0.98:
-                en = max(en, float(es[y:y + ay, x:x + ax].mean()))
+            e = es[y:y + ay, x:x + ax]
+            if 0.02 < o < 0.98 and e.size:
+                en = max(en, float(e.mean()))
     return en
 
 
