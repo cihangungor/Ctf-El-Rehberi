@@ -125,7 +125,13 @@ Pigpen (mason), Braille, bayrak işaretleri, Wingdings, dans eden adamlar ve oyu
 
 Kendi aracımızdır. Uzun çıktıları veya çok sayıda dosyayı tarar; flag, kodlama ve şifre izlerini öne çıkarır. Metinleri tek tek denemek yerine kullanabilirsin.
 
-Kurulumu ve kullanımı bu deponun **Araçlar** klasöründedir.
+```bash
+flaglens quick challenge.txt stmctf
+```
+
+`stmctf` yerine yarışmanın flag formatını yaz. Bulamazsa `quick` yerine `deep` yaz. Yalnızca şifrenin türünü sormak için: `flaglens identify 'SYNT{EBG13}'`
+
+Kurulumu: [MyCtfTools/FlagLens](MyCtfTools/FlagLens/README.md)
 
 ## 4. XOR
 
