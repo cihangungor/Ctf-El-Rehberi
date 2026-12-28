@@ -172,6 +172,14 @@ class Toplayici:
         k = [b for b in m.flagler.values() if b.guven == "kesin"]
         for s in fr.parca_listesi(m, k):
             self.parcalar.setdefault(s, 1)
+        zor = [x for x in m.rsalar if x[1]]             # RSA: FlagLens çözemediyse RsaCtfTool'a yönlendir
+        if zor and not k:
+            for s in fr.rsa_mesaji(self.klasor, [(self.belgeler.get(str(y), (y,))[0], x) for y, x in zor]):
+                b = next((d for ad, d in self.bilgi if ad == fr.RSA_BASLIK), None)
+                if b is None:
+                    self.bilgi.append((fr.RSA_BASLIK, b := []))
+                if s not in b:
+                    b.append(s)
         for s in m.ipuclari:
             self.ipuclari.setdefault(s, 1)
         for h, t in m.hashler.items():

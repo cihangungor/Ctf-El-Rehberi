@@ -86,6 +86,7 @@ class Motor:
         self.kucukler, self.veriler, self.boylar = [], {}, []
         self.dagitik = D.Dagitik(bicim)
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
+        self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
         self.tek_satir, self.cozulen, self.duyurulan, self.ilk_flag = set(), set(), set(), None
 
     # ------------------------------------------------------------ yardımcılar
@@ -654,11 +655,18 @@ class Motor:
             self.aralikli(v, i)
         self.dur()
         if not ikili and i.tahmin == 0 and re.search(r"(?i)\b(?:n|c|modulus|cipher(?:text)?|ct)[_ ]?\d{0,2}\s*(?:=|:)\s*(?:0x)?[0-9a-f]{12}", yazi):
+            zor = rsa.ozet(yazi) if not self.hedef else None
+            if zor and zor not in [x[1] for x in self.rsalar]:
+                self.rsalar.append((i.dosya, zor))
             for ad, c in rsa.coz(yazi, self.derin):
+                if len(c) >= 4 and (yazdirilabilir(c) > 0.97 or C.imza(c)):
+                    self.rsalar = [x for x in self.rsalar if x[1] != zor]       # çözüldü
                 if len(c) >= 4:
                     self.bak(c, i, i.zincir + (ad,), b"n, e, c")
                     self.cocuk(c, ad, i, girdi=b"n, e, c")
                 self.dur()
+        if not i.zincir and not self.hedef and b"PRIVATE KEY-----" not in v and rsa.acik_anahtar(v):
+            self.rsalar.append((i.dosya, None))
         if not ikili and not i.zincir and not self.hedef:   # bütün satır harf kaydırmalı bir cümle olabilir
             for no, s in enumerate(satirlar[:300], 1):
                 if 25 <= len(s) <= 3000 and len(re.findall(r"[A-Za-z]{2,}", s)) >= 5 and E.okunur(s) < 0.4:

@@ -141,6 +141,10 @@ def ozet(m, klasor, mod, tek):
             print("  " + x)
         if len(pl) > 12:
             print(f"  ... {len(pl) - 12} tane daha, hepsi raporda")
+    if not k and m.rsalar:
+        print(boya("1;33", f"\n{RSA_BASLIK}:"))
+        for s in rsa_mesaji(klasor, m.rsalar):
+            print("  " + s)
     if not k and m.okunanlar:
         print("\nÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir):")
         for y, (d, s, z) in list(m.okunanlar.items())[:8]:
@@ -163,11 +167,51 @@ def ozet(m, klasor, mod, tek):
             print(f"Bulunan flag sahte çıkarsa: flaglens deep {tek}")
         print("Açık yazılmış ve tek adımla kodlanmış flag'ler bütün dosyalarda arandı.")
     if not k:
-        if mod == "quick":
+        if m.rsalar:
+            print("\nŞimdi: yukarıdaki RsaCtfTool adımını yap.")
+        elif mod == "quick":
             print(f"\nŞimdi: flaglens deep {tek}")
         else:
             print("\nŞimdi: şüpheli yazıyı  flaglens identify 'yazı'  ile sor. Resim, ses veya parolalı dosya varsa o kategorinin rehberine geç.")
     print(f"\nRapor: {klasor}/rapor.txt")
+
+
+def rsa_mesaji(klasor, rsalar):
+    """FlagLens'in gücünün yetmediği RSA soruları: ne olduğunu söyler, RsaCtfTool komutunu hazırlar. [satırlar]"""
+    c, komut = [], []
+    for yeri, x in rsalar[:5]:
+        if x is None:
+            a = str(yeri) if os.path.isfile(yeri) else os.path.basename(str(yeri))
+            c.append(f"{yeri}: RSA açık anahtarı (PUBLIC KEY). FlagLens anahtar dosyasıyla çözme yapmaz, RsaCtfTool yapar")
+            c.append(f"  Komut: RsaCtfTool --publickey '{a}' --decryptfile SIFRELI_DOSYA      (SIFRELI_DOSYA yerine sorudaki şifreli dosyayı yaz)")
+            continue
+        n, e, s = x
+        if s:
+            c.append("FlagLens kolay RSA yollarını denedi, bu soruya gücü yetmedi.")
+        c.append(f"{yeri}: n ({', '.join(str(k.bit_length()) for k in n[:4])} bit)" + (", e" if e else "") + (", c" if s else "") + " bulundu")
+        if not e:
+            c.append("  e yazmıyor. En yaygın değer olan 65537 kullanıldı. Soruda başka bir e varsa betikte değiştir")
+        if not s:
+            c.append("  c (şifreli mesaj) yazmıyor. Sorunun diğer dosyalarında ara")
+        if min(k.bit_length() for k in n) <= 330:
+            c.append("  n küçük: önce n sayısını factordb.com sitesinde arat. İki sayı çıkarsa bunlar p ve q'dur, dCode RSA sayfasına yaz")
+        for j, k in enumerate(n):
+            es = e[j:j + 1] if len(e) == len(n) > 1 else e or (65537,)
+            cs = s[j:j + 1] if len(s) == len(n) > 1 else s
+            komut.append(f"RsaCtfTool -n {k} -e {','.join(map(str, es))} " + (f"--decrypt {','.join(map(str, cs))}" if cs else "--private"))
+    if komut:
+        os.makedirs(klasor, exist_ok=True)
+        y = os.path.join(klasor, "rsactftool.sh")
+        with open(y, "w", encoding="utf-8") as f:
+            f.write("#!/bin/bash\nif ! command -v RsaCtfTool >/dev/null; then\n    echo \"RsaCtfTool kurulu degil. Internet varken: pipx install git+https://github.com/RsaCtfTool/RsaCtfTool\"\n    exit 1\nfi\n" + "\n".join(komut) + "\n")
+        c += ["Sıradaki araç RsaCtfTool: çok daha fazla yöntem dener. Komut hazır, şunu çalıştır:", f"  bash {y}", "Dakikalarca sürebilir, çok yazı çıkar, normaldir (durdurmak için Ctrl+C). Çıktının en altındaki 'Decrypted data' bölümünde utf-8 veya STR satırına bak."]
+    c += ["RsaCtfTool kurulu değilse: pipx install git+https://github.com/RsaCtfTool/RsaCtfTool   (Crypto rehberi, RSA bölümü)"]
+    if komut:
+        c.append("O da çözemezse n sayısını factordb.com sitesinde arat. Yine olmazsa soruda ek bir ipucu veya kod vardır, ona bak.")
+    return c
+
+
+RSA_BASLIK = "BU BİR RSA SORUSU, FlagLens çözemedi"
 
 
 def parca_listesi(m, k):
@@ -202,6 +246,8 @@ def yaz(m, klasor, mod, format_yazi):
     pl = parca_listesi(m, k)
     if pl:
         c += ["FLAG PARÇALARI (eksik flag, elle birleştir)", "-" * 60] + [f"- {x}" for x in pl] + [""]
+    if m.rsalar:
+        c += [RSA_BASLIK, "-" * 60] + rsa_mesaji(klasor, m.rsalar) + [""]
     if m.okunanlar:
         c += ["ÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir)", "-" * 60] + [f"- {y}   <- {d}: {islem(z)}" for y, (d, s, z) in m.okunanlar.items()] + [""]
     if m.ipuclari:

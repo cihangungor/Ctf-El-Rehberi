@@ -1,4 +1,5 @@
 """RSA: dosyada n, e, c gibi sayılar varsa bilinen kolay yolları dener."""
+import base64
 import itertools
 import math
 import re
@@ -19,6 +20,25 @@ def oku(yazi):
             if (no, x) not in y:
                 y.append((no, x))
     return {k: [x for _, x in v] for k, v in d.items()}
+
+
+def acik_anahtar(v):
+    """RSA açık anahtarı mı? (eliptik eğri anahtarları değil)"""
+    m = re.search(rb"-----BEGIN (RSA )?PUBLIC KEY-----([A-Za-z0-9+/=\s]+)-----END", v)
+    if not m:
+        return False
+    try:
+        return bool(m.group(1)) or bytes.fromhex("2a864886f70d010101") in base64.b64decode(m.group(2))
+    except ValueError:
+        return False
+
+
+def ozet(yazi):
+    """Çözülemezse RsaCtfTool'a verilecek sayılar: ((n, ...), (e, ...), (c, ...)) veya None"""
+    d = oku(yazi)
+    n = tuple(dict.fromkeys(x for x in d.get("n", []) if x.bit_length() >= 48))[:20]
+    e, c = (tuple(dict.fromkeys(x for x in d.get(k, []) if x > 1))[:20] for k in "ec")
+    return (n, e, c) if n and (e or c) else None
 
 
 def kok(x, k):

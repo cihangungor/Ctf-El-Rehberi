@@ -130,7 +130,8 @@ Hiçbir araç her flag'i bulamaz. Şunlar için ilgili kategorinin rehberine ge�
 
 - Resmin, sesin veya videonun **içine** gizlenmiş veri (LSB, steghide, spektrogram)
 - Parolalı ZIP, RAR, 7z (parolalı dosya görürse söyler)
-- AES gibi anahtarı bilinmeyen modern şifreler, sağlam RSA
+- AES gibi anahtarı bilinmeyen modern şifreler
+- Zor RSA: RSA olduğunu söyler, `flaglens_sonuc/rsactftool.sh` dosyasına hazır RsaCtfTool komutunu yazar. Çalıştır: `bash flaglens_sonuc/rsactftool.sh`
 - Üzerinde numara veya `stmctf{` / `}` gibi bir işaret olmayan **orta** parçalar, uzun bir raporun içindeyse
 - Uzun ve hiçbir listede geçmeyen anahtarla yapılmış Vigenere veya XOR. Bazen anahtarın başını bulup yazar
 - Harfleri rastgele eşleştirilmiş şifre (substitution). `identify` türünü söyler, quipqiup.com çözer
