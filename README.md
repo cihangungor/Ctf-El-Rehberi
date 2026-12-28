@@ -28,5 +28,5 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | Açılmayan, bozuk, parçalı arşiv | [Hazır script: arsiv](HazirScriptler/misc/arsiv/README.md) |
 | Binlerce veya bozuk QR kod | [Hazır script: qr](HazirScriptler/misc/qr/README.md) |
 | Videoda gizlenmiş kare, yazı, QR | [Hazır script: video](HazirScriptler/misc/video/README.md) |
-| Flag'i kendisi arayan araçlarımız: FlagLens, StegoLens, NetworkLens | [MyCtfTools](MyCtfTools/README.md) |
+| Flag'i kendisi arayan araçlarımız: FlagLens, StegoLens, NetworkLens, ForensicsLens | [MyCtfTools](MyCtfTools/README.md) |
 | Parola, gizli sayfa ve web payload listeleri | [Wordlistler](Wordlistler/README.md) |

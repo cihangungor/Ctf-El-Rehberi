@@ -1,0 +1,9 @@
+"""Vaka imajlarının soruları: (soru, raporda geçen cevap)"""
+SORULAR = {
+    "vaka_windows": [("Bilgisayarın adı", "MUHASEBE-PC"), ("İşletim sistemi sürümü", "Windows 10 Pro 22H2"), ("Bilgisayarın IP adresi", "192.168.1.37"), ("Takılan USB belleğin seri numarası", "E0D55EA573C8F450"), ("USB belleğin ilk takıldığı saat", "2026-12-21 08:45:00 UTC"),
+                     ("İndirilen zararlının linki", "http://fatura-odeme.kotu-site.ru/fatura_aralik.pdf.exe"), ("Zararlı kaç kez çalıştırılmış", "fatura_aralik.pdf.exe   2 kez"), ("Her açılışta çalışan sahte Windows programı", r"C:\Users\ayse\AppData\Roaming\svchost.exe"),
+                     ("Kullanıcının Google'da aradığı söz", "dosya nasıl kalıcı silinir"), ("Yedekleri silen komut", "vssadmin delete shadows /all /quiet"), ("Çöp kutusuna atılan belge", "istifa_mektubu.docx"), ("USB bellekten açılan dosya", r"E:\maaslar_2026.xlsx"), ("Kalıcı olarak silinen dosya", "musteri_listesi.txt"),
+                     ("Uzak masaüstü parolasını deneyen IP", "198.51.100.77"), ("Başarısız giriş sayısı", "48 başarısız giriş"), ("Saldırganın açtığı kullanıcı", "MUHASEBE-PC\\destek"), ("Kurulan şüpheli servisin adı", "WinGuncelle"), ("Güvenlik logunun silindiği saat", "2026-12-21 11:50:00 UTC")],
+    "vaka_linux": [("Bilgisayarın adı", "websunucu"), ("İşletim sistemi", "Ubuntu 22.04.4 LTS"), ("root yetkili gizli kullanıcı", "yedek (UID 0"), ("mehmet kullanıcısının parolası", "galatasaray"), ("Zamanlanmış zararlı dosya", "/tmp/.x/guncelle.sh"), ("SSH parolasını deneyen IP", "203.0.113.66"), ("Kaç başarısız deneme", "90 başarısız"),
+                   ("Veritabanının parolası", "Sql2026!"), ("İndirilen saldırı aracının linki", "http://203.0.113.66:8000/linpeas.sh"), ("Yüklenen web shell", "kabuk.php"), ("Dışarı kopyalanan dosya", "/tmp/dump.sql")],
+}

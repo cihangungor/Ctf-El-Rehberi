@@ -1,0 +1,24 @@
+From: Muhasebe <muhasebe@kotu-site.ru>
+To: ayse@okul.example
+Subject: Fatura
+Date: Mon, 21 Dec 2026 11:15:00 +0300
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============5257236027135170945=="
+
+--===============5257236027135170945==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Fatura ektedir.
+
+--===============5257236027135170945==
+Content-Type: application/zip
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="fatura.zip"
+MIME-Version: 1.0
+
+UEsDBBQAAAAIAJSUnF0/D4D+GQAAABcAAAAKAAAAZmF0dXJhLnR4dAsO8XUOcatOLcgvLkmMT83O
+jE9MycmsBQBQSwECFAMUAAAACACUlJxdPw+A/hkAAAAXAAAACgAAAAAAAAAAAAAAgAEAAAAAZmF0
+dXJhLnR4dFBLBQYAAAAAAQABADgAAABBAAAAAAA=
+
+--===============5257236027135170945==--
