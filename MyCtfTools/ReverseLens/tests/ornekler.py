@@ -1,0 +1,151 @@
+"""Örnekleri yeniden üretir: python3 tests/ornekler.py KLASOR
+Gerekenler: gcc, gcc-multilib, mingw-w64, mono-mcs, default-jdk, upx-ucl
+Bayrak her zaman STMCTF{dosya_adı}"""
+import base64
+import os
+import subprocess
+import sys
+import tempfile
+
+K = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples")
+os.makedirs(K, exist_ok=True)
+T = tempfile.mkdtemp()
+os.chdir(T)
+C = "#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n"
+CS = "using System;using System.Text;using System.Linq;\n"
+
+
+def B(ad):
+    return f"STMCTF{{{ad}}}"
+
+
+def x(s, k):
+    return ",".join(str(ord(c) ^ k) for c in s)
+
+
+def calis(*k):
+    r = subprocess.run(k, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(" ".join(k) + "\n" + r.stdout + r.stderr)
+
+
+def c(ad, kod, son="", derleyici="gcc", *ek):
+    with open(ad + ".c", "w") as f:
+        f.write(C + kod)
+    calis(derleyici, "-w", *(ek or ("-O1",)), ad + ".c", "-o", os.path.join(K, ad + son))
+
+
+def yaz(ad, v):
+    with open(os.path.join(K, ad), "wb") as f:
+        f.write(v if isinstance(v, bytes) else v.encode())
+
+
+W32, W64 = "i686-w64-mingw32-gcc", "x86_64-w64-mingw32-gcc"
+
+# ---- makine kodu
+a = "parola_strcmp"
+c(a, 'int main(){char b[64];printf("Parola: ");scanf("%%63s",b);if(!strcmp(b,"gizlikapi")){char f[]={%s};for(int i=0;i<sizeof f;i++)putchar(f[i]^90);puts("");}else puts("Yanlis parola!");}' % x(B(a), 90))
+a = "girdi_xor_kontrol"
+c(a, 'unsigned char d[]={%s};int main(){char b[99],k[]="PENDIK";puts("Flag?");fgets(b,99,stdin);b[strcspn(b,"\\n")]=0;if(strlen(b)!=sizeof d){puts("Uzunluk yanlis");return 1;}for(int i=0;i<sizeof d;i++)if((b[i]^k[i%%6])!=d[i]){puts("Yanlis");return 1;}puts("Dogru!");}' % ",".join(str(ord(h) ^ ord("PENDIK"[i % 6])) for i, h in enumerate(B(a))))
+a = "tek_tek_harf"
+c(a, 'int main(){char b[64]={0};printf("> ");scanf("%63s",b);' + "".join(f"if(b[{i}]!={ord(h)}){{puts(\"yok\");return 0;}}" for i, h in enumerate(B(a))) + 'puts("Correct");}')
+a = "cagrilmayan_fonksiyon"
+c(a, '__attribute__((noinline,used)) void gizli(){char f[]={%s,0x33};for(int i=0;i<sizeof f;i++)f[i]^=0x33;puts(f);}int main(){puts("Burada bir sey yok.");}' % x(B(a), 0x33), "", "gcc", "-O1", "-s")
+a = "pin_kodu"
+c(a, 'int main(){int a;printf("PIN: ");scanf("%%d",&a);if(a*3+7==13870){char f[]={%s,0};for(int i=0;f[i];i++)f[i]^=0x11;puts(f);}else puts("Tekrar dene");}' % x(B(a), 0x11), "", "gcc", "-m32", "-O1")
+a = "hata_ayiklayici"
+c(a, '#include <sys/ptrace.h>\n#include <unistd.h>\nint main(){if(ptrace(0,0,0,0)<0){puts("debugger!");return 1;}sleep(1000);char f[]={%s,0};for(int i=0;f[i];i++)f[i]^=0x21;if(getenv("GIZLI_ORTAM"))puts(f);else puts("ortam yok");}' % x(B(a), 0x21))
+a = "uc_asamali"
+c(a, 'int main(){char a[32],b[32];int c;printf("1: ");scanf("%%31s",a);if(strcmp(a,"kirmizi"))return puts("yanlis"),1;printf("2: ");scanf("%%31s",b);if(strcmp(b,"mavi"))return puts("yanlis"),1;printf("3: ");scanf("%%d",&c);if(c!=20481)return puts("yanlis"),1;char f[]={%s,0};for(int i=0;f[i];i++)f[i]^=0x44;puts(f);}' % x(B(a), 0x44))
+a = "toplama_sira"
+c(a, 'unsigned char d[]={%s};int main(int c,char**v){if(c<2){puts("Kullanim: ./program <flag>");return 1;}int n=strlen(v[1]),t=0;if(n!=sizeof d)return puts("Hatali"),1;for(int i=0;i<n;i++)t|=(unsigned char)(v[1][i]+i*3)^d[i];puts(t?"Hatali":"Tebrikler");}' % ",".join(str((ord(h) + i * 3) & 255) for i, h in enumerate(B(a))))
+a = "zaman_kapisi"
+c(a, '#include <time.h>\nint main(){time_t t=time(0);if(localtime(&t)->tm_year+1900!=2099){puts("Henuz erken");return 0;}char f[]={%s,0};for(int i=0;f[i];i++)f[i]^=0x3c;puts(f);}' % x(B(a), 0x3C))
+a = "ozel_base64"
+A, O = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", "zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA9876543210+/"
+c(a, 'char*a="%s";int main(int c,char**v){if(c!=2){puts("arguman?");return 1;}unsigned char*s=v[1];int n=strlen(s),i;char o[200]={0},*p=o;for(i=0;i<n;i+=3){int x=s[i]<<16|(i+1<n?s[i+1]<<8:0)|(i+2<n?s[i+2]:0);*p++=a[x>>18&63];*p++=a[x>>12&63];*p++=i+1<n?a[x>>6&63]:61;*p++=i+2<n?a[x&63]:61;}puts(strcmp(o,"%s")?"Olmadi":"Tebrikler");}' % (O, base64.b64encode(B(a).encode()).decode().translate(str.maketrans(A, O))))
+a = "yigin_yazisi"
+c(a, "int main(){volatile char f[64];" + "".join(f"f[{i}]={ord(h)};" for i, h in enumerate(B(a))) + 'puts("Bellege bak.");return f[3]==1;}')
+a = "windows_parola"
+c(a, 'int main(){char b[64];printf("Parola: ");scanf("%%63s",b);if(!strcmp(b,"kartal34")){char f[]={%s};for(int i=0;i<sizeof f;i++)putchar(f[i]^77);}else puts("Yanlis!");}' % x(B(a), 77), ".exe", W32, "-O2", "-s")
+a = "windows_kayit_defteri"
+c(a, '#include <windows.h>\nint main(){if(IsDebuggerPresent()){MessageBoxA(0,"debugger","x",0);return 1;}char f[]={%s,0};for(int i=0;f[i];i++)f[i]^=0x66;HKEY k;RegCreateKeyA(HKEY_CURRENT_USER,"Software\\\\CTF",&k);RegSetValueExA(k,"gizli",0,REG_SZ,(BYTE*)f,strlen(f));puts("bitti");}' % x(B(a), 0x66), ".exe", W64, "-O1", "-s", "-ladvapi32")
+a = "upx_paketli"
+c(a, 'int main(){char b[64];printf("Parola: ");scanf("%%63s",b);if(!strcmp(b,"sikistir")){char f[]={%s};for(int i=0;i<sizeof f;i++)putchar(f[i]^29);}else puts("Yanlis!");}' % x(B(a), 29), ".exe", W32, "-O2", "-s")
+calis("upx", "-q", os.path.join(K, a + ".exe"))
+a = "assembly_kaynak"
+yaz(a + ".asm", """; Program ekrana hicbir sey yazmiyor. Flag nerede?
+section .data
+sifreli db %s
+boy equ $-sifreli
+section .bss
+acik resb 64
+section .text
+global _start
+_start:
+    mov ecx, boy
+    mov esi, sifreli
+    mov edi, acik
+.dongu:
+    lodsb
+    xor al, 0x42
+    dec al
+    stosb
+    loop .dongu
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80
+""" % ",".join(str((ord(h) + 1) ^ 0x42) for h in B(a)))
+
+# ---- Python
+a = "python_kontrol"
+P = """def kontrol(s):
+    h = %r
+    return len(s) == len(h) and all(ord(c) ^ (i + 5) == h[i] for i, c in enumerate(s))
+
+
+if __name__ == "__main__":
+    print("Dogru!" if kontrol(input("Flag? ")) else "Yanlis!")
+"""
+with open("p.py", "w") as f:
+    f.write(P % [ord(h) ^ (i + 5) for i, h in enumerate(B(a))])
+calis(sys.executable, "-c", f"import py_compile; py_compile.compile('p.py', {os.path.join(K, a + '.pyc')!r}, 'kontrol.py', doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)")
+a = "python_katmanli"
+import zlib
+b = ("print(''.join(chr(c - 1) for c in %r) if input('? ') == 'ejder' else 'yok')" % [ord(h) + 1 for h in B(a)]).encode()
+for _ in range(6):
+    b = b"import base64, zlib; exec(zlib.decompress(base64.b64decode(%r)))" % base64.b64encode(zlib.compress(b))
+yaz(a + ".py", b)
+
+
+# ---- .NET
+def cs(ad, kod):
+    with open(ad + ".cs", "w") as f:
+        f.write(CS + kod)
+    calis("mcs", "-optimize+", "-out:" + os.path.join(K, ad + ".exe"), ad + ".cs")
+
+
+a = "csharp_parola"
+cs(a, 'class P{static void Main(){Console.Write("Parola: ");if(Console.ReadLine()=="k4lem"){byte[] d={%s};string s="";foreach(byte b in d)s+=(char)(b^17);Console.WriteLine(s);}else Console.WriteLine("Yanlis");}}' % x(B(a), 17))
+a = "csharp_gizli_yontem"
+cs(a, 'static class G{static string v="%s";public static string Coz(){var b=Convert.FromBase64String(v);Array.Reverse(b);return Encoding.UTF8.GetString(b.Select(q=>(byte)(q-1)).ToArray());}}class P{static void Main(){Console.WriteLine("Burada bir sey yok");}}' % base64.b64encode(bytes(ord(h) + 1 for h in B(a))[::-1]).decode())
+
+# ---- Java
+a = "java_kontrol"
+with open("Kontrol.java", "w") as f:
+    f.write('import java.util.*;public class Kontrol{static final int[] H={%s};static boolean dene(String s){if(s.length()!=H.length)return false;for(int i=0;i<H.length;i++)if((s.charAt(i)^(i*2+1))!=H[i])return false;return true;}public static void main(String[] a){System.out.println("Flag:");System.out.println(dene(new Scanner(System.in).nextLine())?"Dogru":"Hatali");}}' % ",".join(str(ord(h) ^ (i * 2 + 1)) for i, h in enumerate(B(a))))
+calis("javac", "Kontrol.java")
+calis("jar", "cfe", os.path.join(K, a + ".jar"), "Kontrol", "Kontrol.class")
+
+# ---- betikler
+a = "javascript_karisik"
+yaz(a + ".js", 'var _0x1=["%s","log","join","split"];(function(){var a=_0x1[0][_0x1[3]]("");console[_0x1[1]]("merhaba");if(prompt("?")===a.reverse()[_0x1[2]](""))alert("Dogru")})();\n' % B(a)[::-1])
+a = "powershell_gizli"
+yaz(a + ".ps1", "powershell -nop -w hidden -enc " + base64.b64encode(("$f = '%s' + [char]%d + '%s'; Write-Host $f" % (B(a)[:9], ord(B(a)[9]), B(a)[10:])).encode("utf-16-le")).decode() + "\n")
+a = "batch_parcali"
+s = B(a)
+yaz(a + ".bat", f"@echo off\r\nset a={s[:10]}\r\nset b=xx{s[10:]}yy\r\nset c=%a%%b:~2,{len(s) - 10}%\r\necho Burada bir sey yok\r\n")
+
+# ---- flag'i olmayan, inceleme raporunu okumayı öğreten soru
+c("soru_kayit_mutex", '#include <windows.h>\nint main(){HANDLE m=CreateMutexA(0,1,"Global\\\\KEDI_2024");HKEY k;if(IsDebuggerPresent())return 1;RegCreateKeyA(HKEY_CURRENT_USER,"Software\\\\KEDI\\\\Ayarlar",&k);RegSetValueExA(k,"Mama",0,REG_SZ,"C:\\\\Kedi\\\\mama_kabi.txt",25);char b[64];printf("Lisans anahtari: ");scanf("%63s",b);puts(strcmp(b,"MEBI-1923-CTF")?"Gecersiz anahtar":"Lisans dogru");}', ".exe", W64, "-O1", "-s", "-ladvapi32")
+print("tamam:", len(os.listdir(K)))

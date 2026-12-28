@@ -27,6 +27,8 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 
 `PE` Windows programı (EXE), `ELF` Linux programı demektir.
 
+> **Kolay yol:** Önce [ReverseLens](#8-reverselens) dene. Bulamazsa yukarıdaki sırayla elle ilerle.
+
 ## 1. DIE ile türüne bak
 
 DIE (Detect It Easy), bir programın hangi dille yazıldığını ve paketlenip paketlenmediğini gösterir. **Her reverse sorusunda ilk adımın budur.**
@@ -302,7 +304,21 @@ chmod +x challenge_yeni
 
 ## 8. ReverseLens
 
-Kendi aracımızdır. Reverse sorularında yardımcı olarak kullanabilirsin. Kurulumu ve kullanımı bu deponun **Araçlar** klasöründedir.
+Kendi aracımızdır. Bu sayfadaki işlerin çoğunu kendisi yapar: türüne bakar, UPX ve PyInstaller'ı açar, karşılaştırılan parolayı bulur, JE / JNE kontrolünü ters çevirir, hiç çağrılmayan fonksiyonları dener. **Programı bilgisayarında çalıştırmaz**, taklit eder.
+
+```bash
+reverselens quick challenge.exe stmctf
+```
+
+> **⚠️ `stmctf` yerine yarışmanın flag formatını yaz.**
+
+Soru flag değil bilgi istiyorsa (kayıt defteri yolu, mutex adı, derleyici, doğru parola...) raporu oku:
+
+```bash
+less reverselens_sonuc/inceleme.txt
+```
+
+Kurulumu ve örnekleri: [ReverseLens](MyCtfTools/ReverseLens/README.md). Bulamazsa raporun **ELLE DEVAM ET** bölümüne bak, sonra bu sayfadaki adımlara geç.
 
 ## 9. Kendin dene
 
@@ -337,6 +353,7 @@ Cevap: `CTF{kolay_soru}`
 
 ## 10. Takıldım, ne yapayım?
 
+- [ ] ReverseLens denedim mi, inceleme raporunu okudum mu?
 - [ ] DIE ile baktım mı? UPX'i açtıktan sonra **tekrar** baktım mı?
 - [ ] `strings` ve `strings -e l` komutlarının ikisini de denedim mi?
 - [ ] Doğru/Yanlış mesajını bulup onu kullanan koda gittim mi?

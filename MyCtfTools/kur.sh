@@ -1,7 +1,7 @@
 #!/bin/bash
-# FlagLens, StegoLens, NetworkLens ve ForensicsLens'i sırayla kurar
+# FlagLens, StegoLens, NetworkLens, ForensicsLens ve ReverseLens'i sırayla kurar
 cd "$(dirname "$0")" || exit 1
-for a in FlagLens StegoLens NetworkLens ForensicsLens; do
+for a in FlagLens StegoLens NetworkLens ForensicsLens ReverseLens; do
     echo; echo "===== $a ====="
     bash "$a/kur.sh" || echo "$a kurulamadı, yukarıdaki mesaja bak."
 done

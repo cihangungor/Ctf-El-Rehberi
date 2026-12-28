@@ -16,6 +16,14 @@ def guvenli(ad):
     return re.sub(r"[^A-Za-z0-9_.\-]+", "_", ad).strip("._")[:80] or "dosya"
 
 
+def _eksik(a, b):
+    """a, b'nin bazı harfleri silinmiş hali mi? (süslü parantezin içine bakılır)"""
+    a, _, x = a.partition("{")
+    b, _, y = b.partition("{")
+    k = iter(y)
+    return a.lower() == b.lower() and all(h in k for h in x)
+
+
 class Bulunan:
     def __init__(self, flag, guven, yer, zincir, sifreli=b"", dosya="", kontrol="", parcalar=()):
         self.flag, self.guven, self.yer, self.zincir, self.sifreli = flag, guven, yer, tuple(zincir), sifreli
@@ -115,7 +123,7 @@ class Toplayici:
             if re.search(r"\d", k) and re.search(r"[^\W\d_]", k) and "/" not in k and len(self.sozcukler) < 3000:
                 self.sozcukler.setdefault(k.strip(".:"), 1)
                 if ":" in k.strip(":"):
-                    self.sozcukler.setdefault(k.strip(".:").rsplit(":", 1)[1], 1)
+                    self.sozcukler.setdefault(k.strip(".:").rsplit(":", 1)[-1], 1)
         for k in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+\w", y[:100_000])[:200]:
             self.sozcukler.setdefault(k, 1)
         for k in SOZCUK.findall(y[:100_000]):
@@ -133,6 +141,12 @@ class Toplayici:
         y = Bulunan(flag, guven, yer, zincir, sifreli, dosya, kontrol, parcalar)
         e = self.flagler.get(flag)
         sira = {"kesin": 0, "olasi": 1}
+        if e is None and guven in sira:                 # asıl flag'in harfleri eksilmiş kopyası (yalnızca büyük harfler gibi)
+            for f, x in list(self.flagler.items()):
+                if zincir and x.guven == "kesin" and len(flag) < len(f) and _eksik(flag, f):
+                    return
+                if x.zincir and guven == "kesin" and len(f) < len(flag) and len(x.zincir) > len(zincir) and _eksik(f, flag):
+                    del self.flagler[f]
         if guven not in sira:
             return
         if e is None:
