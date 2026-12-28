@@ -395,6 +395,10 @@ def incele(m, i, t):
             lsb(m, i, palet[:, :, None], m.derin)
     liste = gorunumler(im, a, palet, kayipli)
     kucuk_resim(m, i, a)
+    if not kayipli:
+        k = kutucuk(m, i, a)
+        if k is not None:                               # kutular tek tek piksel gibi incelenir
+            a, t = k, "png"
     goruntu_bak(m, i, liste, 12 if m.derin else 5, 12 if m.derin else 6)
     if t == "jpg":
         jpg_ozel(m, i, im)
@@ -481,6 +485,8 @@ def kare_bak(m, i, kare, ad="kare", nolar=None):
     nolar = nolar or list(range(1, len(kare) + 1))
     gri = [np.asarray(Image.fromarray(k).convert("L")) for k in kare]
     ilk = gri[0].shape
+    if all(g.shape == ilk for g in gri):
+        nokta_izgarasi(m, i, gri, ad)
     gri = [g if g.shape == ilk else np.asarray(Image.fromarray(g).resize(ilk[::-1])) for g in gri]
     fark = [float(np.abs(g[::2, ::2].astype(int) - gri[0][::2, ::2]).mean()) for g in gri]
     ayri, imza = [], set()
@@ -545,12 +551,95 @@ def karsilastir(m, resimler):
                 m.durum(f"{a1} ile {b1} karşılaştırılıyor")
                 f = np.abs(a.astype(int) - b)
                 q = a ^ b
-                liste = [(93, "iki resmin XOR'u", _ger(q.max(2))), (92, "iki resmin farklı olduğu pikseller", np.where(f.max(2) > 0, 0, 255).astype(np.uint8)), (90, "iki resmin farkı", _ger(f.max(2))),
+                a0, b0 = a, b
+                ys, xs = np.flatnonzero(q.any((1, 2))), np.flatnonzero(q.any((0, 2)))
+                y0, y1, x0, x1 = max(0, ys[0] - 12), ys[-1] + 13, max(0, xs[0] - 12), xs[-1] + 13
+                if (y1 - y0) * (x1 - x0) < a.shape[0] * a.shape[1] * 0.35:      # yalnızca farklı olan bölgeyi göster
+                    f, q, a, b = (z[y0:y1, x0:x1] for z in (f, q, a, b))
+                liste = [(92, "iki resmin XOR'u", _ger(q.max(2))), (93, "iki resmin farklı olduğu pikseller", np.where(f.max(2) > 0, 0, 255).astype(np.uint8)), (90, "iki resmin farkı", _ger(f.max(2))),
                          (60, "iki resmin toplamı", ((a.astype(int) + b) % 256).max(2).astype(np.uint8)), (60, "iki resmin ortak koyu yerleri (AND)", (a & b).min(2)), (60, "iki resmin birleşimi (OR)", (a | b).max(2))]
                 goruntu_bak(m, i, [z for z in liste if z[2] is not None], 6, 4)
                 lsb(m, i, q, False)
+                a, b = a0, b0
+                f = np.abs(a.astype(int) - b)
                 fp = np.nonzero(f.max(2).reshape(-1))[0]
                 if 0 < len(fp) < a.shape[0] * a.shape[1] * 0.3:       # değişen piksellerin değerleri ve yerleri
                     for ad, d in (("ikinci resimdeki", b), ("birinci resimdeki", a)):
                         for t, z in m.ara.bak(d.reshape(-1, 3)[fp].reshape(-1).tobytes()):
                             m.metin(z, i, f"Farklı olan piksellerin {ad} değerleri")
+
+
+# ==================== renkli kutucuklar ====================
+
+def _adim(a, eksen):
+    """Resim bu yönde kaç piksellik eşit kutulardan oluşuyor? (1: kutulu değil)"""
+    b = np.moveaxis(a, eksen, 0)
+    if len(b) < 2:
+        return 1
+    d = np.flatnonzero((b[1:] != b[:-1]).reshape(len(b) - 1, -1).any(1)) + 1
+    return int(np.gcd.reduce(np.append(d, len(b)))) if len(d) else len(b)
+
+
+def kutucuk(m, i, a):
+    """Düz renkli karelerden oluşan resim: her karenin rengi veri olabilir (RGB değerleri, 0/1)"""
+    if a.dtype != np.uint8 or a.shape[0] * a.shape[1] > 40_000_000:
+        return
+    y, x = _adim(a, 0), _adim(a, 1)
+    if min(y, x) < 2 or max(y, x) < 4:
+        return
+    k = a[y // 2::y, x // 2::x]
+    h, w, n = k.shape
+    if not 6 <= h * w <= 1_000_000 or len(np.unique(k.reshape(-1, n), axis=0)) < 2:
+        return
+    m.durum(f"{i.kisa()}: {w}x{h} renkli kutucuk")
+    on = f"Resimdeki {w}x{h} kutucuğun"
+    for yon, s in (("soldan sağa", k), ("yukarıdan aşağı", k.transpose(1, 0, 2))):
+        for ad, c in (("RGB", s[:, :, :3]), ("BGR", s[:, :, 2::-1])) if n >= 3 else (("gri", s[:, :, :1]),):
+            v = c.reshape(-1).tobytes()
+            for ek, d in (("", v), (" (255'ten çıkarılmış)", bytes(255 - z for z in v) if len(v) < 3_000_000 else b"")):
+                z = f"{on} {ad} değerlerini sırayla yaz ({yon}){ek}"
+                if yapi.tur(d):
+                    m.dosya(d, i, z, goster=95)
+                elif len(d) >= 6 and sum(32 <= q < 127 or q in b"\r\n\t" for q in d.rstrip(b"\0\xff")) > len(d.rstrip(b"\0\xff")) * 0.9 > 5:
+                    m.metin(d.rstrip(b"\0\xff"), i, z)
+    kucuk_resim(m, i, k)
+    return k if h * w >= 16 else None
+
+
+def nokta_izgarasi(m, i, gri, ad):
+    """Her karede ızgaradaki noktaların yanıp sönmesi: 8 nokta = 1 bayt"""
+    if not 6 <= len(gri) <= 5000 or gri[0].size > 1_000_000:
+        return
+    y = np.stack(gri)
+    en, az = y.max(0), y.min(0)
+    d = en.astype(int) - az > 90
+    if not 0.0005 < d.mean() < 0.95:
+        return
+
+    def aralik(p):
+        k = np.flatnonzero(np.diff(np.concatenate([[0], p.astype(int), [0]])))
+        r = [(int(p0), int(p1)) for p0, p1 in zip(k[::2], k[1::2])]
+        return [q for q in r if q[1] - q[0] >= 0.4 * max(b - a for a, b in r)] if r else []
+    ys, xs = aralik(d.any(1)), aralik(d.any(0))
+    if len(xs) >= 2 and len(ys) >= 1:                  # hiç yanmayan sütun: aralıkları eşitle
+        o = [(p + q) / 2 for p, q in xs]
+        g = min(np.diff(o))
+        bas = o[0] - g if o[0] - g > 0 and o[0] >= 1.3 * g else None
+        xs2 = xs if bas is None else [(int(bas - (xs[0][1] - xs[0][0]) / 2), int(bas + (xs[0][1] - xs[0][0]) / 2))] + xs
+    else:
+        xs2 = xs
+    for x in ([xs] if xs2 is xs else [xs, xs2]):
+        n = len(x) * len(ys)
+        if not 4 <= n <= 64:
+            continue
+        o = np.array([[[f[(p + q) // 2 - 1:(p + q) // 2 + 2, max(0, (r + s) // 2 - 1):(r + s) // 2 + 2].mean() for r, s in x] for p, q in ys] for f in gri])
+        a, b = o.min(), o.max()
+        if b - a < 90 or ((o - a > 0.25 * (b - a)) & (b - o > 0.25 * (b - a))).mean() > 0.03:
+            continue
+        s = (o < (a + b) / 2).astype(np.uint8)          # koyu = 1
+        for yon, t in (("soldan sağa", s), ("yukarıdan aşağı", s.transpose(0, 2, 1))):
+            for ek, u in (("koyu = 1", t), ("açık = 1", 1 - t)):
+                for bs, w in (("", u.reshape(len(gri), -1)), (" sondan başa", u.reshape(len(gri), -1)[:, ::-1])):
+                    b8 = np.packbits(w[:, -8:] if n >= 8 else np.pad(w, ((0, 0), (8 - n, 0))), axis=1).reshape(-1).tobytes() if n in (7, 8) else np.packbits(w.reshape(-1)).tobytes()
+                    if sum(32 <= z < 127 for z in b8) > len(b8) * 0.9:
+                        m.metin(b8, i, f"Her {ad}deki {len(x)}x{len(ys)} noktayı 0 ve 1 olarak oku ({ek}, {yon}{bs})")

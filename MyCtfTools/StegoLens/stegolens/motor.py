@@ -37,7 +37,9 @@ class Motor:
         self.kuyruk, self.no, self.gorulen = [], 0, set()
         self.dosyalar, self.bekleyen, self.kokler = [], [], []
         self.not_al, self.parolalar, self.yaz = self.t.not_al, self.t.parolalar, self.t.yaz
+        self.kirilan = set()
         self.sakli, self._dil, self.son_durum = {}, None, ""
+        self.resimler = []                              # arşivden çıkan resimler (birbiriyle karşılaştırılır)
         self.sirali = {}                                # aynı işlemle her dosyadan çıkan kısa metinler (bölünmüş flag)
 
     # ------------------------------------------------------------ alt modüllerin kullandıkları
@@ -198,7 +200,7 @@ class Motor:
                 if self.derin and not self.kuyruk or len(self.t.yeni) > 400:
                     break
             if tur == 0:
-                r = [(y, v) for y, v in self.dosyalar if yapi.tur(v) in yapi.RESIM]
+                r = [(y, v) for y, v in self.dosyalar if yapi.tur(v) in yapi.RESIM] + self.resimler
                 if 2 <= len(r) <= 60 and self.vakit():
                     resim.karsilastir(self, r)
             sure = max(12, min(self.kalan(), 240 if self.derin else 30))
@@ -208,6 +210,17 @@ class Motor:
                 if self.vakit() and belge.parola_dene(self, *b):
                     b[4].add(None)
             self.bekleyen = [b for b in self.bekleyen if None not in b[4]]
+            if self.bekleyen and not self.kuyruk and not self.t.yeni and not self.t.ayir()[0]:
+                for b in self.bekleyen:                     # son çare: rockyou
+                    if b[0].v[:64] in self.kirilan or not self.vakit():
+                        continue
+                    self.kirilan.add(b[0].v[:64])
+                    p = belge.kir(self, *b[:4], min(self.kalan(), 1200 if self.derin else 60))
+                    if p:
+                        self.t.sozcukler[p] = -1
+                        if belge.parola_dene(self, *b):
+                            b[4].add(None)
+                self.bekleyen = [b for b in self.bekleyen if None not in b[4]]
             if not self.kuyruk and not self.t.yeni or not self.vakit():
                 break
         if not self.t.ayir()[0] and tur > 0 and self.vakit():
@@ -215,7 +228,7 @@ class Motor:
             self.t.tara(max(12, min(self.kalan(), 120 if self.derin else 20)), self.gruplar())
         for i, t, adlar, ac, _ in self.bekleyen:
             y = i.yol or i.yer
-            self.not_al(f"{y}: parolalı arşiv{' (' + ', '.join(adlar[:3]) + ')' if adlar else ''}. Dosyalardaki kelimeler parola olarak denendi, açılmadı. Kırmak için: Misc rehberindeki 'Parolalı arşiv' bölümü.")
+            self.not_al(f"{y}: {'KeePass parola kasası' if t == 'kdbx' else 'parolalı ' + ('belge' if t in ('odf', 'pdf') else 'arşiv')}{' (' + ', '.join(adlar[:3]) + ')' if adlar else ''}. Dosyalardaki kelimeler parola olarak denendi, açılmadı. Kırmak için: Misc rehberindeki 'Parolalı arşiv' bölümü.")
         if not self.vakit():
             self.not_al(f"Süre doldu ({self.sure} sn), bazı adımlar yapılmadı." + ("" if self.derin else " deep daha uzun dener."))
 
@@ -251,11 +264,20 @@ class Motor:
                         self.dosya(base64.b64decode(re.sub(rb"[^A-Za-z0-9+/=]", b"", d.group(1))), i, "Sayfadaki data: base64 verisini aç")
                     except ValueError:
                         pass
+            elif v[:4] == b"\x03\xd9\xa2\x9a":
+                belge.keepass(self, i)
+                return
+            elif v[4:8] == b"Bud1":
+                self.durum(f"{i.kisa()}: macOS klasör kaydı (.DS_Store)")
+                belge.ds_store_bak(self, i)
+                return
             else:
                 self.durum(f"{i.kisa()}: türü bilinmeyen dosya")
         # sonuna ve içine eklenmiş dosyalar
         self.sonrasi(i, t)
         if t in yapi.RESIM:
+            if i.derinlik and " içindeki " in " " + i.zincir[-1] and len(self.resimler) < 60:
+                self.resimler.append((i.kisa(), v))
             resim.incele(self, i, t)
         elif t in yapi.SES:
             ses.incele(self, i, t)

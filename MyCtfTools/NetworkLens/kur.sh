@@ -8,7 +8,7 @@ sudo apt install -y python3 python3-numpy python3-pil || { echo "python3-numpy v
 # tshark kurulurken soru sormasın
 echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections 2>/dev/null
 # Tek tek kurulur: biri bulunamazsa diğerleri etkilenmez
-for p in tshark aircrack-ng brotli zstd file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess ffmpeg minimodem multimon-ng 7zip unrar poppler-utils; do
+for p in tshark aircrack-ng brotli zstd file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess ffmpeg minimodem multimon-ng 7zip unrar poppler-utils openssl john fcrackzip wordlists keepassxc-minimal; do
     sudo DEBIAN_FRONTEND=noninteractive apt install -y "$p" >/dev/null 2>&1 && echo "  tamam: $p" || echo "  kurulamadı, atlandı: $p"
 done
 echo "[2/3] NetworkLens kuruluyor..."

@@ -1,8 +1,13 @@
 """PDF, Office, arşiv, metin dosyaları ve steghide / outguess / stegsnow gibi parola isteyen araçlar."""
+import hashlib
 import io
 import os
 import re
+import shutil
+import struct
 import zipfile
+import zlib
+from base64 import b64decode as b64
 
 from . import yapi
 from .araclar import calistir, oku, rockyou, var
@@ -24,8 +29,7 @@ def pdf(m, i):
                 m.not_al(f"{i.yer}: PDF parolası: {p}")
                 break
         else:
-            m.not_al(f"{i.yer}: PDF parolalı. Parola bulmak için: pdf2john challenge.pdf > hash.txt, sonra john hash.txt")
-            return
+            return parolali(m, i, "pdf", [])
         o = calistir(["pdfinfo", *sifre, y], 20)[0]
     m.metin(o, i, "PDF bilgileri (pdfinfo)")
     for ek in ([], ["-layout"]):
@@ -74,6 +78,71 @@ def pdf(m, i):
             goruntu_bak(m, i, liste, 0, 0)
 
 
+# ==================== .DS_Store (macOS klasör kaydı) ====================
+
+def ds_store(v):
+    """Klasörde bulunan veya bir zamanlar bulunmuş dosyaların adları, kayıttaki sırayla"""
+    c = []
+    try:
+        kok, boy = struct.unpack(">II", v[8:16])
+        b = v[4 + kok:4 + kok + boy]
+        n = struct.unpack(">I", b[:4])[0]
+        adres = struct.unpack(f">{n}I", b[8:8 + 4 * n])
+        k = 8 + 4 * ((n + 255) // 256 * 256)
+        for _ in range(struct.unpack(">I", b[k:k + 4])[0]):
+            uz = b[k + 4]
+            ad, no = b[k + 5:k + 5 + uz], struct.unpack(">I", b[k + 5 + uz:k + 9 + uz])[0]
+            k += 5 + uz
+            if ad == b"DSDB":
+                break
+        blok = lambda x: v[4 + (adres[x] & ~31):4 + (adres[x] & ~31) + (1 << (adres[x] & 31))]
+
+        def gez(x, der=0):
+            q = blok(x)
+            son, say = struct.unpack(">II", q[:8])
+            k = 8
+            for _ in range(say):
+                if son and der < 12:
+                    gez(struct.unpack(">I", q[k:k + 4])[0], der + 1)
+                    k += 4
+                uz = struct.unpack(">I", q[k:k + 4])[0]
+                ad = q[k + 4:k + 4 + 2 * uz].decode("utf-16-be", "replace")
+                k += 4 + 2 * uz
+                tur = q[k + 4:k + 8]
+                k += 8
+                if tur in (b"blob", b"ustr"):
+                    m = struct.unpack(">I", q[k:k + 4])[0]
+                    k += 4 + m * (2 if tur == b"ustr" else 1)
+                else:
+                    k += {b"bool": 1, b"comp": 8, b"dutc": 8}.get(tur, 4)
+                if ad not in c:
+                    c.append(ad)
+            if son and der < 12:
+                gez(son, der + 1)
+        gez(struct.unpack(">I", blok(no)[:4])[0])
+    except (struct.error, IndexError, UnboundLocalError):
+        pass
+    if not c:                                           # bozuk kayıt: okunabilen adları topla
+        for x in re.findall(rb"\0\0\0[\x01-\xff]((?:\0[\x20-\x7e]){2,})(?=[A-Za-z]{4}(?:blob|ustr|long|bool|shor|type|comp|dutc))", v):
+            if x.decode("utf-16-be") not in c:
+                c.append(x.decode("utf-16-be"))
+    return c
+
+
+def ds_store_bak(m, i):
+    d = [x for x in ds_store(i.v) if x != "."]
+    if not d:
+        return []
+    m.t.cikti(i.guvenli() + "_dosya_adlari.txt", "\n".join(d))
+    m.metin("\n".join(d), i, "macOS klasör kaydındaki (.DS_Store) dosya adları")
+    if len(d) >= 5:
+        m.metin("".join(x[0] for x in d), i, "macOS klasör kaydındaki (.DS_Store) dosya adları", "Her adın ilk harfini al")
+        s = [(int(q.group(1)), q.group(2)) for q in (re.match(r"(\d{1,4})[\s_.)-]*(.)", x) for x in d) if q]
+        if len(s) >= 5:
+            m.metin("".join(x for _, x in sorted(s, key=lambda x: x[0])), i, "macOS klasör kaydındaki (.DS_Store) dosya adları", "Numara sırasıyla her adın ilk harfini al")
+    return d
+
+
 # ==================== arşiv, Office ====================
 
 def zip_ac(m, i, t):
@@ -111,6 +180,129 @@ def zip_ac(m, i, t):
             m.dosya(d, i, f"{t.upper()} içindeki {u.filename}", ad=u.filename)
     if sifreli:
         parolali(m, i, t, [u.filename for u in sifreli])
+    elif t == "odt" and any(u.filename == "META-INF/manifest.xml" for u in icerik):
+        s = odf_sifreli(z.read("META-INF/manifest.xml"))
+        if s is not None:
+            parolali(m, i, "odf", [] if s else ["yeni şifreleme türü, yalnızca LibreOffice ile açılır"])
+
+
+# ==================== parolalı LibreOffice (ODS, ODT, ODP) ====================
+
+def odf_sifreli(x):
+    """manifest.xml → [(dosya, ...ayrıntı)]; şifreli değilse None, tanınmıyorsa []"""
+    b = re.findall(rb"<manifest:file-entry[^>]*?>(?:(?!</?manifest:file-entry).)*?<manifest:encryption-data.*?</manifest:file-entry>", x, re.S)
+    if not b:
+        return None
+    c = []
+    for e in b:
+        al = lambda ad: (re.search(rb'manifest:' + ad + rb'="([^"]*)"', e) or [b"", b""])[1].decode()
+        try:
+            c.append((al(b"full-path"), al(b"algorithm-name"), b64(al(b"initialisation-vector")), b64(al(b"salt")), int(al(b"iteration-count")), 32 if "aes256" in al(b"algorithm-name") else 16,
+                      hashlib.sha256 if "sha256" in al(b"start-key-generation-name") else hashlib.sha1, al(b"checksum-type"), b64(al(b"checksum"))))
+        except ValueError:
+            return []
+    return c if all("aes256-cbc" in x[1] or "lowfish" in x[1] for x in c) else []
+
+
+def odf_coz(z, s, parola):
+    """Parola doğruysa dosyanın içeriği, değilse None"""
+    ad, alg, iv, tuz, tur, boy, oz, ozt, ozet = s
+    k = hashlib.pbkdf2_hmac("sha1", oz(parola.encode()).digest(), tuz, tur, boy)
+    v = z.read(ad)
+    if "aes256" in alg:
+        o = calistir(["openssl", "enc", "-d", "-aes-256-cbc", "-nopad", "-K", k.hex(), "-iv", iv.hex()], 30, v)[0]
+    else:
+        o = calistir(["openssl", "enc", "-d", "-bf-cfb", "-provider", "legacy", "-provider", "default", "-K", k.hex(), "-iv", iv.hex()], 30, v)[0]
+    h = (hashlib.sha256 if "256" in ozt else hashlib.sha1)(o[:1024] if ozt.lower().endswith("1k") else o).digest()
+    if h != ozet:
+        return None
+    try:
+        return zlib.decompressobj(-15).decompress(o)
+    except zlib.error:
+        return None
+
+
+def odf_dene(m, i, p):
+    with zipfile.ZipFile(io.BytesIO(i.v)) as z:
+        s = odf_sifreli(z.read("META-INF/manifest.xml")) or []
+        s = [x for x in s if x[0] in z.namelist()]
+        if not s:
+            return False
+        en = min(s, key=lambda x: z.getinfo(x[0]).file_size)
+        for x in p:
+            if not m.vakit():
+                return False
+            if odf_coz(z, en, x) is None:
+                continue
+            y, sif = io.BytesIO(), {k[0]: k for k in s}
+            with zipfile.ZipFile(y, "w", zipfile.ZIP_DEFLATED) as w:
+                for u in z.infolist():
+                    d = odf_coz(z, sif[u.filename], x) if u.filename in sif else z.read(u)
+                    if u.filename == "META-INF/manifest.xml":
+                        d = re.sub(rb"<manifest:encryption-data.*?</manifest:encryption-data>", b"", d, flags=re.S)
+                    if d is not None:
+                        w.writestr(u.filename, d)
+            m.not_al(f"{i.yer}: {i.kisa().rsplit(' ', 1)[-1]} belgesinin parolası: {x}")
+            m.dosya(y.getvalue(), i, f"Parolayı dene ({x})", ad="parolasiz_" + (i.ad or "belge.odt"))
+            return True
+    return False
+
+
+# ==================== KeePass ====================
+
+def keepass(m, i):
+    def ac(y, d, p):
+        o, h, kod = calistir(["keepassxc-cli", "export", "-q", y], 30, (p + "\n").encode())
+        if kod == 0 and o:
+            with open(os.path.join(d, "kasa.xml"), "wb") as f:
+                f.write(o)
+        return o, h, kod if o else 1
+    m.durum(f"{i.kisa()}: KeePass parola kasası")
+    if not var("keepassxc-cli"):
+        m.eksik("keepassxc-cli")
+    parolali(m, i, "kdbx", [], ac)
+
+
+def kir(m, i, t, adlar, ac, sure):
+    """Dosyalardaki kelimeler yetmedi: rockyou listesiyle dene. Bulunan parolayı döndürür."""
+    liste = rockyou(m.gecici)
+    if not liste:
+        if not getattr(m, "rockyou_yok", False):
+            m.rockyou_yok = True
+            m.not_al("rockyou.txt bulunamadı, arşiv parolası yalnızca dosyalardaki kelimelerle denendi.")
+        return None
+    y = m.gecici.yaz(i.v, "." + ("ods" if t == "odf" else t))
+    m.durum(f"{i.kisa()}: parola rockyou ile deneniyor (en fazla {sure:.0f} sn)")
+    try:
+        aes = t == "zip" and any(u.compress_type == 99 for u in zipfile.ZipFile(io.BytesIO(i.v)).infolist())
+    except (zipfile.BadZipFile, ValueError):
+        aes = False
+    if t == "zip" and not aes and var("fcrackzip"):
+        o = calistir(["fcrackzip", "-u", "-D", "-p", liste, y], sure)[0]
+        g = re.search(rb"pw == (.*)", o)
+        if g:
+            return g.group(1).decode("utf-8", "replace").strip()
+    arac = {"zip": "zip2john", "jar": "zip2john", "apk": "zip2john", "rar": "rar2john", "7z": "7z2john", "kdbx": "keepass2john", "odf": "libreoffice2john", "docx": "office2john", "xlsx": "office2john", "pptx": "office2john", "pdf": "pdf2john"}.get(t)
+    if not arac or not var("john"):
+        return None
+    h = b""
+    for k in [arac] + [os.path.join("/usr/share/john", arac + s) for s in (".pl", ".py", "")] + [os.path.join(os.path.dirname(os.path.realpath(shutil.which("john"))), arac + s) for s in ("", ".pl", ".py")]:
+        if os.path.sep in k and not os.path.isfile(k) or os.path.sep not in k and not var(k):
+            continue
+        h = calistir(([] if not k.endswith((".pl", ".py")) else ["perl"] if k.endswith(".pl") else ["python3"]) + [k, y], 60)[0]
+        if b"$" in h:
+            break
+    if b"$" not in h:
+        return None
+    c, pot = m.gecici.yaz(h, ".hash"), m.gecici.yaz(b"", ".pot")
+    john = os.path.realpath(shutil.which("john"))
+    calistir([john, f"--pot={pot}", f"--wordlist={liste}", c], sure)
+    o = oku(pot).decode("utf-8", "replace").strip().split("\n")[0]
+    if ":" in o:
+        s = calistir([john, f"--pot={pot}", "--show", c], 20)[0].decode("utf-8", "replace").split("\n")[0]
+        p = s.split(":")
+        return p[1] if len(p) > 1 and p[1] else o.rsplit(":", 1)[1]
+    return None
 
 
 def yedi_zip(m, i, t):
@@ -153,6 +345,17 @@ def parola_dene(m, i, t, adlar, ac, denenen):
     denenen.update(p)
     if not p:
         return False
+    if t == "pdf":
+        for x in p[:3000]:
+            if not m.vakit():
+                return False
+            if b"password" not in calistir(["pdfinfo", "-upw", x, y], 10)[1].lower():
+                m.t.sozcukler[x] = -1
+                pdf(m, i)
+                return True
+        return False
+    if t == "odf":
+        return odf_dene(m, i, p[:300])
     if t in ("zip", "docx", "xlsx", "pptx", "apk", "jar", "odt"):
         try:
             z = zipfile.ZipFile(io.BytesIO(i.v))
@@ -183,7 +386,7 @@ def parola_dene(m, i, t, adlar, ac, denenen):
             return False
         d = m.gecici.klasor()
         if ac(y, d, x)[2] == 0 and any(os.path.getsize(os.path.join(k, a)) for k, _, f in os.walk(d) for a in f):
-            m.not_al(f"{i.yer}: arşivin parolası: {x}")
+            m.not_al(f"{i.yer}: {'KeePass kasasının' if t == 'kdbx' else 'arşivin'} parolası: {x}")
             klasor_ekle(m, i, d, t, f"Parolayı dene ({x})")
             return True
     return False

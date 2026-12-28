@@ -69,12 +69,14 @@ Her şey `stegolens_sonuc/` klasörüne yazılır:
 |---|---|
 | PNG, BMP, TIFF, WEBP | Alt bitler (bütün kanal, bit ve yönler), asal numaralı pikseller, gizli QR ve yazı, saydam bölge, palet, değiştirilmiş yükseklik/genişlik, bozuk başlık ve parçalar, metin parçaları |
 | JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler, rockyou), outguess, jsteg |
+| Renkli kutucuklar | Her karenin renk değerlerini yazıya veya dosyaya çevirir |
 | GIF | Tek karelik gizli görüntü, kare süreleri, kareleri yan yana ve üst üste koyma, yorum |
-| İki resim | XOR, fark, toplam |
+| İki resim | XOR, fark, toplam (aynı zip içindekiler de) |
 | Ses | Spektrogram, Mors (ters çevrilmiş de olur), telefon tuşları, alt bitler, iki kanalın farkı, SSTV, modem ve telsiz sesi, albüm kapağı, steghide |
-| Video | Tek karelik gizli görüntü, altyazı, ek dosya, videonun sesi |
+| Video | Tek karelik gizli görüntü, yanıp sönen noktalar (0 ve 1), altyazı, ek dosya, videonun sesi |
 | PDF, Office | Görünmeyen yazı, eski sürüm, ek dosya, içindeki resimler, gizli bilgi |
 | Metin | Görünmez karakterler, stegsnow |
+| Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, sonra rockyou |
 | Her dosya | Sonuna veya içine eklenmiş dosya, ters çevrilmiş veya XOR'lanmış dosya, iç içe arşiv |
 
 İçinden çıkan her dosyayı yeniden inceler. Çıkan her metni **FlagLens** ile çözer, o yüzden Base64, ROT13, XOR gibi ek adımları ayrıca yapman gerekmez.

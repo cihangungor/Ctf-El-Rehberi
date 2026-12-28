@@ -114,12 +114,17 @@ class Toplayici:
         for k in re.findall(r"[^\s\"'`,;=()<>\[\]{}|]{4,40}", y[:100_000]):     # "Karabuk1995" gibi harf ve rakam karışık sözler
             if re.search(r"\d", k) and re.search(r"[^\W\d_]", k) and "/" not in k and len(self.sozcukler) < 3000:
                 self.sozcukler.setdefault(k.strip(".:"), 1)
+                if ":" in k.strip(":"):
+                    self.sozcukler.setdefault(k.strip(".:").rsplit(":", 1)[1], 1)
+        for k in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+\w", y[:100_000])[:200]:
+            self.sozcukler.setdefault(k, 1)
         for k in SOZCUK.findall(y[:100_000]):
             if len(self.sozcukler) < 5000:
                 self.sozcukler.setdefault(k, 1)
 
     def parolalar(self, n):
         c = [k for k, _ in sorted(self.sozcukler.items(), key=lambda x: x[1])]
+        c = [k for k in c if k.isprintable()]
         c += [k.lower() for k in c[:200]]
         return list(dict.fromkeys(c))[:n]
 

@@ -66,6 +66,7 @@
 | `qr_mavi_bit.png` | `STMCTF{qr_mavi_bit}` | Şuna bak: mavi kanalın 1. biti (düzlem 0)  →  QR kodu oku |
 | `qr_soluk.png` | `STMCTF{qr_soluk}` | Şuna bak: zemin rengine çok yakın renkle yazılanlar  →  QR kodu oku |
 | `qr_ters_renk.png` | `STMCTF{qr_ters_renk}` | QR kodu oku |
+| `renkli_kutucuklar.png` | `STMCTF{renkli_kutucuklar}` | Resimdeki 8x3 kutucuğun RGB değerlerini sırayla yaz (soldan sağa) |
 | `resim_base64.txt` | `STMCTF{resim_base64}` | Alt alta satırları birleştir  →  Base64  →  QR kodu oku |
 | `seffaf_yazi.png` | `STMCTF{seffaf_yazi}` | Resimdeki yazıyı oku (OCR) |
 | `ses_kanal_farki.wav` | `STMCTF{ses_kanal_farki}` | Şuna bak: spektrogram, iki kanalın farkı  →  Resimdeki yazıyı oku (OCR) |
@@ -96,3 +97,4 @@
 | `VIDEOMORS.mp4` | `STMCTF{VIDEOMORS}` | Videonun 1. sesini çıkar  →  Mors sesini çöz |
 | `webp_lsb.webp` | `STMCTF{webp_lsb}` | LSB: b1,rgb,msb,xy |
 | `xor_dosya.bin` | `STMCTF{xor_dosya}` | Dosyayı XOR ile çöz (anahtar 'Z')  →  Resimdeki yazıyı oku (OCR) |
+| `yanip_sonen_noktalar.gif` | `STMCTF{yanip_sonen_noktalar}` | Her karedeki 4x2 noktayı 0 ve 1 olarak oku (koyu = 1, soldan sağa) |

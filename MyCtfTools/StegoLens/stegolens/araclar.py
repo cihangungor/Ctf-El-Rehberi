@@ -10,6 +10,7 @@ ARACLAR = {  # araç: (apt paketi, ne işe yarar)
     "steghide": ("steghide", "JPG/WAV/BMP içindeki steghide verisi"), "stegseek": ("stegseek", "steghide parolasını rockyou ile bulma"), "outguess": ("outguess", "JPG içindeki outguess verisi"),
     "zsteg": ("gem install zsteg", "PNG/BMP ek kontrol"), "stegsnow": ("stegsnow", "metin sonundaki boşluklara gizlenmiş yazı"), "ffmpeg": ("ffmpeg", "ses ve video açma"),
     "minimodem": ("minimodem", "modem sesi çözme"), "multimon-ng": ("multimon-ng", "telsiz ve çağrı cihazı sesi çözme"), "7z": ("7zip", "arşiv açma"),
+    "john": ("john", "arşiv parolasını rockyou ile kırma"), "keepassxc-cli": ("keepassxc-minimal", "KeePass parola kasasını açma"),
     "pdftotext": ("poppler-utils", "PDF yazısı"), "file": ("file", "dosya türü")}
 
 
@@ -32,7 +33,7 @@ def calistir(komut, sure=30, girdi=None, cwd=None, env=None):
     try:
         p = subprocess.run(komut, input=girdi, stdin=subprocess.DEVNULL if girdi is None else None, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=max(1, sure), cwd=cwd, env=env, preexec_fn=_sinirla)
         return p.stdout, p.stderr, p.returncode
-    except (subprocess.TimeoutExpired, OSError):
+    except (subprocess.TimeoutExpired, OSError, ValueError):     # ValueError: parola adayında boş bayt
         return b"", b"", None
 
 

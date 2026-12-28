@@ -6,7 +6,7 @@ echo "[1/3] Gerekli paketler kuruluyor (parola isteyebilir)..."
 sudo apt update
 sudo apt install -y python3 python3-numpy python3-pil || { echo "python3-numpy ve python3-pil kurulamadı. İnternetini kontrol et."; exit 1; }
 # Tek tek kurulur: biri bulunamazsa diğerleri etkilenmez
-for p in file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess stegsnow ffmpeg minimodem multimon-ng 7zip unrar poppler-utils ruby; do
+for p in file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess stegsnow ffmpeg minimodem multimon-ng 7zip unrar poppler-utils openssl john fcrackzip wordlists keepassxc-minimal ruby; do
     sudo apt install -y "$p" >/dev/null 2>&1 && echo "  tamam: $p" || echo "  kurulamadı, atlandı: $p"
 done
 command -v zsteg >/dev/null 2>&1 || sudo gem install zsteg >/dev/null 2>&1 && echo "  tamam: zsteg" || echo "  kurulamadı, atlandı: zsteg"
