@@ -58,6 +58,8 @@ def tur(yol):
     ad = yol.lower()
     if b[:8] in (b"EVF\x09\x0d\x0a\xff\x00", b"EVF2\r\n\x81\0"):
         return "disk", "E01"
+    if b[:8] in (b"LVF\x09\x0d\x0a\xff\x00", b"LEF2\r\n\x81\0"):
+        return "disk", "E01"
     if b[:4] == b"KDMV" or b[:21] == b"# Disk DescriptorFile":
         return "disk", "VMDK"
     if b[:4] == b"QFI\xfb":
@@ -157,7 +159,7 @@ def ewf_ac(yol, hedef, kontrol=lambda: True):
         n = os.path.getsize(y)
         with open(y, "rb") as f:
             if f.read(8) != b"EVF\x09\x0d\x0a\xff\x00":
-                raise ImajHatasi("bu E01 türü (Ex01) desteklenmiyor")
+                raise ImajHatasi("bu tür (Ex01, L01) desteklenmiyor. FTK Imager ile aç, Ex01 ise sağ tıkla 'Export Disk Image' ile Raw (dd) kaydet; L01 ise 'Export Files' ile dosyaları bir klasöre çıkar, klasörü tarat")
             k, veri_son = 13, 0
             while k + 76 <= n:
                 f.seek(k)
@@ -265,8 +267,10 @@ def ham_yap(yol, bicim, gecici, kontrol=lambda: True):
         if bicim == "VHD":
             return yol, []
         raise ImajHatasi(f"{bicim} açmak için qemu-img gerekir: sudo apt install -y qemu-utils")
-    if bicim in ("AD1", "AFF"):
-        raise ImajHatasi(f"{bicim} imajı desteklenmiyor. Windows'ta FTK Imager ile aç, 'Export Disk Image' ile Raw (dd) olarak kaydet")
+    if bicim == "AD1":
+        raise ImajHatasi("AD1 desteklenmiyor. FTK Imager'da File > Add Evidence Item > Image File ile aç, soldaki en üst klasöre sağ tıkla, 'Export Files' ile bir klasöre çıkar, sonra klasörü tarat: forensicslens quick klasor stmctf")
+    if bicim == "AFF":
+        raise ImajHatasi("AFF desteklenmiyor. FTK Imager ile aç, sağ tıkla, 'Export Disk Image' ile Raw (dd) olarak kaydet")
     m = re.fullmatch(r"(.*\.)(0*)([01])", yol)
     if m and os.path.exists(f"{m.group(1)}{int(m.group(3)) + 1:0{len(m.group(2)) + 1}d}"):   # challenge.001, .002, ...
         h, n, g = os.path.join(gecici, "disk.raw"), int(m.group(3)), len(m.group(2)) + 1

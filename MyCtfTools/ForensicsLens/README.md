@@ -133,7 +133,8 @@ Volatility'nin RAM'i okuyabilmesi için o işletim sistemi sürümüne ait **sem
 
 - Parolası bilinmeyen BitLocker, LUKS, VeraCrypt. Şifreli olduğunu ve açma komutunu yazar
 - XFS, Btrfs, APFS: dosya listesi çıkaramaz, yalnızca ham tarama yapar
-- `.AD1` ve `.Ex01`: FTK Imager ile Raw (dd) olarak kaydet
+- `.ad1`, `.L01`: FTK Imager'da aç, en üst klasöre sağ tıkla, **Export Files** ile bir klasöre çıkar. Sonra klasörü tarat: `forensicslens quick klasor stmctf`
+- `.Ex01`, `.aff`: FTK Imager'da aç, sağ tıkla, **Export Disk Image** ile Raw (dd) olarak kaydet
 - Üzerine yeni veri yazılmış silinmiş dosyalar
 - Tarayıcıda kayıtlı parolalar (Windows hesabına bağlı şifrelidir)
 
