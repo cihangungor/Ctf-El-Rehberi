@@ -37,7 +37,7 @@ forensicslens identify challenge.raw
 | Elindeki | Yap |
 |---|---|
 | Disk imajı: `.img`, `.dd`, `.raw`, `.iso`, `.vmdk`, `.vdi`, `.vhd`, `.vhdx`, `.qcow2` | Yukarıdaki komut |
-| `.E01`, `.E02`, ... veya `.001`, `.002`, ... | Hepsi aynı klasörde dursun, **ilkini** ver: `forensicslens quick challenge.E01 stmctf` |
+| `.E01`, `.E02`, ... veya `.ad1`, `.ad2`, ... veya `.001`, `.002`, ... | Hepsi aynı klasörde dursun, **ilkini** ver: `forensicslens quick challenge.E01 stmctf` |
 | RAM imajı: `.raw`, `.mem`, `.vmem`, `.dmp`, `.lime` | Aynı komut. Disk mi RAM mi kendisi anlar |
 | Tek dosya: `NTUSER.DAT`, `SYSTEM`, `Security.evtx`, `History`, `$MFT`, `mail.eml`... | Aynı komut |
 | Diskten kopyalanmış bir klasör | Klasörü ver: `forensicslens quick klasor stmctf` |
@@ -133,7 +133,7 @@ Volatility'nin RAM'i okuyabilmesi için o işletim sistemi sürümüne ait **sem
 
 - Parolası bilinmeyen BitLocker, LUKS, VeraCrypt. Şifreli olduğunu ve açma komutunu yazar
 - XFS, Btrfs, APFS: dosya listesi çıkaramaz, yalnızca ham tarama yapar
-- `.ad1`, `.L01`: FTK Imager'da aç, en üst klasöre sağ tıkla, **Export Files** ile bir klasöre çıkar. Sonra klasörü tarat: `forensicslens quick klasor stmctf`
+- `.L01` ve parolalı `.ad1`: FTK Imager'da aç, en üst klasöre sağ tıkla, **Export Files** ile bir klasöre çıkar. Sonra klasörü tarat: `forensicslens quick klasor stmctf`
 - `.Ex01`, `.aff`: FTK Imager'da aç, sağ tıkla, **Export Disk Image** ile Raw (dd) olarak kaydet
 - Üzerine yeni veri yazılmış silinmiş dosyalar
 - Tarayıcıda kayıtlı parolalar (Windows hesabına bağlı şifrelidir)

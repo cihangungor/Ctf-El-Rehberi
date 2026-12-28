@@ -70,7 +70,7 @@ def tur(yol):
         return "disk", "VHDX"
     if b[:8] == b"conectix" or son[:8] == b"conectix":
         return "disk", "VHD"
-    if b[:8] == b"ADSEGMEN":
+    if b[:8] in (b"ADSEGMEN", b"ADCRYPT\0"):
         return "disk", "AD1"
     if b[:4] == b"AFF1" or b[:3] == b"AFF" and b[3:5] == b"10":
         return "disk", "AFF"
@@ -267,8 +267,6 @@ def ham_yap(yol, bicim, gecici, kontrol=lambda: True):
         if bicim == "VHD":
             return yol, []
         raise ImajHatasi(f"{bicim} açmak için qemu-img gerekir: sudo apt install -y qemu-utils")
-    if bicim == "AD1":
-        raise ImajHatasi("AD1 desteklenmiyor. FTK Imager'da File > Add Evidence Item > Image File ile aç, soldaki en üst klasöre sağ tıkla, 'Export Files' ile bir klasöre çıkar, sonra klasörü tarat: forensicslens quick klasor stmctf")
     if bicim == "AFF":
         raise ImajHatasi("AFF desteklenmiyor. FTK Imager ile aç, sağ tıkla, 'Export Disk Image' ile Raw (dd) olarak kaydet")
     m = re.fullmatch(r"(.*\.)(0*)([01])", yol)

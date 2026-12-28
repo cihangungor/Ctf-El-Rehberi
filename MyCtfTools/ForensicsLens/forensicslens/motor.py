@@ -46,6 +46,8 @@ class Motor(nm.Motor):
         kok, son = os.path.splitext(yol)
         if re.fullmatch(r"\.[EeLlSs](?:0[2-9]|[1-9]\d|[A-Za-z]{2})", son) and any(os.path.exists(kok + a) for a in (".E01", ".e01", ".L01", ".s01")) or re.fullmatch(r"\.\d{3}", son) and son not in (".000", ".001") and any(os.path.exists(kok + a) for a in (".000", ".001")):
             return                                      # parçalı imajın devamı
+        if re.fullmatch(r"\.[aA][dD](?:[2-9]|[1-9]\d+)", son) and any(os.path.exists(kok + a) for a in (".ad1", ".AD1")):
+            return
         if t == "dosya":
             super()._oku(yol)
         else:
@@ -54,7 +56,7 @@ class Motor(nm.Motor):
     def _calis(self):
         for yol, t, b in self.imajlar:
             try:
-                (disk.Imaj(self, yol, b) if t == "disk" else ram.Ram(self, yol, b)).incele()
+                ((disk.Ad1Imaj if b == "AD1" else disk.Imaj)(self, yol, b) if t == "disk" else ram.Ram(self, yol, b)).incele()
             except (MemoryError, KeyboardInterrupt):
                 raise
             except Exception as h:

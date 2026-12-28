@@ -89,6 +89,10 @@ class Imaj:
                 v = f.read(300_000_000)
             m.not_al(f"{self.yol}: içinde bölüm veya dosya sistemi bulunamadı, sıradan dosya gibi incelendi.")
             m.sirada(v, self.yol, self.ham)
+        self.devam()
+
+    def devam(self):
+        m = self.m
         self.hepsi = [d for b in self.b for d in b.dosyalar]
         m.durum(f"{self.ad}: {len(self.b)} bölüm, {len(self.hepsi)} dosya ve klasör")
         self.liste()
@@ -395,3 +399,50 @@ class Imaj:
                             n += 1
                 k += PEN
         return n
+
+
+class Ad1Imaj(Imaj):
+    """FTK Imager'ın AD1 dosyası: disk değil, seçilmiş dosyalar ve klasörler"""
+
+    def incele(self):
+        from . import ad1
+        m = self.m
+        self.ekle("DELİL", f"Dosya : {self.yol} (AD1, {format(sum(os.path.getsize(y) for y in ad1.parcalar(self.yol)), ',').replace(',', '.')} bayt)")
+        m.durum(f"{self.yol}: FTK imajı (AD1), açılıyor")
+        self.ham = os.path.join(m.gecici.klasor(), "ad1.raw")
+        try:
+            b, self.yerler, bilgi, notlar = ad1.ac(self.yol, self.ham, lambda: m.oran() < 0.5)
+        except (imaj.ImajHatasi, OSError) as h:
+            m.not_al(f"{self.yol}: {h}")
+            return
+        self.b, self.boy = [b], os.path.getsize(self.ham)
+        for x in bilgi:
+            self.ekle("DELİL", "        " + x)
+        for x in notlar:
+            m.not_al(f"{self.yol}: {x}")
+        self.sirali = sorted((k, n, no) for no, (k, n) in self.yerler.items())
+        self.ek = {d.no: d for d in b.dosyalar}
+        self.devam()
+
+    def ham_tara(self):
+        m, self.isabet, self.goruldu = self.m, 0, set()
+        tarama.tara(self.ham, m.b, self.bulundu, lambda: m.oran() < 0.6, hash_=False)
+
+    def konum(self, k):
+        d = next((self.ek[no] for b, n, no in self.sirali if b <= k < b + n), None)
+        return f"{self.yol} ▸ {d.yol}" if d else f"{self.yol}, bayt {k}"
+
+    def oku(self, d, n=300_000_000):
+        k, uz = self.yerler.get(d.no, (0, 0))
+        if d.yol.lower().endswith(":$j") and uz > 80_000_000:
+            k, uz = k + uz - 80_000_000, 80_000_000
+        with open(self.ham, "rb") as f:
+            f.seek(k)
+            return f.read(min(uz, n))
+
+    def kazi(self):
+        """Yalnızca FTK'nın eklediği boş alan (unallocated) parçalarından"""
+        bos = [d for d in self.hepsi if re.search(r"(?i)unallocated|\[orphan\]", d.yol) and d.no in self.yerler]
+        n = sum(self.kazi_bir(self.ham, *self.yerler[d.no], f"boş alan {d.ad}") for d in bos[:2000] if self.m.oran() < 0.8)
+        if n:
+            self.m.durum(f"{self.ad}: boş alandan {n} dosya kurtarıldı")
