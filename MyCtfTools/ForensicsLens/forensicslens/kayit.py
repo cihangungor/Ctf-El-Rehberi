@@ -37,7 +37,7 @@ class Anahtar:
 
     def __init__(self, kovan, konum, ust=None):
         self.k, self.h, self._alt, self.ust = kovan, kovan.hucre(konum), None, ust
-        if self.h[:2] != b"nk":
+        if self.h[:2] != b"nk" or len(self.h) < 76:
             raise ValueError("bozuk anahtar")
 
     @property
@@ -99,10 +99,10 @@ class Anahtar:
                 ham = b[8:8 + (boy & 0x7FFFFFFF)]
             else:
                 ham = self.k.hucre(yer)
-                if ham[:2] == b"db" and boy > 16344:    # büyük veri parçalara bölünür
+                if ham[:2] == b"db" and boy > 16344 and len(ham) >= 8:    # büyük veri parçalara bölünür
                     m, li = struct.unpack("<HI", ham[2:8])
                     q = self.k.hucre(li)
-                    ham = b"".join(self.k.hucre(struct.unpack("<I", q[4 * j:4 * j + 4])[0])[:16344] for j in range(m))
+                    ham = b"".join(self.k.hucre(struct.unpack("<I", q[4 * j:4 * j + 4])[0])[:16344] for j in range(min(m, len(q) // 4)))
                 ham = ham[:boy]
             c[ad] = (tur, ham)
         return c

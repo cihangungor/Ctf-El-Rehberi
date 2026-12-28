@@ -1,11 +1,14 @@
 """RAM imajı: ham tarama, bellekteki dosya kayıtları ve Volatility 3 (kuruluysa, sembolleri varsa)."""
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
+from stegolens import resim, yapi
 from stegolens.araclar import var
 
 from . import disk, imaj, izler, tarama, zaman
@@ -24,7 +27,7 @@ MAC = [("bash", ["mac.bash"]), ("liste", ["mac.pslist"]), ("komut", ["mac.psaux"
 class Ram:
     def __init__(self, m, yol, bicim):
         self.m, self.yol, self.bicim, self.r, self.ad = m, yol, bicim, m.r, os.path.basename(yol)
-        self.mftler, self.bas = {}, set()
+        self.mftler, self.bas, self.bozuk, self.hatalar, self.resim, self.resim_gor = {}, set(), [], {}, [], set()
 
     def incele(self):
         m = self.m
@@ -38,11 +41,63 @@ class Ram:
             self.r.ekle("DELİL", f"        {a:6} : {x}")
         self.yazilar()
         self.vol()
+        self.ham_komutlar()
         self.mft()
         if m.oran() < 0.8:
-            n = self.d.kazi_bir(self.yol, 0, min(self.boy, (8 << 30) if m.derin else (2 << 30)), "RAM", hiza=16, tur={"png", "jpg", "gif", "zip", "docx", "xlsx", "pdf", "7z", "rar"})
+            n = self.d.kazi_bir(self.yol, 0, min(self.boy, (8 << 30) if m.derin else (2 << 30)), "RAM", hiza=16, tur={"png", "jpg", "zip", "docx", "xlsx", "pdf", "7z", "rar"}, en_cok=400 if m.derin else 250, kucuk=False, al=None if m.derin else self.resim_al)
             if n:
                 m.durum(f"{self.ad}: RAM'den {n} dosya kurtarıldı")
+            self.resimler()
+
+    # ------------------------------------------------------------ RAM'deki resimler
+    def resim_al(self, v, kaynak, yer, t):
+        """quick: resimlere tek tek ağır steganografi testi yapılmaz, toplu bakılır"""
+        if t not in ("png", "jpg"):
+            return self.m.kazinan(v, kaynak, yer, t)
+        k = hash(v)
+        if k in self.resim_gor:
+            return False
+        self.resim_gor.add(k)
+        try:
+            im = resim.ac(v).convert("RGB")
+            if min(im.size) < 48 or max(im.convert("L").histogram()) > im.width * im.height * 0.96:
+                return False                                # simge veya tek renk
+        except Exception:
+            return False
+        if (im.size, hash(im.resize((16, 16)).tobytes())) in self.resim_gor:
+            return False
+        self.resim_gor.add((im.size, hash(im.resize((16, 16)).tobytes())))
+        im.thumbnail((1600, 1600))
+        self.resim.append((self.m.t.yaz(os.path.join("cikan_dosyalar", "kurtarilan", f"ram_resim_{len(self.resim) + 1}.{t}"), v), yer, im))
+        return True
+
+    def resimler(self):
+        """QR ve yazı oku, hepsini tek bir önizleme resminde göster"""
+        m = self.m
+        if not self.resim:
+            return
+        import numpy as np
+        from PIL import Image, ImageDraw
+        gri = [(k, np.asarray(im.convert("L"))) for k, (_, _, im) in enumerate(self.resim)]
+        for k, t in resim.qr_oku(m, [x for x in gri if min(x[1].shape) >= 60]).items():
+            y, yer, _ = self.resim[k]
+            m.metin(t, m.sanal(yer), "RAM'den çıkan resimdeki QR kodu oku", dosya=y)
+        buyuk = sorted((x for x in gri if x[1].shape[1] >= 160 and x[1].shape[0] >= 40), key=lambda x: -x[1].size)[:25]
+        for k, t in resim.yazi_oku(m, buyuk) if m.oran() < 0.7 else ():
+            y, yer, _ = self.resim[k]
+            m.ocr_metni(t, m.sanal(yer), ("RAM'den resim kurtar",), lambda y=y: y)
+        for s in range(0, len(self.resim), 48):
+            p = self.resim[s:s + 48]
+            h = Image.new("RGB", (8 * 200, (len(p) + 7) // 8 * 200), "white")
+            c = ImageDraw.Draw(h)
+            for j, (y, _, im) in enumerate(p):
+                q = im.copy()
+                q.thumbnail((190, 176))
+                h.paste(q, (j % 8 * 200 + 5, j // 8 * 200 + 5))
+                c.text((j % 8 * 200 + 6, j // 8 * 200 + 184), re.sub(r"\D", "", os.path.basename(y).split(".")[0]), fill="black")
+            b = io.BytesIO()
+            h.save(b, "PNG")
+            m.t.bak(m.t.yaz(os.path.join("gozle_bak", f"ram_resimleri_{s // 48 + 1}.png"), b.getvalue()), f"RAM'den çıkan {len(p)} resim bir arada (büyüğü: cikan_dosyalar/kurtarilan/ram_resim_NUMARA)", 98)
 
     # ------------------------------------------------------------ Volatility olmadan
     def yazilar(self):
@@ -50,7 +105,7 @@ class Ram:
         m = self.m
         u = r"(?:h\x00t\x00t\x00p\x00s?\x00?:\x00/\x00/\x00(?:[\x21-\x7e]\x00){5,200})"
         desen = {"url": rb"https?://[\x21-\x7e]{5,200}", "url16": u.encode(), "ortam16": rb"(?:C\x00O\x00M\x00P\x00U\x00T\x00E\x00R\x00N\x00A\x00M\x00E|U\x00S\x00E\x00R\x00N\x00A\x00M\x00E|U\x00S\x00E\x00R\x00P\x00R\x00O\x00F\x00I\x00L\x00E)\x00=\x00(?:[\x20-\x7e]\x00){1,60}",
-                 "komut16": rb"(?i)(?:p\x00o\x00w\x00e\x00r\x00s\x00h\x00e\x00l\x00l\x00|c\x00m\x00d\x00)(?:\.\x00e\x00x\x00e\x00)?(?:\"\x00)? \x00(?:[\x20-\x7e]\x00){6,300}", "komut": rb"(?i)\b(?:powershell|cmd)(?:\.exe)?\"? [/\-][\x20-\x7e]{6,300}", "banner": rb"Linux version \d[\x20-\x7e]{30,300}", "pdb": rb"RSDS[\s\S]{20}ntkr[\w]{2,8}\.pdb"}
+                 "komut16": rb"(?i)(?:p\x00o\x00w\x00e\x00r\x00s\x00h\x00e\x00l\x00l\x00|c\x00m\x00d\x00)(?:\.\x00e\x00x\x00e\x00)?(?:\"\x00)? \x00(?:[\x20-\x7e]\x00){6,300}", "komut": rb"(?i)\b(?:powershell|cmd)(?:\.exe)?\"? [/\-][\x20-\x7e]{6,300}", "defender": rb"MsMpEng\.exe", "banner": rb"Linux version \d[\x20-\x7e]{30,300}", "pdb": rb"RSDS[\s\S]{20}ntkr[\w]{2,8}\.pdb"}
         c = {a: {} for a in desen}
         mft = []
         for a, k, b in tarama.desen_tara(self.yol, desen, b"FILE0\0", lambda: m.oran() < 0.6):
@@ -74,16 +129,24 @@ class Ram:
             for s in [s for s in y if not SIRADAN.search(s)][:150]:
                 self.r.ekle("RAM'DE GEÇEN WEB ADRESLERİ", s)
             from .tarayici import arama
-            for a in adres:
+            ara = {}
+            for a, n in adres.items():
                 s = arama(a)
-                if s:
-                    self.r.ekle("İNTERNET ARAMALARI", f"{s}   (RAM'de bulundu, {a.split('/')[2]})")
+                if s and not re.search(r"[$`]\{|\{\w*\}|%s\b", s):
+                    q = ara.setdefault(s.strip().lower(), [s, 0, a.split("/")[2]])
+                    q[1] += n
+            for k, (s, n, y) in sorted(ara.items(), key=lambda x: -x[1][1]):
+                if len(k) > 1 and not any(x != k and x.startswith(k) for x in ara):      # yazarken gönderilen yarım aramalar atılır
+                    self.r.ekle("İNTERNET ARAMALARI", f"{s}   (RAM'de {n} kez, {y})")
         say = {}
         for b, n in c["ortam16"].items():
             a, _, d = coz(b).partition("=")
             say.setdefault(a, {})[d] = n
         for a, ne in (("COMPUTERNAME", "Bilgisayar adı     "), ("USERPROFILE", "Kullanıcı klasörü  ")):
-            for d, n in sorted(say.get(a, {}).items(), key=lambda x: -x[1])[:4]:
+            q = say.get(a, {})
+            for d, n in sorted(q.items(), key=lambda x: -x[1])[:4]:
+                if any(x != d and x.startswith(d) and len(d) > 2 for x in q):      # yarım kalmış kopya
+                    continue
                 if n > 1 and "%" not in d and not re.search(r"(?i)system32|serviceprofiles|default$", d):
                     self.r.ekle("BİLGİSAYAR", f"{ne}: {d}")
         if self.banner:
@@ -93,11 +156,24 @@ class Ram:
             km[b.decode("latin-1").strip()] = n
         for b, n in c["komut16"].items():
             km[coz(b).strip()] = n
-        for s in sorted(km, key=len)[:400]:
-            from .rapor import KOTU
-            if len(s) > 12 and any(k.search(s) for k, _ in KOTU):
-                self.r.komut("?", "RAM'deki yazı", s[:600])
+        self.ham_komut, self.defender = km, any(b"MsMpEng" in b for b in c["defender"])
         m.yazi("\n".join(km), m.sanal(self.yol), "RAM'deki komutlar")
+
+    def ham_komutlar(self):
+        """RAM'de yazı olarak geçen tehlikeli komutlar. Windows Defender açıksa virüs tanımları da RAM'de durur, kanıt sayılmaz."""
+        from .rapor import KOTU
+        r, m = self.r, self.m
+        d = [s for s in sorted(self.ham_komut, key=len, reverse=True) if len(s) > 12 and any(k.search(s) for k, _ in KOTU)][:1500]
+        d = [s for n, s in enumerate(d) if not any(s in x for x in d[:n])]
+        if not self.defender:
+            for s in d[:60]:
+                r.komut("?", "RAM'deki yazı", s[:600])
+            return
+        m.antivirus = "\n".join(self.ham_komut)
+        for s in d[:200]:
+            r.ekle("RAM'DE GEÇEN TEHLİKELİ KOMUT YAZILARI (çoğu antivirüsün virüs tanımı, kanıt sayma)", s[:300])
+        if d:
+            m.not_al(f"RAM'de {len(d)} tehlikeli komut yazısı geçiyor ama bu bilgisayarda Windows Defender açık: çoğu onun virüs tanımıdır, ayrı bölümde listelendi. Gerçekten çalışanlar: ÇALIŞAN PROGRAMLAR ve YAZILAN KOMUTLAR bölümleri.")
 
     def mft(self):
         """Bellekte kalan NTFS dosya kayıtları: küçük dosyaların içeriği de burada durur"""
@@ -123,6 +199,8 @@ class Ram:
                 continue
             for a, d in [("", x.veri)] + [q for q in x.akis.items() if q[0] not in ("Zone.Identifier", "SmartScreen")]:
                 ad = y + (":" + a if a else "")
+                if d and not m.derin and not disk.KULLANICI.search(y) and yapi.tur(d) in yapi.RESIM:
+                    continue                                # web önbelleğindeki minik simgeler
                 if d and 3 < len(d.strip(b"\0")) and (disk.KULLANICI.search(y) or os.path.splitext(x.ad.lower())[1].lstrip(".") in disk.ILGINC):
                     m.diskten(d, ad, ad + (" (silinmiş)" if x.silik else ""), self.yol, x.silik, "RAM'deki dosya")
                     self.r.ekle("RAM'DEN ÇIKAN KÜÇÜK DOSYALAR", f"{ad}   {len(d)} bayt" + ("   (silinmiş)" if x.silik else ""))
@@ -156,7 +234,7 @@ class Ram:
         k = [self.komut_adi, "-q"] + (["-r", "json"] if not ham else []) + (["-s", ";".join(self.sem)] if self.sem and not ham else []) + (["-f", os.path.abspath(self.yol)] if not ham else []) + arg
         try:
             p = subprocess.run(k, stdin=subprocess.DEVNULL, capture_output=True, timeout=max(20, sure))
-            self.hata = p.stderr.decode("utf-8", "replace")[-600:]
+            self.hatalar[threading.get_ident()] = p.stderr.decode("utf-8", "replace")[-600:]
             return p.stdout.decode("utf-8", "replace")
         except (OSError, subprocess.SubprocessError):
             return ""
@@ -168,9 +246,13 @@ class Ram:
         if not ad or m.oran() > 0.85:
             return []
         o = self.kos([ad, *arg], min(m.kalan(), 420 if not m.derin else 1500))
+        hata = self.hatalar.pop(threading.get_ident(), "")
         try:
             j = json.loads(o[o.index("["):])
         except ValueError:
+            if re.search(r"Traceback|Error:", hata) and "nsatisfied" not in hata and not arg and ad not in self.bozuk:
+                self.bozuk.append(ad)
+                m.not_al(f"Volatility'nin {ad} eklentisi hata verdi, o bilgi raporda yok: {hata.strip().splitlines()[-1][:160]}" + (" Düzeltmek için: pipx runpip volatility3 install 'capstone<6'" if "capstone" in hata else ""))
             return []
         c = []
 
@@ -212,7 +294,9 @@ class Ram:
         self.windows_supheli(s, ad, kmt, yol)
         for x in s["komut"]:
             if x.get("Args") and not re.match(r'(?i)"?(?:%systemroot%|c:\\windows|\\systemroot|\\\?\?\\c:\\windows)\\(?:system32|syswow64|servicing)\\(?!cmd|powershell|windowspowershell|notepad|mspaint|net|reg|sc\b|rundll|regsvr|wscript|cscript|mshta)|^Process \d+|^Required memory', x["Args"]):
-                r.komut(x.get("Process"), f"RAM, PID {x.get('PID')}", x["Args"])
+                p = re.sub(r'^\s*(?:"[^"]*"|\S+)\s*', "", x["Args"])
+                if re.match(r"(?i)cmd|powershell|pwsh|wscript|cscript|mshta|python|java|net1?\.|reg\.|sc\.|rundll|regsvr|certutil|bitsadmin|wmic|curl|ssh|ftp|nc", str(x.get("Process"))) or supheli_yol(x["Args"]) or p and not re.match(r"(?i)/|-{1,2}\w|%1|-k\b", p) and not re.search(r"(?i)--type=|/prefetch:", x["Args"]):
+                    r.komut(x.get("Process"), f"RAM, PID {x.get('PID')}", x["Args"])
         for a in ("konsol", "cmdscan"):
             for x in s[a]:
                 d, o = str(x.get("Data") or "").strip(), str(x.get("Property") or "")
@@ -248,8 +332,40 @@ class Ram:
                 r.ekle("AÇILIŞTA ÇALIŞANLAR (kalıcılık)", f"Zamanlanmış görev {x.get('Task Name')}: {y}")
         for x in s.get("oyuk", ()):
             r.supheli(f"İçi değiştirilmiş program (process hollowing) olabilir: {x.get('Process')} PID {x.get('PID')}: {x.get('Notes')}")
+        if not nt:
+            m.not_al("Parola hash'leri çıkmadı: kayıt defterinin o bölümü RAM'e yüklenmemiş olabilir.")
+        self.kovanlar()
         self.dosyalar(s["dosya"])
         self.pencereler(s["liste"])
+
+    def kovanlar(self):
+        """RAM'deki kayıt defteri: dökülebilenler ForensicsLens'in kendi okuyucusuna verilir, kalanlardan önemli anahtarlar okunur"""
+        m, r, tamam = self.m, self.r, set()
+        g = m.gecici.klasor()
+        for x in self.eklenti(["windows.registry.hivelist"]):
+            y = str(x.get("FileFullPath") or "")
+            q = re.search(r"(?i)(?:\\(SYSTEM|SOFTWARE|SAM|SECURITY)|\\Users\\[^\\]+\\(ntuser\.dat)|\\Documents and Settings\\(?!NetworkService|LocalService)[^\\]+\\(ntuser\.dat))$", y)
+            if not q or m.oran() > 0.6:
+                continue
+            self.kos(["-o", g, "windows.registry.hivelist", "--filter", y, "--dump"], 90)
+            for f in os.listdir(g):
+                with open(os.path.join(g, f), "rb") as h:
+                    v = h.read(300_000_000)
+                os.remove(os.path.join(g, f))
+                if v[:4] == b"regf" and len(v) > 8192:
+                    tamam.add(q.group(q.lastindex).upper())
+                    m.iz(v, re.sub(r"^(?:\\\?\?\\)?(?:[A-Za-z]:)?\\?", "", y).replace("\\", "/"), f"{y} (RAM'den)", self.yol)
+        for ne, k, ozy in (("Run", "Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0), ("Run", "Microsoft\\Windows\\CurrentVersion\\Run", 0), ("USB", "ControlSet001\\Enum\\USBSTOR", 1)):
+            if ne == "USB" and "SYSTEM" in tamam or m.oran() > 0.7:
+                continue
+            for x in self.eklenti(["windows.registry.printkey"], "--key", k, *(["--recurse"] if ozy else [])):
+                ad, d = str(x.get("Name") or ""), str(x.get("Data") or "").strip('"')
+                if ne == "Run" and x.get("Type") not in (None, "Key", "N/A") and d and ad != "-":
+                    r.ekle("AÇILIŞTA ÇALIŞANLAR (kalıcılık)", f"{ad}: {d}   (RAM, {x.get('Key') or k})")
+                    if supheli_yol(d):
+                        r.supheli(f"Açılışta olağan dışı klasörden çalışan program: {ad}: {d}")
+                elif ne == "USB" and ad == "FriendlyName" and d:
+                    r.ekle("USB AYGITLARI", f"{d}   (RAM, {str(x.get('Key') or '').rsplit(chr(92), 1)[-1]})")
 
     def windows_supheli(self, s, ad, kmt, yol):
         r = self.r
@@ -266,7 +382,7 @@ class Ram:
             if a in ANNE and u and u not in ANNE[a]:
                 r.supheli(f"{t}: açan program {u}, normalde {ANNE[a][0]} olmalı")
             y = yol.get(p) or kmt.get(p) or a
-            y = re.sub(r"(?i)^\\device\\harddiskvolume\d+", "C:", y)
+            y = re.sub(r"(?i)^\\systemroot", r"C:\\Windows", re.sub(r"(?i)^\\device\\harddiskvolume\d+", "C:", y))
             n = taklit(y if "\\" in y else a)
             if n:
                 r.supheli(f"{t}: {n}   ({y[:200]})")
@@ -309,8 +425,13 @@ class Ram:
         for x in l_:
             a, d = str(x.get("Variable") or x.get("KEY") or x.get("Key") or ""), str(x.get("Value") or x.get("VALUE") or "")
             gor.setdefault((a, d), []).append(x.get("Process") or x.get("COMM") or x.get("Name") or "?")
+        tam = {a.upper() for a, _ in gor} | ORTAK
         for (a, d), p in gor.items():
-            if a.upper() in ("COMPUTERNAME", "USERNAME", "USERDOMAIN", "HOSTNAME") and d and not d.endswith("$"):
+            if not re.fullmatch(r"[A-Za-z_][\w().-]*", a) or a and d.startswith(a) or any(x != a.upper() and x.endswith(a.upper()) for x in tam) and len(p) < 5 and a.upper() not in ("PATH", "OS", "TEMP", "TMP"):
+                continue                                    # bellekte yarım kalmış kayıt
+            if a.upper() in ("COMPUTERNAME", "USERNAME", "USERDOMAIN", "HOSTNAME") and d.endswith("$") or re.match(r"(?i)(?:UMFD|DWM)-\d|font driver host|window manager|nt authority|system$|local service|network service", d):
+                continue
+            if a.upper() in ("COMPUTERNAME", "USERNAME", "USERDOMAIN", "HOSTNAME") and d:
                 self.r.ekle("BİLGİSAYAR", f"{a:19}: {d}")
             elif a and a.upper() not in ORTAK and not a.upper().startswith(("PROCESSOR_", "COMMONPROGRAM", "PROGRAM", "XDG_", "LC_", "CHROME_", "DBUS_", "GTK_", "QT_", "SYSTEMD_", "FPS_", "ONEDRIVE")):
                 self.r.ekle("SIRA DIŞI ORTAM DEĞİŞKENLERİ (RAM)", f"{a} = {d[:500]}   ({', '.join(dict.fromkeys(map(str, p)))[:80]})")

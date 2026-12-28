@@ -6,6 +6,7 @@ import struct
 import time
 
 from networklens import motor as nm
+from stegolens import belge
 from stegolens import motor as sm
 from stegolens import yapi
 from stegolens.araclar import ARACLAR, calistir, var
@@ -151,7 +152,10 @@ class Motor(nm.Motor):
         t = yapi.tur(v)
         if v[:4] == b"\x03\xd9\xa2\x9a":
             self.r.supheli(f"KeePass parola kasası: {i.kisa()}")
-            self.not_al(f"{i.kisa()}: KeePass parola kasası. Ana parolayı bul, keepassxc ile aç. Kırmak için: keepass2john {i.yol or i.yer} > hash.txt; john --wordlist=/usr/share/wordlists/rockyou.txt hash.txt")
+        if v[4:8] == b"Bud1":
+            ad = [x for x in belge.ds_store(v) if x != "."]
+            for x in ad[:300]:
+                self.r.ekle("macOS KLASÖR KAYITLARI (.DS_Store)", f"{x}   ← {i.kisa()}")
         if t is None and len(v) >= 262_144 and len(v) % 512 == 0 and len(set(v[:4096])) > 240 and rastgele_mi(v):
             self.r.supheli(f"Baştan sona rastgele görünen dosya, VeraCrypt kasası olabilir: {i.kisa()} ({len(v)} bayt). Parolayı bul, VeraCrypt ile aç")
         if t == "ole" or i.ad.lower().endswith("vbaproject.bin"):
@@ -413,6 +417,10 @@ class Motor(nm.Motor):
         if self.t.yeni and self.vakit():
             for v, yer, z in self.t.tara(max(10, min(self.kalan(), 60))):
                 self.dosya(v, sm.Is(b"", yer, z[:-1], len(z) - 1), z[-1])
+        if getattr(self, "antivirus", ""):              # virüs tanımlarındaki "password: %s" gibi satırlar ipucu değildir
+            for s in list(self.t.ipuclari):
+                if s.strip() in self.antivirus:
+                    del self.t.ipuclari[s]
 
     def parola_hash(self):
         """SAM + SYSTEM: Windows parola hash'leri; shadow: Linux. Kelimelerle dener."""

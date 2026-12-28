@@ -363,11 +363,11 @@ class Imaj:
         if say:
             m.durum(f"{self.ad}: boş alandan {say} dosya kurtarıldı")
 
-    def kazi_bir(self, y, bas, boy, ad, hiza=512, tur=None):
+    def kazi_bir(self, y, bas, boy, ad, hiza=512, tur=None, en_cok=400, kucuk=True, al=None):
         m, n, k = self.m, 0, 0
         PEN, BIND = 64 << 20, 24 << 20
         with open(y, "rb") as f:
-            while k < boy and m.oran() < 0.85 and n < 400:
+            while k < boy and m.oran() < 0.85 and n < en_cok:
                 f.seek(bas + k)
                 v = f.read(min(PEN + BIND, boy - k))
                 if not v:
@@ -381,7 +381,11 @@ class Imaj:
                         if not t or t in ("mp3",) or tur and t not in tur:
                             continue
                         x = v[i:i + BIND]
+                        if not kucuk and t == "png" and min(int.from_bytes(x[16:20], "big"), int.from_bytes(x[20:24], "big")) < 100:
+                            continue                        # simge
                         e = yapi.bitis(x, t)
+                        if not kucuk and t in ("png", "jpg") and (not e or e < 6000):
+                            continue
                         if t == "zip" or t in ("docx", "xlsx", "pptx"):
                             q = x.find(b"PK\5\6")
                             e = q + 22 + int.from_bytes(x[q + 20:q + 22], "little") if q >= 0 else None
@@ -395,7 +399,7 @@ class Imaj:
                         x = x[:e] if e and e > 64 else x[:2_000_000].rstrip(b"\0")
                         if len(x) < 64:
                             continue
-                        if m.kazinan(x, self.yol, f"{ad}, bayt {bas + k + i}", t):
+                        if (al or m.kazinan)(x, self.yol, f"{ad}, bayt {bas + k + i}", t):
                             n += 1
                 k += PEN
         return n

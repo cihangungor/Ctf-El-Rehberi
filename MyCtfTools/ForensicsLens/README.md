@@ -77,6 +77,8 @@ less forensicslens_sonuc/inceleme.txt
 > **⚠️ Rapor flag önermez.** Bilgiyi rapordan sen bulursun, flag'i yarışmanın istediği biçimde sen yazarsın.
 
 - "Şüpheli" ve "olabilir" yazanlar tahmindir. Nedenini oku, dosyayı kendin aç, doğrula.
+- RAM'den çıkan resimler `gozle_bak/ram_resimleri_1.png` gibi tek sayfada toplanır. Oradaki numarayla büyüğünü `cikan_dosyalar/kurtarilan/` klasöründe bul.
+- Windows Defender açık bir bilgisayarın RAM'inde virüs tanımları da durur. **Tehlikeli komut yazıları** bölümü bu yüzden ayrıdır, kanıt sayma.
 - Saatler UTC'dir, yanında Türkiye saati de yazar. Sorunun hangisini istediğine dikkat et.
 - Diskten çıkan programları **çalıştırma**.
 
@@ -109,7 +111,8 @@ Her şey `forensicslens_sonuc/` klasörüne yazılır:
 | E-posta | `.eml`, `.mbox`, Outlook `.pst`: mesajlar ve ekler |
 | Office | Makro kodunu çıkarır |
 | Parola | Windows ve Linux parola hash'lerini diskteki kelimeler ve rockyou ile dener. Komutlarda geçen parolaları arşivlerde dener |
-| RAM | Volatility 3 ile programlar, komutlar, bağlantılar, açık dosyalar, parola hash'leri, Not Defteri'ndeki yazı. Volatility olmasa da ham tarama yapar |
+| RAM | Volatility 3 ile programlar, komutlar, bağlantılar, açık dosyalar, parola hash'leri, Not Defteri'ndeki yazı, RAM'deki kayıt defteri. Volatility veya sembol olmasa da web adresleri, aramalar, küçük dosyalar ve resimler çıkar |
+| macOS | `.DS_Store`: silinmiş olsa bile klasörde bir zamanlar bulunan dosyaların adları |
 
 Çıkan dosyaları **StegoLens**, yazıları **FlagLens**, pcap ve logları **NetworkLens** yöntemleriyle çözer. Üçü de içinde gelir, ayrıca kurman gerekmez.
 
