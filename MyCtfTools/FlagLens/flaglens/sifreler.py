@@ -204,7 +204,7 @@ def _kelime_gibi2(k):
 
 def xor_bul(v, ipler):
     """Flag başlangıcından XOR anahtarını hesaplar. (işlem, çözülmüş, kesin mi)"""
-    if len(v) < 6:
+    if len(v) < 6 or len(set(v[:5000])) < 5:            # hep aynı birkaç bayt: her anahtar bir şeye benzetir
         return
     for ip in ipler:
         L = len(ip)
@@ -261,6 +261,8 @@ class XorKelime:
         self.onemli = [(k, k.encode() * (12 // len(k.encode()) + 1)) for k in onemli if len(k) > 1]
 
     def dene(self, v, genis):
+        if len(set(v[:5000])) < 5:
+            return
         for ip in self.ipler:
             en = []
             for k in self.d.get(xor(v[:len(ip)], ip), ()):      # aynı başlayan kelimelerden en anlamlısını seç

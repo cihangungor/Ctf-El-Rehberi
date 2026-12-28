@@ -342,7 +342,7 @@ def brainfuck(kod, sinir=3_000_000):
         elif k == "[" and not bant.get(p, 0): i = es[i]
         elif k == "]" and bant.get(p, 0): i = es[i]
         i += 1
-    if c:
+    if c and (len(c) < 4 or len(set(c)) > 1):
         yield "Brainfuck çalıştır", bytes(c)
 
 
