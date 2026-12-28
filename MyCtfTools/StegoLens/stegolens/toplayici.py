@@ -111,6 +111,9 @@ class Toplayici:
                 for k in [d, d.split(":")[-1].strip()] + d.split()[:6]:
                     if 1 < len(k) <= 40:
                         self.sozcukler[k] = 0
+        for k in re.findall(r"[^\s\"'`,;=()<>\[\]{}|]{4,40}", y[:100_000]):     # "Karabuk1995" gibi harf ve rakam karışık sözler
+            if re.search(r"\d", k) and re.search(r"[^\W\d_]", k) and "/" not in k and len(self.sozcukler) < 3000:
+                self.sozcukler.setdefault(k.strip(".:"), 1)
         for k in SOZCUK.findall(y[:100_000]):
             if len(self.sozcukler) < 5000:
                 self.sozcukler.setdefault(k, 1)

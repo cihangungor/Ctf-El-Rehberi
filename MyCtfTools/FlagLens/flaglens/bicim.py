@@ -116,7 +116,7 @@ class Bicim:
             return None                         # "PicoCtF": yanlış anahtarın bozduğu harfler
         temiz = re.fullmatch(r"[\w!?@$.\-çğıöşüÇĞİÖŞÜ' ]+", govde) is not None
         p = govde_puani(govde)
-        if len(re.sub(r"\W", "", ad)) >= 6 and not ad.endswith(" ") and len(govde) >= 3:
+        if len(re.sub(r"\W", "", ad)) >= 6 and not ad.endswith(" ") and len(govde) >= (3 if len(zincir) <= 2 else 5) and (self.verildi or temiz and p >= 0.35 and ad.strip().lower() in BILINEN):
             return "kesin"
         if temiz and not ad.endswith(" ") and len(govde) >= 4 and (p >= 0.45 or "_" in govde and p >= 0.35):
             return "kesin"
