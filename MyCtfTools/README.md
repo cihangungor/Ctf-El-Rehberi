@@ -1,6 +1,6 @@
 # MyCtfTools
 
-Bu deponun kendi araçları. Altısı da aynı şekilde kullanılır ve kurulduktan sonra **internetsiz çalışır**.
+Bu deponun kendi araçları. Sekizi de aynı şekilde kullanılır ve kurulduktan sonra **internetsiz çalışır**.
 
 | Elindeki | Araç | Komut |
 |---|---|---|
@@ -8,8 +8,10 @@ Bu deponun kendi araçları. Altısı da aynı şekilde kullanılır ve kurulduk
 | Resim, ses, video, PDF, Office, tuhaf bir dosya | [StegoLens](StegoLens/README.md) | `stegolens quick challenge.png stmctf` |
 | Ağ kaydı (`.pcap`, `.pcapng`), sunucu logu | [NetworkLens](NetworkLens/README.md) | `networklens quick challenge.pcap stmctf` |
 | Disk imajı, RAM imajı, kayıt defteri, evtx, tarayıcı geçmişi | [ForensicsLens](ForensicsLens/README.md) | `forensicslens quick challenge.img stmctf` |
-| Program (`.exe`, Linux programı, `.pyc`, `.jar`, `.apk`), betik (`.js`, `.ps1`, `.bat`) | [ReverseLens](ReverseLens/README.md) | `reverselens quick challenge.exe stmctf` |
+| Program (`.exe`, Linux programı, `.pyc`, `.jar`), oyun, betik (`.js`, `.ps1`, `.bat`) | [ReverseLens](ReverseLens/README.md) | `reverselens quick challenge.exe stmctf` |
 | Zararlı yazılım, fidye yazılımı ve şifrelediği dosya, makrolu belge | [ZararliLens](ZararliLens/README.md) | `zararlilens quick zararli.exe belge.docx.locked stmctf` |
+| Kaynak kodu (`.py`, `.c`, `.cpp`, `.cs`, `.java`, `.asm`) ve şifreli çıktısı, bozuk kod | [CodingLens](CodingLens/README.md) | `codinglens quick challenge.py output.txt stmctf` |
+| Android uygulaması (`.apk`, `.xapk`) | [MobilLens](MobilLens/README.md) | `mobillens quick challenge.apk stmctf` |
 
 > **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`.
 
@@ -30,7 +32,7 @@ Yalnızca birini istiyorsan onun klasörüne girip `bash kur.sh` yaz.
 1. Önce `quick` dene, çoğunlukla 1-3 dakika sürer (disk ve RAM imajında 15 dakikaya kadar).
 2. Bulamazsa `quick` yerine `deep` yaz.
 3. Sonuç klasöründeki `rapor.txt` dosyasına bak. StegoLens için `gozle_bak/` klasöründeki resimleri de aç.
-4. Ağ sorusu flag değil bilgi istiyorsa (saldırganın IP adresi, port, MAC, zararlının adı veya linki...) `networklens_sonuc/ag_analizi.txt` dosyasını oku. Disk ve RAM sorularında `forensicslens_sonuc/inceleme.txt`, program sorularında `reverselens_sonuc/inceleme.txt`, zararlı yazılım sorularında `zararlilens_sonuc/zararli_raporu.txt` dosyasını oku.
+4. Ağ sorusu flag değil bilgi istiyorsa (saldırganın IP adresi, port, MAC, zararlının adı veya linki...) `networklens_sonuc/ag_analizi.txt` dosyasını oku. Disk ve RAM sorularında `forensicslens_sonuc/inceleme.txt`, program sorularında `reverselens_sonuc/inceleme.txt`, zararlı yazılım sorularında `zararlilens_sonuc/zararli_raporu.txt`, kod sorularında `codinglens_sonuc/kod_raporu.txt`, Android sorularında `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku.
 5. Yalnızca bir flag parçası çıktıysa sorunun bütün dosyalarını aynı klasöre koy, sonra: `flaglens quick . stmctf`
 
 Alıştırma yapmak için her aracın `examples/` klasöründe hazır örnekler ve cevapları var.

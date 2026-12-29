@@ -8,7 +8,7 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 >
 > Araçları yarışmadan önce kur ve yarışma kuralları izin veriyorsa kullan. Orijinal dosyanın bir kopyasını sakla.
 >
-> Mobil (APK) sorular ayrı rehberdedir.
+> Android (APK) soruları ayrı rehberde: [Mobil.md](Mobil.md)
 
 ## Yol haritası
 
@@ -30,6 +30,10 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 > **Kolay yol:** Önce [ReverseLens](#8-reverselens) dene. Bulamazsa yukarıdaki sırayla elle ilerle.
 >
 > **Zararlı yazılım sorusu mu?** (C2 adresi, indirdiği dosya, şifrelenmiş dosyayı geri açma) [ZararliLens](MyCtfTools/ZararliLens/README.md) kullan.
+>
+> **Kaynak kodu mu verildi?** (`.py`, `.c`, `.java` ve şifreli çıktısı, ya da bozuk kod) [CodingLens](MyCtfTools/CodingLens/README.md) kullan.
+>
+> **Oyun mu verildi?** [Oyunlar](#9-oyunlar-cheat-engine)
 
 ## 1. DIE ile türüne bak
 
@@ -322,7 +326,47 @@ less reverselens_sonuc/inceleme.txt
 
 Kurulumu ve örnekleri: [ReverseLens](MyCtfTools/ReverseLens/README.md). Bulamazsa raporun **ELLE DEVAM ET** bölümüne bak, sonra bu sayfadaki adımlara geç.
 
-## 9. Kendin dene
+## 9. Oyunlar: Cheat Engine
+
+"1.000.000 altın topla", "bütün bölümleri geç, flag'i al" gibi sorular. Oyunu oynaman beklenmez, sayıyı değiştirmen beklenir.
+
+| Elindeki | Yap |
+|---|---|
+| Küçük oyun (EXE, Linux, Java, Python) | Önce `reverselens quick oyun.exe stmctf`. Skoru kendisi değiştirir |
+| Unity oyunu (yanında `Oyun_Data` klasörü var) | `Oyun_Data/Managed/Assembly-CSharp.dll` dosyasını ReverseLens'e ver, sonra [dnSpy](#41-net-programı--dnspy) ile aç |
+| Android oyunu (`.apk`) | `mobillens quick oyun.apk stmctf` |
+| Tarayıcı oyunu | `F12` → `Console`. `score`, `win`, `flag` geçen değişkenleri koddan bul, elle değiştir → [Web.md](Web.md) |
+| Kayıt dosyası olan oyun (`save.json`, `save.dat`) | Kayıttaki sayıyı değiştir, oyunu yeniden aç |
+| Yukarıdakiler olmadı | Cheat Engine, aşağıda |
+
+**Cheat Engine**, çalışan programın belleğindeki sayıyı bulup değiştirir. Windows'ta çalışır: [cheatengine.org](https://www.cheatengine.org/). Kurulumda önerilen ek programları reddet. Kali'de aynı işi GameConqueror yapar:
+
+```bash
+sudo apt install gameconqueror
+sudo gameconqueror
+```
+
+> **⚠️ Yalnızca sana verilen soru dosyasında kullan.** Çevrimiçi oyunlarda kullanmak yasaktır, hesabın kapanır. Oyunu sanal makinede aç.
+
+**Skoru değiştir:**
+
+1. Oyunu aç. Cheat Engine'de sol üstteki **bilgisayar simgesine** tıkla, oyunu seç.
+2. `Value` kutusuna ekrandaki skoru yaz (örneğin `15`), `First Scan` düğmesine bas.
+3. Oyunda skoru değiştir (örneğin `18` olsun). Yeni sayıyı yaz, `Next Scan` düğmesine bas.
+4. Solda 1-2 satır kalana kadar 3. adımı tekrarla. Kalan satıra çift tıkla, aşağıya iner.
+5. Aşağıdaki satırın `Value` sütununa çift tıkla, gereken sayıyı yaz (örneğin `1000000`).
+6. Oyunda bir kez daha skor al. Oyun koşulu yeniden kontrol eder, flag çıkar.
+
+| Sorun | Yap |
+|---|---|
+| Hiç sonuç çıkmıyor | `Value Type` kutusunu `Float`, sonra `Double` yap, baştan başla |
+| Can bir çubuk, sayı görünmüyor | `Scan Type`: `Unknown initial value`. Can azalınca `Decreased value`, artınca `Increased value` ile tara |
+| Can sürekli düşüyor | Satırın solundaki kutuyu işaretle: değer sabit kalır |
+| Kaç gerektiğini bilmiyorsun | `reverselens_sonuc/inceleme.txt` içinde **KARŞILAŞTIRILAN DEĞERLER** bölümüne bak |
+| Sayıyı değiştirdin, flag bozuk çıktı | Oyun flag'i skordan üretiyor. **Tam** istenen sayıyı yaz, fazlasını yazma |
+| Oyun zaman sınırlı | `Enable Speedhack` kutusunu işaretle, hızı `0.1` yap |
+
+## 10. Kendin dene
 
 Aşağıdakini Kali terminaline yapıştır. `challenge` adlı küçük bir soru oluşur:
 
@@ -353,7 +397,7 @@ Kaynak koda bakmadan sırayla dene:
 
 Cevap: `CTF{kolay_soru}`
 
-## 10. Takıldım, ne yapayım?
+## 11. Takıldım, ne yapayım?
 
 - [ ] ReverseLens denedim mi, inceleme raporunu okudum mu?
 - [ ] DIE ile baktım mı? UPX'i açtıktan sonra **tekrar** baktım mı?

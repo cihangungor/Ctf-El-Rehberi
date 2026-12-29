@@ -11,6 +11,7 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | Resim, ses, GIF | [Stego](Stego.md) |
 | `.exe` veya Linux programı | [Reverse](Reverse.md) |
 | Zararlı yazılım, şifrelenmiş dosya (`.locked`, `.enc`), makrolu belge | [ZararliLens](MyCtfTools/ZararliLens/README.md) |
+| Kaynak kodu (`.py`, `.c`, `.java`...) ve şifreli çıktısı, hatalı kod | [CodingLens](MyCtfTools/CodingLens/README.md) |
 | Program ve `nc adres port` | [Pwn](Pwn.md) |
 | Web sitesi adresi | [Web](Web.md) |
 | Sitede komut çalışıyor, makineye geçeceğim | [Reverse shell](ReverseShell.md) |
@@ -29,5 +30,5 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | Açılmayan, bozuk, parçalı arşiv | [Hazır script: arsiv](HazirScriptler/misc/arsiv/README.md) |
 | Binlerce veya bozuk QR kod | [Hazır script: qr](HazirScriptler/misc/qr/README.md) |
 | Videoda gizlenmiş kare, yazı, QR | [Hazır script: video](HazirScriptler/misc/video/README.md) |
-| Flag'i kendisi arayan araçlarımız: FlagLens, StegoLens, NetworkLens, ForensicsLens, ReverseLens, ZararliLens | [MyCtfTools](MyCtfTools/README.md) |
+| Flag'i kendisi arayan araçlarımız: FlagLens, StegoLens, NetworkLens, ForensicsLens, ReverseLens, ZararliLens, CodingLens, MobilLens | [MyCtfTools](MyCtfTools/README.md) |
 | Parola, gizli sayfa ve web payload listeleri | [Wordlistler](Wordlistler/README.md) |
