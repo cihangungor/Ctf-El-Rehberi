@@ -186,6 +186,7 @@ def yeni(vm, tip, a, p):
             if "Reader" in kisa:
                 vm.hata("System.IO.FileNotFoundException", f"Could not find file '{a[0]}'.")
         o.d["alt"] = a[0] if a and isinstance(a[0], Nesne) else None
+        o.d["kodlama"] = a[1] if len(a) > 1 and isinstance(a[1], Nesne) else None
         if "Reader" in kisa and o.d["alt"] is not None:
             _bosalt(vm, o.d["alt"])
     elif kisa == "Rfc2898DeriveBytes":
@@ -309,6 +310,28 @@ def cagir(vm, tip, ad, o, a, p, donus):
     k = tip.split("<")[0].split("`")[0]
     kisa = k.rsplit(".", 1)[-1].split("/")[-1]
     yer = s.yer
+    # ---------------- programa gömülü kaynaklar
+    K = getattr(vm, "kaynaklar", None) or {}
+    if ad == "GetManifestResourceStream" and a and isinstance(a[-1], str):
+        s.olay.append(("Assembly.GetManifestResourceStream", a[-1]))
+        if a[-1] not in K:
+            return None
+        n = Nesne("System.IO.MemoryStream")
+        n.x, n.d["k"] = bytearray(K[a[-1]]), 0
+        return n
+    if ad == "GetManifestResourceNames":
+        y = Dizi(K)
+        y.tip = "string"
+        return y
+    if kisa == "ResourceManager" and ad in ("GetObject", "GetString", "GetStream") and a and isinstance(a[0], str):
+        from .dotnet import resources
+        for k_, v in K.items():
+            for q, w in resources(v):
+                if q == a[0] and k_.endswith(".resources"):
+                    if ad == "GetString":
+                        return w.decode("utf-8", "replace") if isinstance(w, bytes) else w
+                    return bd(w) if isinstance(w, (bytes, bytearray)) else w
+        return None
     # ---------------- konsol
     if kisa == "Console":
         if ad in ("WriteLine", "Write"):
@@ -330,7 +353,7 @@ def cagir(vm, tip, ad, o, a, p, donus):
             n.d["KeyChar"] = 13
             return n
         return Nesne("Konsol") if ad.startswith("get_") and donus not in SARMA else 0
-    if ad == "get_KeyChar" or ad == "get_Key":
+    if ad == "get_KeyChar" or ad == "get_Key" and not (isinstance(o, Nesne) and "tur" in o.d):
         return o.d.get("KeyChar", 13) if isinstance(o, Nesne) else 13
     # ---------------- yazı
     if kisa == "String":
@@ -491,6 +514,11 @@ def cagir(vm, tip, ad, o, a, p, donus):
             x = a[0]
             o.d[ad[4:]] = x
             return None
+        if ad in ("GenerateKey", "GenerateIV", "get_Key", "get_IV"):
+            x = ad[-2:] if ad.endswith("IV") else "Key"
+            if o.d.get(x) is None or ad[0] == "G":
+                o.d[x] = Dizi([0] * ({"DES": 8, "3DES": 24 if x == "Key" else 8}.get(o.d["tur"]) or (16 if x == "IV" else int(o.d.get("KeySize", 256)) // 8)))
+            return o.d[x] if ad[0] == "g" else None
         if ad in ("CreateDecryptor", "CreateEncryptor"):
             n = Nesne("Donusturucu")
             n.d = {"alg": o, "coz": ad == "CreateDecryptor", "Key": a[0] if a else o.d["Key"], "IV": a[1] if len(a) > 1 else o.d["IV"]}
@@ -1095,10 +1123,39 @@ def _linq(vm, ad, a, yer, donus):
     raise Bitti(f"desteklenmeyen LINQ işlevi: {ad}")
 
 
+def _kodlama(e):
+    t = str(e.d if isinstance(e, Nesne) else "") + str(getattr(e, "tip", "")) + str(getattr(e, "x", ""))
+    return "utf-16-be" if re.search(r"(?i)bigendian|utf-16-?be", t) else "utf-16-le" if re.search(r"(?i)unicode|utf-?16", t) else "latin-1" if re.search(r"(?i)latin|default|1252|8859", t) else "utf-8"
+
+
 def _akis(vm, o, ad, a, p, yer):
     s = o
     if "alt" in o.d and not o.tip.endswith("CryptoStream"):         # okuyucu, yazıcı
         t = o.d["alt"]
+        z = re.fullmatch(r"Read(String|SByte|Byte|Char|Boolean|U?Int(?:16|32|64)|Single|Double)", ad)
+        if z and t is not None and o.tip.endswith("BinaryReader"):
+            v, k, z = bytes(t.x), t.d.get("k", 0), z.group(1)
+            if z == "String":                           # boy 7 bitlik parçalarla yazılı
+                n = kay = 0
+                while k < len(v):
+                    n |= (v[k] & 127) << kay
+                    kay, k = kay + 7, k + 1
+                    if v[k - 1] < 128:
+                        break
+                b = v[k:k + n]
+                y = b.decode(_kodlama(o.d.get("kodlama")), "replace")
+                vm.uret(y, yer)
+            else:
+                n = {"SByte": 1, "Byte": 1, "Char": 1, "Boolean": 1, "Single": 4, "Double": 8}.get(z) or int(z[-2:]) // 8
+                b = v[k:k + n]
+                if len(b) == n:
+                    import struct
+                    y = struct.unpack("<f" if z == "Single" else "<d", b)[0] if z in ("Single", "Double") else int.from_bytes(b, "little", signed=z[0] in "SI")
+                    y = I8(y) if n == 8 and z != "Double" else y
+            if len(b) < n:
+                vm.hata("System.IO.EndOfStreamException")
+            t.d["k"] = k + n
+            return y
         if t is None:
             y = yz(vm, a[0]) if a else ""
             if ad.startswith("Write"):

@@ -9,7 +9,7 @@ ISARET = [b"Qw7zKx1", b"Jd4pVn2", b"Hm9tRb3", b"Gs6fLc5"]           # programa y
 SAYI = [73519462, 61840297, 58276134, 49317582]
 HARF = bytes(b"_{}abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?@-+=.,:;#$%&*()/ <>[]^~|'\"\\`")
 AYRI = HARF[6:65] + HARF[3:6] + b"!?@-+=.,:;#$&*()/<>[]^~|"
-OLUMLU = re.compile(rb"(?i)congrat|correct|tebrik|do[gG\xc4][\x9f\xf0r]?r?u|success|ba[sS\xc5][\x9f\xfe]?ar|granted|welcome|well done|good job|nice|you (?:win|got|did|made|solved)|kazand|accept|valid|unlock|perfect|bravo|w00t|woohoo|hooray|nailed|solved|authenticated|(?:that's|is) (?:right|it)|here'?s? (?:is |are )?(?:your|the) (?:flag|prize|reward)|a[cC\xc3][\xa7]?ild|aferin|bravo|helal")
+OLUMLU = re.compile(rb"(?i)congrat|correct|tebrik|do[gG\xc4][\x9f\xf0r]?r?u|success|ba[sS\xc5][\x9f\xfe]?ar|granted|welcome|well done|good job|nice|you (?:win|got|did|made|solved)|kazand|accept|valid|unlock|perfect|bravo|w00t|woohoo|hooray|nailed|solved|authenticated|(?:that's|is) (?:right|it)|here'?s? (?:is |are )?(?:your|the) (?:flag|prize|reward)|a[cC\xc3][\xa7]?ild|aferin|bravo|helal|\bbulundu\b|(?:c|\xc3\xa7|\xe7)(?:o|\xc3\xb6|\xf6)z(?:u|\xc3\xbc|\xfc)ld(?:u|\xc3\xbc|\xfc)|defused|next (?:stage|level|phase)")
 OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekrar|try again|yeniden|nope|olmad|ba[sS\xc5][\x9f\xfe]?ar[iI\xc4][\xb1]?s|bad |error|de[gG\xc4][\x9f]?il|reddedil|not |sorry|maalesef|denied|reject|\blocked|try harder|lose\b|lost\b|nah\b|\bno[!.]|who are you|go away|too (?:short|long|bad)|falsch|mauvais|errado|ge[cC\xc3][\xa7]?ersiz")
 
 
@@ -131,6 +131,13 @@ class Cozucu:
             self.st.main = self.ana
             self.st.adlar[self.ana] = self.st.fonk[self.ana].ad = "main"
             self.st._kitaplik_isaretle()
+        if not self.vm and "fork" in t.kutu:            # çocuk süreç yalnızca hata ayıklayıcı kontrolüyse ana süreci izle
+            t.ana_surec = True
+            y = self.kos(ISARET, [ISARET[0]], kip="yaz")
+            if len(y.blok) > len(s.blok):
+                s = y
+            else:
+                t.ana_surec = False
         self.nasil0 = "programı sanal işlemcide yürüt"
         self.bak(s, self.nasil0, ISARET)
         if s.neden.startswith(("geçersiz", "durdu")):
@@ -163,6 +170,12 @@ class Cozucu:
                 self.on, self.ilk, self.cikti0 = (), ilk, c0
             elif not self.bulunan and not self.kabul and self.vakit():
                 self.pin_dene()
+            if not self.kabul and not self.bulunan and self.vakit():
+                self.satir_satir()
+            if self.okur and not self.vm and not self.bulunan:
+                self._rastgele_mi()
+                if self.kabul:
+                    self._asamalar()
         if not self.bulunan and not self.kabul:
             self.sifre_dene()
         if (not self.bulunan or self.uzun) and self.vakit():
@@ -178,6 +191,99 @@ class Cozucu:
             self.deger_yaz()
         if not self.bulunan and self.vakit():
             self.ters_cevir()
+
+    def _sansa_bagli(self, yeni):
+        """rand() ile seçilen denetimlerden yalnızca biri mi geçildi?"""
+        satir, arg = self.son_is
+        y = 0
+        try:
+            for i in range(10):
+                self.t.rand_sabit = 7 * i + 3
+                y += yeni.strip() not in bytes(self.kos(satir, arg).cikti)
+        finally:
+            self.t.rand_sabit = None
+        self.son_is = (satir, arg)
+        return y > 2
+
+    def _rastgele_mi(self):
+        """Program her çalışmada rastgele başka bir denetim yapıyorsa bulunan girdi yalnızca birinden geçer"""
+        if not any(a.startswith("saat") or "tohum" in a or "rastgele" in a for a, _ in self.olay) and "rand" not in self.t.kutu:
+            return
+        if not self.kabul:
+            y = set()
+            try:
+                for i in range(10):
+                    self.t.rand_sabit = 7 * i + 3
+                    y.add(frozenset(self.kos(*self._girdi(ISARET), izle=True).blok))
+            finally:
+                self.t.rand_sabit = None
+            if len(y) > 5:
+                self.not_.append("program her çalıştığında rastgele başka bir denetim yapıyor (rand). Doğru girdi hepsinden birden geçmeli: denetimleri Ghidra'da tek tek oku, Z3 ile birlikte çöz")
+            return
+
+    def _asamalar(self):
+        """Bomba soruları: ilk parola kabul edilince program yenisini soruyor"""
+        while self.vakit() and len(self.kabul) < 10 and (not self.bulunan or self.uzun):
+            once, on = list(self.kabul), self.on
+            yeni = tuple(self.kabul[-1][1])
+            s = self.kos(yeni + tuple(ISARET), izle=True)
+            if self.t.gk <= len(b"\n".join(yeni)) + 1 or yeni == on:
+                break
+            c0, ilk = self.cikti0, self.ilk
+            self.bak(s, self.nasil0, ISARET)
+            self.on, self.ilk, self.cikti0, self.kabul, self.asama = yeni, s, bytes(s.cikti), [], len(once) + 1
+            self._ara_girdi()
+            if not self.kabul:
+                self.not_.append(f"program aşama aşama parola soruyor. {len(once)}. aşama geçildi, {len(once) + 1}. aşama çözülemedi")
+                self.on, self.ilk, self.cikti0, self.kabul = on, ilk, c0, once
+                break
+            self.kabul = once + self.kabul[:1]
+            self.on = on
+
+    asama = 0
+
+    def satir_satir(self):
+        """Program satır satır başka şeyler istiyor (bomba soruları): yazı, "4 7 19 3" gibi sayılar... Her satırı sırayla öğren"""
+        if not self.okur or self.vm or self.agir:
+            return
+        on, s = [], None
+        kos = lambda y: self.kos(self.on + tuple(on) + (y,) + tuple(ISARET[1:]), izle=True)
+        A = [81647, 53921, 97283, 60413, 74869, 38197]
+        for _ in range(12):
+            if not self.vakit():
+                return
+            bulundu = None
+            s = kos(ISARET[0])
+            if self.t.gk <= len(b"\n".join(self.on + tuple(on))) + bool(on or self.on):       # başka satır okumuyor
+                break
+            for ad, x, y, _ in s.kiyas:                 # yazı istiyor
+                for p, q in ((x, y), (y, x)):
+                    if p.rstrip(b"\r\n") == ISARET[0] and 0 < len(q.strip()) < 200 and b"\n" not in q.strip():
+                        bulundu = bulundu or q.rstrip(b"\r\n\0")
+            if bulundu is None:                         # sayılar istiyor
+                for ayrac in (b" ", b",", b"-"):
+                    d, hic = list(A), 0
+                    for _ in range(12):
+                        t = kos(ayrac.join(b"%d" % x for x in d))
+                        z = next(((j, q - (1 << n) if q >> n - 1 else q) for _, x, y, n in t.cmp if n >= 32 for p, q in ((x, y), (y, x)) for j, w in enumerate(d) if p == w and q != w and w == A[j]), None)
+                        if z is None or not self.vakit():
+                            break
+                        d[z[0]], hic = z[1], hic + 1
+                    if hic:
+                        k = max(j for j in range(len(A)) if d[j] != A[j]) + 1
+                        bulundu = ayrac.join(b"%d" % x for x in d[:k])
+                        break
+            if bulundu is None:
+                break
+            on.append(bulundu)
+        if len(on) < 2:
+            return
+        s = self.kos(self.on + tuple(on), izle=True)
+        nasil = f"programın sırayla istediği {len(on)} satırı karşılaştırmalardan öğren"
+        if not (self.bak(s, nasil, on) or self.kabul):
+            self.kabul_mu(s, on, "yazı", nasil)
+        if not self.kabul and len(s.blok - self.ilk.blok) > 3:
+            self.kabul.append(("yazı", on, bytes(s.cikti).strip()[-300:]))
 
     def _ara_girdi(self):
         for f in (self.yazi_ogren, self.sayi_ogren, self.cizge_dene, self.harf_harf):
@@ -265,6 +371,8 @@ class Cozucu:
                     taban.add(c)
 
     def _onek(self, nasil):
+        if self.asama:
+            return f"{self.asama}. aşama, önce {b' / '.join(self.on).decode('utf-8', 'replace')} yaz, " + nasil
         return nasil if not self.on else f"menüde {b', '.join(self.on).decode('latin-1')} seç, " + nasil
 
     def cikti_iyi(self, s):
@@ -297,6 +405,8 @@ class Cozucu:
         if not iyi:                     # farklı yanıt verdi ama "doğru" demedi
             if (tur, girdi) not in [x[:2] for x in self.zayif]:
                 self.zayif.append((tur, girdi, list(self.on), yeni.strip()[:300]))
+            return False
+        if "rand" in getattr(self.t, "kutu", ()) and not self.vm and self._sansa_bagli(yeni):
             return False
         k = c.rfind(yeni)                                # "granted" değil "Access granted": satırın başından göster
         if k > 0:
@@ -710,6 +820,19 @@ class Cozucu:
             for arg in ((0, 0, 0, 0), (tampon, tampon + 0x1000, 64, tampon + 0x2000)):
                 s = self.kos(ISARET, [], basla=f.adres, basla_arg=arg, sure=1.0, sinir=300_000, kip="yaz")
                 if self.bak(s, nasil, ISARET):
+                    break
+                g = list(ISARET)                        # çağrılmayan fonksiyon parola soruyorsa: karşılaştırdığı yazıyı ver
+                for _ in range(4):
+                    z = next(((g.index(p), q) for _, x, y, _ in s.kiyas for p, q in ((x, y), (y, x)) if p in g and p in ISARET and q.strip() and q not in ISARET and b"\n" not in q), None)
+                    if z is None:
+                        break
+                    g[z[0]] = z[1]
+                    s = self.kos(g, [], basla=f.adres, basla_arg=arg, sure=1.0, sinir=300_000, kip="yaz")
+                    y = b", ".join(x for x in g if x not in ISARET)
+                    if self.bak(s, nasil + f", istediği parolayı ({y.decode('utf-8', 'replace')}) yaz", g):
+                        self.kabul.append(("yazı", [x for x in g if x not in ISARET], bytes(s.cikti).strip()[-200:]))
+                        break
+                if self.bulunan:
                     break
                 c = bytes(s.cikti).strip()
                 for y in ([c] if c and c not in self.cikti0 and arg[0] == 0 else []) + list(s.uretilen)[:200]:

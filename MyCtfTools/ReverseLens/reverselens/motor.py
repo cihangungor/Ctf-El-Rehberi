@@ -382,6 +382,13 @@ class Motor(sm.Motor):
                 self._kaliba_yaz(i, s, yanit.decode("utf-8", "replace") + "\n" + y)
             for x in g:
                 self.t.sozcukler.setdefault(x.decode("utf-8", "replace"), 0)
+        dogru = {x.decode("utf-8", "replace").strip() for _, g, _ in c.kabul for x in g if self.b.desen.fullmatch(x.strip())}
+        if dogru:                                       # program flag'in kendisini doğruladı: içinde açık yazan diğerleri yem
+            kok = i.kisa().split(" ▸ ")[0]
+            for f, b in self.t.flagler.items():
+                if f not in dogru and b.guven == "kesin" and b.yer.startswith(kok):
+                    self.t.yem.add(f)
+                    b.guven, b.kontrol = "olasi", "Programın içinde yazıyor ama program bunu kabul etmiyor: yem (sahte flag)"
         for s in c.not_:
             r.ekle("KARŞILAŞTIRILAN DEĞERLER" if "girdi" in s else "ELLE DEVAM ET", s[0].upper() + s[1:])
         if not c.bulunan and not c.kabul:

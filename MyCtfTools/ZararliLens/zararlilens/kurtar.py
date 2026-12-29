@@ -153,7 +153,7 @@ class Kurtarici:
         x = random.Random(7).randbytes(n)
         en = None
         ad = self.ad
-        for arg, satir in (([], ()), ([ad], ()), ([ad, ad + ".enc"], ()), (["."], ()), (["-e", ad], ()), (["encrypt", ad], ()), ([ad, "anahtar"], ()), ([], (ad.encode(),)), ([], (b"1", ad.encode())), ([ad, ad + ".enc", "anahtar"], ())):
+        for arg, satir in (([], ()), ([ad], ()), ([ad, ad + ".enc"], ()), (["."], ()), (["-e", ad], ()), (["encrypt", ad], ()), ([ad, "anahtar"], ()), ([], (ad.encode(),)), ([], (b"1",)), ([], (b"1", ad.encode())), ([], (b"y",)), ([], (b"e",)), ([ad, ad + ".enc", "anahtar"], ())):
             if not self.vakit():
                 return
             q.arg, q.satir = arg, satir
@@ -576,6 +576,8 @@ class Kurtarici:
         bas = min(bas, self.fark if self.fark > 0 else 0)
         t0 = int(getattr(self.h, "zaman", 0) or 0)
         ad = []
+        if self._hizli_saat(q, s0, a[1], b, t0):
+            return
         if t0:
             ad.append(t0)
         ad += [int(x) for x in re.findall(r"(?<!\d)1[4-9]\d{8}(?!\d)", (self.h.ad or "") + " ".join(a for a, _ in self.ekler))]
@@ -628,6 +630,48 @@ class Kurtarici:
         if self.bulundu is None:
             self.notlar.append("Program anahtarı saatten (time) üretiyor. Dosyanın tarihinin çevresindeki saniyeler denendi, uymadı. Dosyanın asıl değiştirilme tarihi kaybolmuş olabilir: varsa ZIP'in kendisini ver, tarihler onun içinde durur.")
 
+    def _hizli_saat(self, q, s0, d, b, t0):
+        """Python programı: anahtarın saatten nasıl çıktığını öğren, günlerce geriye ve ileriye tara"""
+        from . import tarif
+        e = next((e for e in b[1].sifre if not e["coz"] and e["ad"] == "AES" and e["kip"] in ("CBC", "ECB")), None)
+        if e is None or not getattr(b[1], "rlog", None):
+            return False
+        f = tarif.ogren(b[1].rlog, b[1].__dict__.get("bicim", []), 1_650_000_123, bytes(e["k"]))
+        if f is None:
+            return False
+        try:
+            import cryptography  # noqa: F401
+        except ImportError:
+            self.notlar.append("Anahtar saatten üretiliyor. Hızlı denemek için: sudo apt install -y python3-cryptography")
+            return False
+        j = b[0].find(bytes(e["c"][:16]))
+        if j < 0:
+            return False
+        iv = self.hv[j - 16:j] if j >= 16 and b[0][j - 16:j] == bytes(e["iv"] or b"")[:16] else bytes(e["iv"] or b"")
+
+        def basi(k):
+            try:
+                p = self.ters("AES", e["kip"], k, iv, self.hv[j:j + 4096 if len(self.hv) - j > 4096 else None])
+            except (ValueError, KeyError):
+                return False
+            if len(self.hv) - j <= 4096 and p and 0 < p[-1] <= 16:
+                p = p[:-p[-1]]
+            return K.basi_iyi(p, self.uz) >= 2 or len(p) >= 8 and K.metin_mi(p) or K.basi_iyi(p, self.uz) >= 1 and len(p) >= 16
+        mer = [x for x in [t0] + [tarif.derlenme(bytes(i.v)) for _, _, i in self.prog] + [tarif.derlenme(x) for x in getattr(self.m, "exeler", ())] if x]
+        mer = list(dict.fromkeys(mer))
+        if not mer:
+            mer = [int(time.time()) - 86400]
+        self.m.durum("anahtar saate bağlı: dosyanın ve programın tarihi çevresindeki bütün saniyeler deneniyor (birkaç dakika sürebilir)")
+        t = tarif.tara(f, mer, self.hv, j, e["kip"], 400 if self.m.derin else 45, time.time() + max(5, (self.bit - time.time()) * 0.85), basi)
+        if t is not None:
+            k = f(t)
+            self.dene(self.ters("AES", e["kip"], k, iv, self.hv[j:]), f"AES-{e['kip']}, anahtar şifreleme saatinden üretilmiş", [f"Anahtar: {goster(k.rstrip(bytes(1)))}", f"Tohum (saat): {t} ({time.strftime('%d.%m.%Y %H:%M:%S', time.gmtime(t))}, programın çalıştığı bilgisayarın saati)"], 1)
+            if self.bulundu:
+                return True
+        else:
+            self.notlar.append("Anahtar şifreleme saatinden üretiliyor. Dosyanın ve programın tarihine yakın günler denendi, uymadı. deep daha çok gün dener.")
+        return False
+
     # ------------------------------------------------------------ küçük dosyada harf harf arama
     def harf_harf(self, q):
         h, L = self.hv, self.L
@@ -672,6 +716,8 @@ class Kurtarici:
                 continue
             ks = K.xor(v[:len(b)], b[:len(v)])
             for p in range(1, len(ks) + 1):
+                if p == len(ks) and self.uz not in K.BASLIK:
+                    break                               # tekrar etmeyen anahtar her başlığa uyar, kanıt değil
                 if all(ks[i] == ks[i % p] for i in range(len(ks))):
                     self.dene(K.xor(v, ks[:p]), "XOR (anahtar dosya başlığından hesaplandı)", [f"XOR anahtarı: {goster(ks[:p])}"], 3 if p > len(ks) // 2 else 2)
                     break

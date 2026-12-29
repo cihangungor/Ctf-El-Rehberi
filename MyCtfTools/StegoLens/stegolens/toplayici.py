@@ -5,7 +5,7 @@ import sys
 import time
 
 from flaglens import rapor as fr
-from flaglens.bicim import KALIP, govde_puani, sahte, yazdirilabilir
+from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, yazdirilabilir
 from flaglens.motor import IPUCU, SOZCUK, Motor
 
 boya = fr.boya
@@ -37,6 +37,7 @@ class Toplayici:
         self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
         self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
         self.eksik, self.bilgi = {}, []
+        self.yem = set()                                # programın kendisinin reddettiği flag'ler
         self.parcalar = {}                              # tamamlanmamış flag parçaları
         self.bas = time.time()
         self.desen = bicim.desen
@@ -142,6 +143,11 @@ class Toplayici:
             return                                      # CTF{|]}, ActivityResult{resultCode=1, data=null}: gürültü
         if guven == "kesin" and "{" in flag and KALIP.fullmatch(flag[flag.find("{") + 1:-1].strip()):
             guven = "olasi"                             # flag{password}: "bulduğunu buraya yaz" kalıbı olabilir
+        x = re.match(r"[a-z]{4,}(?=([A-Z]{3,8})\{)", flag)   # "enabledSTMCTF{...": yanındaki yazıya yapışmış
+        if x and x.group(1).lower() in BILINEN and flag[:x.end() + len(x.group(1))].lower() not in BILINEN:
+            flag = flag[x.end():]
+        if flag in self.yem:
+            guven, kontrol = "olasi", "Programın içinde yazıyor ama program bunu kabul etmiyor: yem (sahte flag)"
         if guven == "kesin" and sahte(flag):
             guven, kontrol = "olasi", kontrol or "Yanıltmak için konmuş sahte flag'e benziyor, asıl flag başka yerde olabilir"
         y = Bulunan(flag, guven, yer, zincir, sifreli, dosya, kontrol, parcalar)

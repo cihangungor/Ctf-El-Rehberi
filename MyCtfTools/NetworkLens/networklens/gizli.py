@@ -102,6 +102,56 @@ def zaman_dene(m, i, z, ad):
             bit_dene(m, i, (g > e).astype(np.uint8), f"{ad} paketler arasındaki kısa/uzun süreleri 0 ve 1 olarak oku")
 
 
+NUMARALI = re.compile(rb"(?i)(?:^|[^A-Za-z0-9])([A-Za-z][A-Za-z_\-]{1,14}?)?[_\-. =:#]{0,2}(\d{1,6})\s?[:#|;,&~]\s?(?:[A-Za-z]{1,10}=)?([A-Za-z0-9+/_\-]{8,}={0,2})(?![A-Za-z0-9+/_\-=])")
+NUMARALI_HAM = re.compile(rb"(?s)^([A-Za-z_\-]{2,14}?)[_\-. ]?(\d{1,6})[:#|](.{4,})$")
+
+
+def numarali(m, i, paketler):
+    """Dosya parçalara bölünmüş, her pakete numarası yazılmış: CHUNK_000:..., /data?chunk=0&data=..., part-3|..."""
+    import base64
+    from urllib.parse import unquote_to_bytes
+
+    from stegolens import yapi
+    grup = {}
+    for p in paketler:
+        v = p.veri
+        if not 6 <= len(v) <= 70_000 or p.proto not in ("tcp", "udp", "icmp"):
+            continue
+        x = NUMARALI.search(unquote_to_bytes(v[:4000]) if b"%" in v[:4000] else v)
+        for tur, y in (("yazı", x), ("ham", NUMARALI_HAM.match(v))):
+            if y:
+                grup.setdefault((p.src, p.dst, p.proto, tur, (y.group(1) or b"").lower()), {}).setdefault(int(y.group(2)), y.group(3))
+    gor = set()
+    for (a, b, pr, tur, et), d in sorted(grup.items(), key=lambda x: x[0][3] == "ham"):
+        n = sorted(d)
+        if len(n) < 4 or n[-1] - n[0] + 1 > len(n) * 1.2 or n[0] > 1 or (a, b, pr) in gor:
+            continue
+        hep = b"".join(d[k] for k in n)
+        ad = f"{pr.upper()} paketlerindeki {len(n)} numaralı parçayı ({et.decode('latin-1')} {n[0]}-{n[-1]}) sırayla birleştir"
+        y = m.sanal(f"{i.yer} ({a} → {b} {pr.upper()})")
+        y.zincir, y.derinlik = i.zincir, i.derinlik
+        eksik = n[-1] - n[0] + 1 - len(n)
+        if eksik:
+            m.not_al(f"{i.kisa()}: numaralı parçalardan {eksik} tanesi kayıtta yok ({a} → {b}).")
+        if tur == "yazı":
+            for kod, f in (("Base64", lambda z: base64.b64decode(z.replace(b"-", b"+").replace(b"_", b"/") + b"=" * (-len(z) % 4))), ("Hex", lambda z: bytes.fromhex(z.decode())), ("Base32", lambda z: base64.b32decode(z + b"=" * (-len(z) % 8)))):
+                try:
+                    w = f(hep)
+                except ValueError:
+                    continue
+                if yapi.tur(w):
+                    m.dosya(w, y, ad, kod)
+                    gor.add((a, b, pr))
+                    break
+            else:
+                m.metin(hep, y, ad)
+        elif yapi.tur(hep):
+            m.dosya(hep, y, ad)
+            gor.add((a, b, pr))
+        else:
+            m.metin(hep, y, ad)
+
+
 def tara(m, i, paketler):
     """Aynı iki uç arasındaki paketlerin her alanını sırayla dener."""
     grup = {}

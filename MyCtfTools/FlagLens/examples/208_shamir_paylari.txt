@@ -1,0 +1,5 @@
+Sir uc kisiye bolundu. Ucu bir araya gelmeden kimse ogrenemez.
+
+pay1 = "8017c2a6465a2bfdba9bd7df922e5d3d1510534feedb7bb9e0391e29ace88cb79c41f0f6109c400d24b75db2f44c80ccb"
+pay2 = "8027abebadd25cb8d6b04a7f6151b26abc94e904565a20e85caa8d53c8f1671ac3fddffad38f52a128248b10c6ba74d0f"
+pay3 = "804c9ee1dfb5311f246623ad773d502763e95fa62785795469e46875f3b022d2becd54065d8affc9949d417e17dd0d332"

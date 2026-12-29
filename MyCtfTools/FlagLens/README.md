@@ -1,4 +1,4 @@
-# FlagLens 1.3
+# FlagLens 1.4
 
 CTF dosyalarının ve araç çıktılarının içinde flag arar. Şifreli, kodlanmış, parçalanmış veya gizlenmiş olsa da dener, bulunca **nerede** ve **hangi işlemle** bulduğunu yazar.
 
@@ -130,7 +130,8 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 | Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
 | XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
-| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, Wiener, ortak n, Hastad, verilen p, q veya d |
+| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, verilen p, q veya d |
+| Shamir | Sır birkaç paya (share) bölünmüşse yeterli pay varsa birleştirir |
 | İki benzer metin | Aradaki farklı harfler |
 | Etiketli zincir | `base32:...` gibi, başında sıradaki işlemin adı yazan iç içe kodlama (yüzlerce kat olabilir) |
 | Gizlenmiş | Görünmez Unicode, boşluk/sekme, satır başları, her n. karakter, UTF-16, ikili dosyanın içi |

@@ -159,6 +159,7 @@ class NetVm(Vm):
                             p.append(None)
                         else:
                             p.append({"string": "Qw7zKx1" if basla_arg[0] else ""}.get(t, 0 if t in SARMA else Dizi([0] * 16) if t.endswith("[]") else 0.0 if t in ("double", "float") else None))
+                    self.kur("<Module>")                # karıştırıcılar yazıları burada çözüyor
                     r = self.cagir(n, p)
                     if basla is not None:
                         self.don(r, basla)

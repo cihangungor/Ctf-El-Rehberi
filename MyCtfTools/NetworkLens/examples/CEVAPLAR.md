@@ -23,6 +23,7 @@
 | `log_base64.log` | `STMCTF{log_base64}` | Base64 |
 | `log_kor_sqli.log` | `STMCTF{log_kor_sqli}` | SQL injection isteklerinden sızan veriyi çöz |
 | `mac_harf.pcap` | `STMCTF{mac_harf}` | Kaynak MAC adreslerinin baytlarını birleştir |
+| `numarali_parcalar.pcap` | `STMCTF{numarali_parcalar}` | ICMP paketlerindeki 16 numaralı parçayı (parca 0-15) sırayla birleştir  →  Base64  →  QR kodu oku |
 | `paket_yorumu.pcapng` | `STMCTF{paket_yorumu}` | Paket yorumunu (comment) oku  →  Base64 |
 | `port_harf.pcap` | `STMCTF{port_harf}` | Paketlerin hedef port sırayla oku |
 | `SESLIMESAJ.pcap` | `STMCTF{SESLIMESAJ}` | Telefon görüşmesinin sesi (RTP, 10.0.2.4  →  10.0.2.5)  →  Mors sesini çöz |

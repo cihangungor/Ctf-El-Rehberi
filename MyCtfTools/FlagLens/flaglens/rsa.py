@@ -5,7 +5,7 @@ import math
 import re
 import time
 
-DEGER = re.compile(r"(?i)(?<![A-Za-z0-9_])(n|e|c|p|q|d|m|phi|dp|dq|modulus|exponent|cipher(?:text)?|ct)[_ ]?(\d{0,2})\s*(?:=|:|->)\s*(0x[0-9a-f]+|\d+)(?![0-9a-z.])")
+DEGER = re.compile(r"(?i)(?<![A-Za-z0-9_])(n|e|c|p|q|d|m|phi|dp|dq|modulus|exponent|(?:encrypted|enc|cipher|[sş]ifreli)[_ ]?(?:flag|text|message|msg|mesaj|metin|bayrak)?|(?:flag|msg|message)[_ ]?enc(?:rypted)?|ct)[_ ]?(\d{0,2})\s*(?:=|:|->)\s*(0x[0-9a-f]+|\d+)(?![0-9a-z.])")
 ADLAR = {"modulus": "n", "exponent": "e", "cipher": "c", "ciphertext": "c", "ct": "c"}
 
 
@@ -14,6 +14,7 @@ def oku(yazi):
     d = {}
     for ad, no, x in DEGER.findall(yazi):
         ad = ADLAR.get(ad.lower(), ad.lower())
+        ad = ad if len(ad) < 4 or ad == "phi" else "c"  # "Encrypted Flag: 123..."
         x = int(x, 16) if x[:2].lower() == "0x" else int(x) if len(x) < 20_000 else None
         if x is not None:
             y = d.setdefault(ad, [])
@@ -178,6 +179,25 @@ def coz(yazi, derin=False):
             g = math.gcd(a, b)
             if 1 < g < min(a, b):
                 P = P + [g]
+        # aynı mesaj sırayla birden çok n ile şifrelenmiş olabilir: c = ((m^e mod n1)^e mod n2)...
+        ort, D = {}, {}
+        for n in N:
+            p = next((x for x in P + Q if 1 < x < n and n % x == 0), None)
+            if p and _asal(p) and _asal(n // p):
+                for e in denenen:
+                    x = _ters(e, (p - 1) * (n // p - 1))
+                    if x:
+                        D.setdefault(e, {})[n] = x
+        for e, w in D.items():
+            for k in range(2, min(len(w), 4) + 1):
+                for s in itertools.permutations(w, k):
+                    for c in C[:5]:
+                        x = c
+                        for n in s:
+                            x = ort[x, n] if (x, n) in ort else ort.setdefault((x, n), pow(x, w[n], n))
+                        y = bayt(x)
+                        if len(y) >= 4 and sum(32 <= z < 127 for z in y) > len(y) * 0.97:
+                            yield f"RSA: n sayılarının ortak çarpanı var (gcd), {k} kez üst üste şifrelenmiş, sırayla geri çöz", y
         for e in [x for x in denenen if x <= 17]:
             if len(N) >= e and len(C) >= e:
                 try:

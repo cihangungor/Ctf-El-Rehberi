@@ -584,6 +584,7 @@ class Taklit:
                 uc.reg_write(getattr(X, f"UC_X86_REG_R{i}"), 0)
         sp = YIGIN + YIGIN_BOY - 0x2000
         uc.reg_write(X.UC_X86_REG_EFLAGS, 0x202)
+        uc.reg_write(X.UC_X86_REG_MXCSR, 0x1F80)
         if basla is None:
             bas = self.k.giris + self.kayma
             if not self.win:                            # Linux: yığında argc, argv
@@ -609,7 +610,20 @@ class Taklit:
         self.w("sp", sp)
         t0 = time.time()
         try:
-            uc.emu_start(bas, 0xFFFFFFF0, timeout=int(sure * (1.5e6 if self.kip != "hizli" else 1e6)))
+            while True:
+                try:
+                    uc.emu_start(bas, 0xFFFFFFF0, timeout=int(sure * (1.5e6 if self.kip != "hizli" else 1e6)))
+                    break
+                except UcError as h:                    # program ud2 (geçersiz komut) hatasını kendisi yakalayıp atlıyor
+                    bas = self.r("ip")
+                    if "ud2" not in self.kutu or bytes(self.bellek(bas, 2)) != b"\x0f\x0b" or time.time() - t0 > sure:
+                        raise h
+                    uc.mem_write(bas, b"\x90\x90")      # sonraki yürütmelerde durmasın
+                    try:
+                        uc.ctl_remove_cache(bas, bas + 2)
+                    except (AttributeError, UcError):
+                        pass
+                    bas += 2
             if not s.neden:
                 s.neden = "süre"
         except UcError as h:

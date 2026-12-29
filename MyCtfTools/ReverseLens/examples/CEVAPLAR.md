@@ -6,6 +6,7 @@
 |---|---|---|
 | `assembly_kaynak.asm` | `STMCTF{assembly_kaynak}` | assembly kodunu derle (nasm)  →  programı sanal işlemcide yürüt |
 | `batch_parcali.bat` | `STMCTF{batch_parcali}` | Koddaki yazıları birleştir |
+| `bomba_asamali` | `STMCTF{bomba_asamali}` | programın sırayla istediği 3 satırı karşılaştırmalardan öğren |
 | `cagrilmayan_fonksiyon` | `STMCTF{cagrilmayan_fonksiyon}` | koda gömülü diziyi al → diziyi çöz: XOR 0x33 |
 | `cpp_parola.exe` | `STMCTF{cpp_parola}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{cpp_parola}) |
 | `csharp_gizli_yontem.exe` | `STMCTF{csharp_gizli_yontem}` | G::Coz fonksiyonunu doğrudan yürüt |
@@ -27,6 +28,7 @@
 | `tek_tek_harf` | `STMCTF{tek_tek_harf}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{tek_tek_harf}) |
 | `toplama_sira` | `STMCTF{toplama_sira}` | .data bölümündeki veriyi al → diziyi çöz: her bayttan 0 + sıra × 3 çıkar |
 | `uc_asamali` | `STMCTF{uc_asamali}` | koda gömülü diziyi al → diziyi çöz: XOR 0x44 |
+| `ud2_tuzagi` | `STMCTF{ud2_tuzagi}` | girdiyi harf harf bul (tuzak_komutu) |
 | `upx_paketli.exe` | `STMCTF{upx_paketli}` | UPX paketini aç (upx -d)  →  koda gömülü diziyi al → diziyi çöz: XOR 0x1d |
 | `windows_kayit_defteri.exe` | `STMCTF{windows_kayit_defteri}` | koda gömülü diziyi al → diziyi çöz: XOR 0x66 |
 | `windows_parola.exe` | `STMCTF{windows_parola}` | koda gömülü diziyi al → diziyi çöz: XOR 0x4d |

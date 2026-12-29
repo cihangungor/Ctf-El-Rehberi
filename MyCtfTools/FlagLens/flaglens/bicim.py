@@ -65,7 +65,7 @@ KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[
 
 
 # flag{fake_flag}, flag{bu_bir_yem}: yanıltmak için konmuş sahte flag
-SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
+SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|try[ _-]?harder|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
 
 
 def sahte(flag):
@@ -102,7 +102,7 @@ class Bicim:
         self.desen = re.compile(b"(?i)" + b"|".join(b"(?:" + d + b")" for d in desenler))
         self.genel = re.compile(rb"(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9_]{1,24}\{" + rb"[^{}\r\n]{3,200}" + rb"\}")
         # Format verilmediyse programın çalışırken ürettiği SKYSEC{...}, HM2024{...}: adı bilinmese de flag'dir
-        self.acik = None if self.verildi else re.compile(rb"(?<![A-Za-z0-9_])[A-Z][A-Z0-9]{2,15}\{(?=[^{}]*[_\d])[\w!?@.$+\-]{8,120}\}")
+        self.acik = None if self.verildi else re.compile(rb"(?<![A-Za-z0-9_])(?!Activity|Result|Object|Error)[A-Za-z][A-Za-z0-9]{2,15}\{(?=[^{}]*[_\d])[\w!?@.$+\-]{8,120}\}")
         if self.parantezli:
             self.yarim = re.compile(b"(?i)(?:" + secenek + rb")[ \t]{0,3}\{[^{}\r\n]{2,300}(?=[\r\n]|$)")
         else:
@@ -169,7 +169,7 @@ class Bicim:
             return None                         # hex dökümünün adres sütunu araya karışmış
         if cozuldu and govde.count("_") > len(govde) * 0.5:
             return None                         # harfleri ayıklanmış artık
-        if re.fullmatch(r"[.\s*xX_?…-]*|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
+        if re.fullmatch(r"[.\s*xX_?…-]*|%[-\d.]*(?:l|ll|z)?[sdxXcu]|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
             return "ornek"                      # STMCTF{...} gibi format anlatımı
         if i >= 0 and self.verildi and ad in {a.lower() for a in self.parantezli}:
             return "kesin"

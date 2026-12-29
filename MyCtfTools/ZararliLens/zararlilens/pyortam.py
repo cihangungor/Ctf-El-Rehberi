@@ -587,11 +587,18 @@ def modul(vm, ad):
     if ad == "time":
         e = ESKI(vm, ad)
         zaman = lambda x=None: time.gmtime(x if x is not None else disk(vm).saat)
+        def bicimle(b, t):
+            y = time.strftime(b, t if isinstance(t, (tuple, time.struct_time)) else zaman())
+            disk(vm).__dict__.setdefault("bicim", []).append((b, y))
+            return y
         bak = lambda: setattr(vm.s, "yer", vm.s.yer) or vm.__dict__.__setitem__("saate_bakti", True) or float(disk(vm).saat)
-        e.d.update({"time": bak, "time_ns": lambda: int(bak()) * 10 ** 9, "strftime": lambda b, t=None: time.strftime(b, t if isinstance(t, (tuple, time.struct_time)) else zaman()), "localtime": lambda x=None: tuple(zaman(x)), "gmtime": lambda x=None: tuple(zaman(x)), "ctime": lambda *a: time.asctime(zaman()), "asctime": lambda *a: time.asctime(zaman()), "mktime": lambda t: float(disk(vm).saat)})
+        e.d.update({"time": bak, "time_ns": lambda: int(bak()) * 10 ** 9, "strftime": lambda b, t=None: bicimle(b, t), "localtime": lambda x=None: tuple(zaman(x)), "gmtime": lambda x=None: tuple(zaman(x)), "ctime": lambda *a: time.asctime(zaman()), "asctime": lambda *a: time.asctime(zaman()), "mktime": lambda t: float(disk(vm).saat)})
         return e
     if ad == "random":
+        from .tarif import KayitRnd
+        vm.rnd = KayitRnd()
         e = ESKI(vm, ad)
+        KayitRnd.kayit = disk(vm).rlog = []
         vm.rnd.seed(int.from_bytes(disk(vm).rastgele(4), "big"))
         e.d["randbytes"] = lambda n: vm.rnd.randbytes(n)
         return e

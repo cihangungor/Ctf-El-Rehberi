@@ -1,4 +1,4 @@
-# NetworkLens 1.3
+# NetworkLens 1.4
 
 Ağ kayıtlarında (`.pcap`, `.pcapng`, `.cap`) ve sunucu loglarında flag arar. Trafikten çıkan dosyaları da kendisi inceler. Bulunca **hangi konuşmada** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -102,6 +102,7 @@ Her şey `networklens_sonuc/` klasörüne yazılır:
 | Dosya aktarımı | FTP, TFTP, SMB, e-posta ekleri |
 | Parolalar | FTP, Telnet, web formu, HTTP Basic, SMTP, POP3, IMAP. Bulduğu parolaları çıkan ZIP'lerde de dener |
 | DNS | Alt adlara, TXT cevaplarına veya IP'lere bölünmüş veri |
+| Numaralı parçalar | Dosya paketlere bölünmüşse (`CHUNK_000:...`, `/data?chunk=0&data=...`) sıraya dizip birleştirir |
 | Gizli kanal | Ping (ICMP) verisi, TTL, IP kimliği, port numarası, paket boyu, TCP bayrakları, paketler arasındaki süre |
 | HTTPS | Anahtar dosyası verilirse veya trafiğin içinden çıkarsa açar |
 | Wi-Fi | Ağ adları, WPA parolası (dosyalardaki kelimeler ve rockyou), sonra şifreyi açma |

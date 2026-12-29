@@ -17,7 +17,7 @@ from . import dagitik as D
 from . import dil
 from . import ilave as E
 from . import parcalar as P
-from . import rsa
+from . import rsa, shamir
 from . import sifreler as S
 from .bicim import KALIP, dil_puani, govde_puani, metin_mi, sahte, yazdirilabilir
 from .konum import Yer, konumla
@@ -524,7 +524,8 @@ class Motor:
         if not i.zincir and not self.b.verildi or self.derin:
             for m in self.b.genel.finditer(v[:20_000_000]):
                 if len(self.flagler) < 400 and S._dogal(m.group(0)) > 0.8:
-                    self.kaydet(m.group(0), Is(b"", (), i.dosya, self.satir_no(v, m.start(), i)), i.zincir, self.cevre(v, m.start(), m.end()), "olasi")
+                    tek = v.strip() == m.group(0) and re.match(rb"[A-Z][A-Za-z0-9]{2,}\{\S{6,}\}$", m.group(0))       # dosyada yalnızca bu yazıyor
+                    self.kaydet(m.group(0), Is(b"", (), i.dosya, self.satir_no(v, m.start(), i)), i.zincir, self.cevre(v, m.start(), m.end()), "yabanci" if tek else "olasi")
 
     # ------------------------------------------------------------ 2) ayrıntılı inceleme
     def incele(self, i):
@@ -697,6 +698,12 @@ class Motor:
                 if len(c) >= 4:
                     self.bak(c, i, i.zincir + (ad,), b"n, e, c")
                     self.cocuk(c, ad, i, girdi=b"n, e, c")
+                self.dur()
+        if not ikili and len(yazi) < 200_000 and not self.hedef and i.tahmin == 0:
+            for ad, c in shamir.coz(yazi):
+                if 4 <= len(c) < 5000 and yazdirilabilir(c) > 0.97:
+                    self.bak(c, i, i.zincir + (ad,))
+                    self.cocuk(c, ad, i)
                 self.dur()
         if not i.zincir and not self.hedef and b"PRIVATE KEY-----" not in v and rsa.acik_anahtar(v):
             self.rsalar.append((i.dosya, None))

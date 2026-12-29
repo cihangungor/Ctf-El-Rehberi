@@ -390,7 +390,7 @@ def pyinstaller(m, i):
                 bas = {(2, 7): 62211, (3, 5): 3351, (3, 6): 3379, (3, 7): 3394, (3, 8): 3413, (3, 9): 3425, (3, 10): 3439, (3, 11): 3495, (3, 12): 3531, (3, 13): 3571, (3, 14): 3627}.get(s, 3413)
                 m.t.yaz(os.path.join("cikan_dosyalar", os.path.basename(ad) + ".pyc"), struct.pack("<H", bas) + b"\r\n" + b"\0" * (12 if s >= (3, 7) else 8 if s >= (3, 3) else 4) + (d if d[:1] in (b"c", b"\xe3") else d[16:]))
                 kod_incele(m, i, q, f"PyInstaller paketini aç ({ad}.pyc)")
-        elif not HAZIR.match(ad) and tip != "o" and len(d) < 50_000_000 and "/tcl" not in ad and "/tk" not in ad:
+        elif not HAZIR.match(ad) and not re.search(r"(?i)certifi|cacert\.pem|\.dist-info|[/\\]licen[sc]e", ad) and tip != "o" and len(d) < 50_000_000 and "/tcl" not in ad and "/tk" not in ad:
             m.dosya(d, i, f"PyInstaller paketini aç ({ad})", ad=ad, goster=40)
     if moduller:
         m.r.ekle("PROGRAM", "  içindeki Python kütüphaneleri: " + ", ".join(sorted(moduller)[:40]))

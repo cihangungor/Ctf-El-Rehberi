@@ -210,6 +210,8 @@
 | `204_etiketli_zincir.txt` | `STMCTF{etiketli_zincir}` | Başında yazan işlemi yap (41 kez: base64, bz2_codec, base16, zlib_codec, base32, xor_k, rot_13) |
 | `205_kaydirilmis_unicode.txt` | `STMCTF{kaydirilmis_unicode}` | Unicode kaydırma: her karakterin kodundan 11968 çıkar |
 | `206_iki_metin_farki.zip` | `STMCTF{iki_metin_farki}` | İki metni karşılaştır: ikincideki farklı harfler |
+| `207_rsa_uc_kez_sifreli.txt` | `STMCTF{ortak_carpan_zinciri}` | RSA: n sayılarının ortak çarpanı var (gcd), 3 kez üst üste şifrelenmiş, sırayla geri çöz |
+| `208_shamir_paylari.txt` | `STMCTF{uc_kisi_bir_sir}` | Shamir gizli paylaşımı: 3 payı birleştir (secrets.js) |
 
 ## İngilizce örnekler (`yabanci/`)
 

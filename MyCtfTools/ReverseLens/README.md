@@ -1,4 +1,4 @@
-# ReverseLens 1.2
+# ReverseLens 1.3
 
 Programların (EXE, ELF, C#, Python, Java, betik) içinde flag arar. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -94,6 +94,8 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Hepsi | Açık yazı, UTF-16, Türkçe karakterli yazı, koda gömülü yazı, sayı dizileri (XOR, toplama, sıraya bağlı anahtar, bit döndürme) |
 | EXE ve ELF | Sanal işlemcide yürütür. Karşılaştırılan parolayı görür ve yazar, PIN'i hesaplar, flag'i harf harf bulur, skor ve can gibi değişkenleri bellekte değiştirir, JE / JNE kontrollerini ters çevirir, hiç çağrılmayan fonksiyonları çağırır, bellekte oluşan yazıya bakar |
 | Şifreleyip karşılaştıran programlar | TEA, XTEA, Feistel, S-kutusu, XOR ve döndürme: her işlemi kaydeder, sonuçtan geriye doğru çözer. C#, Java ve Python'da AES, DES, RC4: programın kendi anahtarıyla geri çözer |
+| Bomba soruları | Program aşama aşama parola soruyorsa her aşamayı sırayla öğrenir |
+| Tuzaklar | Sahte flag, `ud2`, `ptrace`, `fork`, `/proc` ve süre kontrolleri. Programın kabul etmediği flag'leri `OLABİLİR` bölümüne ayırır |
 | Paketlenmiş | UPX (imzası bozulmuşsa onarır), PyInstaller |
 | C# (.NET) | Kodu kendisi yürütür, pencereli programda düğmeye basar, kaynakları çıkarır |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
@@ -111,6 +113,7 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 
 ## Neleri bulamaz?
 
+- Her çalıştığında rastgele başka bir kontrol yapan programlar (`rand`). Rapor bunu söyler
 - Go ve Rust programlarını **yürütemez**, yalnızca yazılarına ve dizilerine bakar
 - Telefon için derlenmiş (ARM) kodu yürütemez
 - VMProtect, Themida gibi güçlü koruyucular

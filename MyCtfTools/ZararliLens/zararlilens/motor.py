@@ -34,6 +34,7 @@ class Motor(rm.Motor):
         self.toplanan, self.toplam, self.api, self.veriler = {}, 0, {}, {}
         self.zaman, self.acilan, self.kok = {}, [], ""
         self.kilit_not = []
+        self.exeler = []                                # başlıkları: derlenme tarihi için
         for k in ("infected", "malware", "virus", "zararli"):       # zararlı örnekleri çoğu zaman bu parolayla ZIP'lenir
             self.t.sozcukler.setdefault(k, 0)
 
@@ -114,6 +115,8 @@ class Motor(rm.Motor):
     def incele(self, i):
         v = i.v
         ad = i.ad or os.path.basename(i.yer)
+        if v[:2] == b"MZ" and len(self.exeler) < 8:
+            self.exeler.append(bytes(v[:4096]))
         if any(x.v == v for x in self.sifreli) and yapi.tur(v) is None and b"\0" not in v[:8]:
             pass
         t = yapi.tur(v)

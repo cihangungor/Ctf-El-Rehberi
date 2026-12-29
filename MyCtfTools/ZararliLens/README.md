@@ -1,4 +1,4 @@
-# ZararliLens 1.0
+# ZararliLens 1.1
 
 Zararlı yazılım (malware) ve fidye yazılımı (ransomware) sorularını çözer.
 
@@ -109,7 +109,7 @@ Programı sanal işlemcide, içi bilinen sahte bir dosyayla yürütür. Çıkan 
 |---|---|
 | AES, DES, RC4, ChaCha20, Fernet kullanıyor | Anahtarı ve IV'yi program kullanırken yakalar |
 | XOR, toplama, döndürme, karıştırma, zincirleme | Yöntemi bilmesine gerek yoktur, 256 değeri deneyip tersini çıkarır |
-| Anahtar saatten üretilmiş (`time`, `srand`) | Dosyanın tarihi çevresindeki saniyeleri dener |
+| Anahtar saatten üretilmiş (`time`, `srand`) | Dosyanın ve programın tarihi çevresindeki saniyeleri dener. Python programlarında 6 haftaya kadar geriye ve ileriye gider |
 | IV veya anahtar rastgele ama dosyaya yazılmış | Yerini bulup okur. Ayrı bir `.key` dosyası varsa onu da aynı klasöre koy |
 | Şifreleme kodu programın içinde yazılmış | Anahtarı sanal bellekte arar |
 | PowerShell, JavaScript, Java, Go, Bash (`openssl`, `gpg`, `zip -P`) | Koddaki yazıları anahtar ve parola olarak dener |

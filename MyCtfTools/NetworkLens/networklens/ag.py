@@ -76,6 +76,7 @@ def incele(m, i):
     if 3 <= len(set(mac)) and len(mac) < 5000:
         m.metin(b"".join(mac), i, "Kaynak MAC adreslerinin baytlarını birleştir")
     if m.vakit():
+        gizli.numarali(m, i, p)
         gizli.tara(m, i, p)
         s = sorted(p, key=lambda x: x.zaman)
         if [x.no for x in s] != [x.no for x in p]:

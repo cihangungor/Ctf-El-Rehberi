@@ -1094,11 +1094,19 @@ def _(t):
     return len(v) // max(1, t.arg(1))
 
 
+PROC = [(r"/status$", b"Name:\tchallenge\nUmask:\t0022\nState:\tR (running)\nTgid:\t1000\nPid:\t1000\nPPid:\t999\nTracerPid:\t0\nUid:\t1000\t1000\t1000\t1000\n"),
+        (r"/maps$", b"555555554000-555555555000 r--p 00000000 08:01 131 /home/kali/challenge\n7ffff7dc0000-7ffff7de8000 r--p 00000000 08:01 132 /usr/lib/x86_64-linux-gnu/libc.so.6\n"),
+        (r"/(?:cmdline|comm)$", b"bash\n"), (r"/cpuinfo$", b"processor\t: 0\nvendor_id\t: GenuineIntel\nmodel name\t: Intel(R) Core(TM) i7\n"),
+        (r"/proc/version$", b"Linux version 6.1.0-kali\n"), (r"product_name$|sys_vendor$", b"Dell Inc.\n"), (r"passwd$", b"root:x:0:0:root:/root:/bin/bash\nkali:x:1000:1000::/home/kali:/bin/bash\n")]
+
+
 @f("fopen", "fopen64", "_wfopen", "freopen", "open", "open64", "_open", "openat")
 def _(t):
     ad = (t.cyazi(t.arg(0)) or t.cyazi(t.arg(1))).decode("utf-8", "replace")
     t.s.olay.append(("dosya açma", ad + "  (" + t.cyazi(t.arg(1), 8).decode("latin-1") + ")"))
     d = getattr(t, "dosyalar", {}).get(os.path.basename(ad))
+    if d is None and not t.win and ad.startswith(("/proc/", "/etc/", "/sys/")):       # hata ayıklayıcı ve sanal makine kontrolleri: temiz bir sistem
+        d = next((v for k_, v in PROC if re.search(k_, ad)), None)
     kip = t.cyazi(t.arg(1), 8)
     if d is None and b"r" in kip and "flag" not in ad.lower():
         return 0
@@ -1230,6 +1238,9 @@ def _(t):
 
 @f("rand", "random")
 def _(t):
+    if getattr(t, "rand_sabit", None) is not None:
+        t.kutu.setdefault("rand", 0)
+        return t.rand_sabit
     if "rand" not in t.kutu:
         _srand(t, 1)
     r = t.kutu["rand"]
@@ -1248,6 +1259,15 @@ def _(t):
     x = t.say(t.arg(0), 4) * 1103515245 + 12345 & 0xFFFFFFFF
     t.koy_say(t.arg(0), x, 4)
     return x >> 16 & 0x7FFF
+
+
+@f("clock_gettime", "gettimeofday", "timespec_get")
+def _(t):
+    p = t.arg(0) if t.s.cagri and t.s.cagri[-1][0] in ("gettimeofday", "timespec_get") else t.arg(1)
+    if p > 0x1000:
+        t.koy_say(p, (getattr(t, "saat", None) or 1_700_000_000) if t.arg(0) == 0 or p == t.arg(0) else 5000)
+        t.koy_say(p + t.n, 1000 + t.cagri_say)
+    return 0
 
 
 @f("time", "_time64", "_time32")
@@ -1317,6 +1337,9 @@ def _(t):
 def _(t):
     if t.arg(0) & 0xFF == 5 and t.arg(1) > 1:
         t.tuzak = t.arg(1)
+    if t.arg(0) & 0xFF == 4 and t.arg(1) > 1:
+        t.kutu["ud2"] = 1
+        t.s.olay.append(("geçersiz komut tuzağı", "SIGILL yakalanıyor: ud2 komutları atlanıp devam ediliyor"))
     return 0
 
 
@@ -1339,10 +1362,19 @@ def _(t):
 
 @f("fork", "vfork")
 def _(t):
-    return 0
+    t.kutu["fork"] = 1
+    return 1001 if getattr(t, "ana_surec", False) else 0
 
 
-F["wait"] = F["waitpid"] = lambda t: 1000
+@f("waitpid", "wait")
+def _(t):
+    p = t.arg(1)
+    if 0x1000 < p and "fork" in t.kutu:                 # çocuk hatasız bitti
+        try:
+            t.koy_say(p, 0, 4)
+        except Exception:
+            pass
+    return 1001 if getattr(t, "ana_surec", False) else 1000
 
 
 @f("pthread_create")
@@ -1905,6 +1937,107 @@ def _(t):
 def _(t):
     t.koy_say(t.arg(0), 123456789 + t.cagri_say, 8)
     return 1
+
+
+@w("QueryPerformanceFrequency")
+def _(t):
+    t.koy_say(t.arg(0), 10_000_000, 8)
+    return 1
+
+
+# ---- BCrypt: özet ve AES
+def _bc(t, x, **d):
+    h = t.kutu["bc_no"] = t.kutu.get("bc_no", 0x6B000) + 0x10
+    t.kutu.setdefault("bcrypt", {})[h] = d
+    t.koy_say(x, h)
+    return 0
+
+
+def _bk(t, i=0):
+    return t.kutu.get("bcrypt", {}).get(t.arg(i), {})
+
+
+@w("BCryptOpenAlgorithmProvider")
+def _(t):
+    return _bc(t, t.arg(0), ad=t.wyazi(t.arg(1)) if hasattr(t, "wyazi") else t.bellek(t.arg(1), 32).decode("utf-16-le", "replace").split("\0")[0], kip="CBC", hmac=t.arg(3) & 8)
+
+
+@w("BCryptSetProperty")
+def _(t):
+    x = t.bellek(t.arg(2), 40).decode("utf-16-le", "replace").split("\0")[0]
+    m = re.search(r"Mode(ECB|CBC|CFB)", x)
+    if m:
+        _bk(t)["kip"] = m.group(1)
+    return 0
+
+
+@w("BCryptGetProperty")
+def _(t):
+    ad = t.bellek(t.arg(1), 40).decode("utf-16-le", "replace").split("\0")[0]
+    a = _bk(t).get("ad", "").lower()
+    y = {"HashDigestLength": {"md5": 16, "sha1": 20, "sha256": 32, "sha384": 48, "sha512": 64}.get(a, 32), "ObjectLength": 1024, "BlockLength": 16, "HashBlockLength": 64}.get(ad, 0)
+    if t.arg(2):
+        t.koy_say(t.arg(2), y, 4)
+    if t.arg(4):
+        t.koy_say(t.arg(4), 4, 4)
+    return 0
+
+
+@w("BCryptCreateHash")
+def _(t):
+    a = _bk(t)
+    return _bc(t, t.arg(1), ad=a.get("ad", "SHA256"), veri=b"", anahtar=t.bellek(t.arg(4), t.arg(5) & 0xFFFF) if t.arg(4) and t.arg(5) & 0xFFFF else None)
+
+
+@w("BCryptHashData")
+def _(t):
+    d = _bk(t)
+    if d:
+        d["veri"] += t.bellek(t.arg(1), min(t.arg(2) & 0xFFFFFFFF, 1_000_000))
+    return 0
+
+
+@w("BCryptFinishHash")
+def _(t):
+    import hashlib
+    import hmac
+    d = _bk(t)
+    try:
+        ad = d["ad"].lower().replace("-", "")
+        y = hmac.new(d["anahtar"], d["veri"], ad).digest() if d.get("anahtar") else hashlib.new(ad, d["veri"]).digest()
+    except (KeyError, ValueError):
+        return 0xC000000D
+    t.koy(t.arg(1), y[:t.arg(2) & 0xFFFF])
+    return 0
+
+
+@w("BCryptGenerateSymmetricKey")
+def _(t):
+    a = _bk(t)
+    return _bc(t, t.arg(1), ad=a.get("ad", "AES"), kip=a.get("kip", "CBC"), k=t.bellek(t.arg(4), t.arg(5) & 0xFFFF))
+
+
+def _bsifre(t, coz):
+    from . import sifre
+    d = _bk(t)
+    v, n = t.bellek(t.arg(1), min(t.arg(2) & 0xFFFFFFFF, 1_000_000)), t.arg(5) & 0xFFFF
+    iv = t.bellek(t.arg(4), n) if t.arg(4) and n else b""
+    ad = {"AES": "AES", "DES": "DES", "3DES": "3DES", "RC4": "RC4"}.get(d.get("ad", "AES").upper(), "AES")
+    try:
+        y = sifre.rc4(d["k"], v) if ad == "RC4" else sifre.blok(ad, d.get("kip", "CBC"), d["k"], iv, v, coz, bool(t.arg(9) & 1))
+    except (KeyError, ValueError):
+        return 0xC000000D
+    if t.arg(8):
+        t.koy_say(t.arg(8), len(y), 4)
+    if t.arg(6):
+        t.koy(t.arg(6), y[:t.arg(7) & 0xFFFFFFFF])
+        t.uretilen[y] = 0
+    return 0
+
+
+W["BCryptDecrypt"] = lambda t: _bsifre(t, True)
+W["BCryptEncrypt"] = lambda t: _bsifre(t, False)
+W["BCryptDestroyHash"] = W["BCryptDestroyKey"] = W["BCryptCloseAlgorithmProvider"] = lambda t: 0
 
 
 @w("GetLocalTime", "GetSystemTime")

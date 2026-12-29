@@ -251,9 +251,9 @@ class Meta:
                 kok = tip.split("<")[0]
                 for n, t_ in self.tip.items():
                     if t_ == kok:
-                        for m, y in enumerate(self.T[6], 1):
-                            if self.yontem.get(m) == n and self.s(y[3]) == ad and self.blob(y[4])[:2] == im[:2]:
-                                return 6, m, t_, ad, self.blob(y[4])
+                        ay = [(m, y) for m, y in enumerate(self.T[6], 1) if self.yontem.get(m) == n and self.s(y[3]) == ad and self.blob(y[4])[:2] == im[:2]]
+                        for m, y in sorted(ay, key=lambda x: self.blob(x[1][4]) != im):
+                            return 6, m, t_, ad, self.blob(y[4])
                         for m, y in enumerate(self.T.get(4, []), 1):
                             if self.alan.get(m) == n and self.s(y[1]) == ad:
                                 return 4, m, t_, ad, self.blob(y[2])
@@ -451,6 +451,7 @@ def incele(m, i, k):
     from .pykod import vm_coz
     try:
         vm = NetVm(M, n)
+        vm.kaynaklar = dict(kaynaklar(M, k))
     except (ValueError, KeyError, IndexError) as h:
         m.not_al(f"{i.kisa()}: .NET yürütülemedi ({h})")
         return
