@@ -117,10 +117,11 @@ def anahtar_ara(c):
                 n = f"{nasil}, bu anahtarla '{x[:60]}' yazısını çöz ({ad} → AES-{kip}{', ' + not_ if not_ else ''})"
                 c.m.r.ekle("ÇÖZÜLEN ŞİFRELİ YAZILAR", f"{z.decode('utf-8', 'replace')}   ← {n}")
                 c.m.metin(z, c.i, n)
-                f = c.m.b.desen.search(z) or c.m.b.acik and c.m.b.acik.search(z)
+                a = next(c.m.b.acikca(z), None)
+                f = c.m.b.desen.search(z) or a
                 if f:
                     c.bulunan.add(z)
-                    c.m.flag_bul(f.group(0), c.i, n, "çözülen yazıda", zorla=c.m.b.acik is not None and c.m.b.acik.fullmatch(f.group(0)) is not None)
+                    c.m.flag_bul(f.group(0), c.i, n, "çözülen yazıda", zorla=f is a)
 
 
 from .cozum import ISARET  # noqa: E402

@@ -80,8 +80,8 @@ class Cozucu:
             return False
         y = False
         for w in (v, v[::2] if v.count(0) > len(v) * 0.3 else b""):
-            acik = self.m.b.acik
-            for x in [*self.m.b.desen.finditer(w), *(acik.finditer(w) if acik else ())]:
+            acik = list(self.m.b.acikca(w))
+            for x in [*self.m.b.desen.finditer(w), *acik]:
                 f = x.group(0)
                 if b"  " in f or f in giren or self.statik(f) and "karşılaştırılan" not in yer or BOS_GOVDE.search(f):
                     continue
@@ -95,7 +95,7 @@ class Cozucu:
                 self.gorulen.add((f, nasil))
                 if f not in self.bulunan:
                     self.bulunan.add(f)
-                    self.m.flag_bul(f, self.i, nasil, yer, zorla=bool(acik and acik.fullmatch(f)))
+                    self.m.flag_bul(f, self.i, nasil, yer, zorla=x in acik)
                     if re.search(rb"\{-\d{6,}\}$", f):
                         self.m.not_al(f"{f.decode()}: sayı eksi çıktı, çünkü programdaki çarpım 32 bite sığmadı. Kabul edilmezse aynı hesabı Python'da yap (Python'da taşma olmaz), çıkan sayıyı dene.")
         return y

@@ -120,6 +120,13 @@ class Bicim:
         self.harfler = list(dict.fromkeys(re.sub(r"[^a-z]", "", a.lower()) for a in self.adlar))
         self.harfler = [h for h in self.harfler if len(h) >= 4]
 
+    def acikca(self, v):
+        """v içindeki SKYSEC{...} gibi adı bilinmeyen ama okunur flag'ler; kaydırılmış (GYPB{_ykjcn...}) olanlar değil"""
+        for m in self.acik.finditer(v) if self.acik else ():
+            g = m.group(0).split(b"{", 1)[1][:-1].decode()
+            if re.fullmatch(r"(?:\w{1,10}[-_])?[0-9a-f]{16,}|(?:\w{1,10}[-_])?[0-9A-F]{16,}", g) or govde_puani(g) >= 0.45:
+                yield m
+
     TAHMIN = ("Sezar", "Affine", "ROT47 benzeri", "XOR", "Her bayttan", "Atbash", "Rakam", "Rail", "Scytale", "Sütunlu", "Her ", "Metin ", "Ters çevir → ",
               "İkinci", "Baştan ve", "Hex basamak", "Bit sırası", "EBCDIC", "Vigenere", "Beaufort", "RC4", "ROT13")
 
