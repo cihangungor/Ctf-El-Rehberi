@@ -289,6 +289,9 @@ class Motor(sm.Motor):
         st = statik.Statik(k, 1_500_000 if self.derin or not buyuk else 600_000)
         self._veri_dizileri(i, k, st)
         self._fonksiyonlar(i, k, st, buyuk)
+        if not buyuk and i.derinlik == 0:
+            from . import pwn
+            pwn.karne(self, i, k, st)
         try:
             from . import cozum
         except ImportError:

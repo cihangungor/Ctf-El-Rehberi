@@ -51,6 +51,9 @@ def incele(m, i):
         python(m, i, v)
     elif t == "asm":
         assembly(m, i, v)
+    elif t == "c":
+        from . import pwn
+        pwn.kaynak(m, i, v)
     if t != "py":
         temizle(m, i, v, t)
     sayi_listeleri(m, i, v)

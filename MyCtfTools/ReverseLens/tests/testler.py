@@ -12,7 +12,9 @@ from concurrent.futures import ProcessPoolExecutor
 B = os.path.dirname(os.path.abspath(__file__))
 K = os.path.join(B, "..")
 sys.path[:0] = [K] + [os.path.join(K, "..", a) for a in ("StegoLens", "FlagLens")]
-SORULAR = {"soru_kayit_mutex": ["Global\\KEDI_2024", "Software\\KEDI\\Ayarlar", "mama_kabi.txt", "MEBI-1923-CTF", "IsDebuggerPresent"]}
+SORULAR = {"soru_kayit_mutex": ["Global\\KEDI_2024", "Software\\KEDI\\Ayarlar", "mama_kabi.txt", "MEBI-1923-CTF", "IsDebuggerPresent"],
+          "soru_pwn_ret2win": ["dönüş adresine: 40 bayt", "ÇAĞRILMAYAN FONKSİYON: kazandin", "ret2win: çağrılmayan", "PIE: KAPALI"],
+          "soru_pwn_degisken": ["Kutudan 44 bayt sonra", "0x41424344 ile", "komşu değişkeni değiştirme"]}
 
 
 def dene(is_):

@@ -9,6 +9,7 @@ Bu deponun kendi araçları. Sekizi de aynı şekilde kullanılır ve kuruldukta
 | Ağ kaydı (`.pcap`, `.pcapng`), sunucu logu | [NetworkLens](NetworkLens/README.md) | `networklens quick challenge.pcap stmctf` |
 | Disk imajı, RAM imajı, kayıt defteri, evtx, tarayıcı geçmişi | [ForensicsLens](ForensicsLens/README.md) | `forensicslens quick challenge.img stmctf` |
 | Program (`.exe`, Linux programı, `.pyc`, `.jar`), oyun, betik (`.js`, `.ps1`, `.bat`) | [ReverseLens](ReverseLens/README.md) | `reverselens quick challenge.exe stmctf` |
+| Program ve `nc adres port` (pwn) | [ReverseLens](ReverseLens/README.md), pwn karnesi verir | `reverselens quick challenge stmctf` |
 | Zararlı yazılım, fidye yazılımı ve şifrelediği dosya, makrolu belge | [ZararliLens](ZararliLens/README.md) | `zararlilens quick zararli.exe belge.docx.locked stmctf` |
 | Kaynak kodu (`.py`, `.c`, `.cpp`, `.cs`, `.java`, `.asm`) ve şifreli çıktısı, bozuk kod | [CodingLens](CodingLens/README.md) | `codinglens quick challenge.py output.txt stmctf` |
 | Android uygulaması (`.apk`, `.xapk`) | [MobilLens](MobilLens/README.md) | `mobillens quick challenge.apk stmctf` |

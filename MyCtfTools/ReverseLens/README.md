@@ -76,6 +76,23 @@ less reverselens_sonuc/inceleme.txt
 
 > **⚠️ Rapor flag önermez.** Bilgiyi rapordan sen bulursun, flag'i yarışmanın istediği biçimde sen yazarsın.
 
+## Pwn karnesi (`nc adres port` verilen sorular)
+
+Araç Linux programında veya `.c` dosyasında taşma ya da format string görürse rapora `PWN KARNESİ` ekler:
+
+```text
+Korumalar:
+   NX: açık. Yığına yazılan kod çalışmaz
+   PIE: KAPALI. Fonksiyon adresleri hep aynı kalır
+TAŞMA: gets sınırsız okuyor (sor fonksiyonu, 0x4011f7)
+   Kutunun başından dönüş adresine: 40 bayt
+ÇAĞRILMAYAN FONKSİYON: kazandin, adresi 0x4011b6. Program bu fonksiyona hiç gitmiyor
+SORU TÜRÜ (tahmin): ret2win: çağrılmayan fonksiyona gitmek
+REHBER: Pwn.md, 7
+```
+
+Karne yalnızca dosyayı okur. Sunucuya bağlanmaz, çözüm betiği yazmaz. Betiği [Pwn rehberi](../../Pwn.md#7-ret2win-çağrılmayan-fonksiyona-gitmek) ile sen yazarsın.
+
 ## Sonuç klasörü
 
 Her şey `reverselens_sonuc/` klasörüne yazılır:
@@ -120,7 +137,7 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 - Parolanın hash'ini (SHA-256 gibi) karşılaştıran programlar. Hash'i rapordan al, [CrackStation](https://crackstation.net/)'da arat
 - Harfleri birbiriyle karıştıran çok bilinmeyenli denklemler. Bunlar için hazır bir **angr** dosyası bırakır: `reverselens_sonuc/arac_ciktilari/angr_coz.py`. Kurulumu ve komutu dosyanın başında yazar
 - Ekran kartı ve ses isteyen büyük oyunlar. Onlar için: [Cheat Engine](../../Reverse.md#9-oyunlar-cheat-engine)
-- Taşma (buffer overflow) soruları. Onlar için: [Pwn rehberi](../../Pwn.md)
+- Taşma (buffer overflow) sorularının flag'ini: o sunucuda durur. Araç karneyi verir, gerisi [Pwn rehberinde](../../Pwn.md)
 
 ## Denemen için
 
@@ -130,7 +147,7 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 reverselens quick examples/parola_strcmp stmctf
 ```
 
-`soru_kayit_mutex.exe` dosyasında flag yoktur, inceleme raporunu okumayı öğrenmek içindir.
+`soru_kayit_mutex.exe` dosyasında flag yoktur, inceleme raporunu okumayı öğrenmek içindir. `soru_pwn_ret2win` ve `soru_pwn_degisken` dosyaları da pwn karnesi içindir.
 
 ## Geliştirmek için
 

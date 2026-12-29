@@ -46,6 +46,15 @@
 | Lisans anahtarı nedir? | `MEBI-1923-CTF` | PROGRAMIN KABUL ETTİĞİ GİRDİ |
 | Debugger'ı hangi fonksiyonla anlıyor? | `IsDebuggerPresent` | HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ |
 
+## Pwn örnekleri
+
+Bunlarda da flag yok. `PWN KARNESİ` bölümünü oku, sonra [Pwn rehberi](../../../Pwn.md) ile çöz.
+
+| Dosya | Amaç | Karne ne diyor? | Rehber |
+|---|---|---|---|
+| `soru_pwn_ret2win` | `Buraya hiç gelinmiyordu` yazdırmak | Dönüş adresine 40 bayt, `kazandin` adresi `0x4011b6` | [7](../../../Pwn.md#7-ret2win-çağrılmayan-fonksiyona-gitmek) |
+| `soru_pwn_degisken` | `DEGISTI` yazdırmak | 44 bayt sonraki değişken `0x41424344` olmalı | [4.1](../../../Pwn.md#41-taşma-buffer-overflow) |
+
 ## İngilizce örnekler (`yabanci/`)
 
 Bunlarda format `flag`. Programın içinde flag yok, bulduğun parola flag'in kendisi.

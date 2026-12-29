@@ -6,7 +6,7 @@ NOT = """NOT: Bu tür sorularda programın içinde hazır flag olmayabilir. Flag
 aşağıdaki bilgilerden biri istenebilir: doğru parola, PIN, kayıt defteri yolu, mutex adı,
 IP adresi, derleyici, fonksiyon adı, hash... Soruyu dikkatle oku, istenen bilgiyi buradan
 bul, flag'i yarışmanın istediği biçimde KENDİN yaz. Bu bölüm flag önermez."""
-SIRA = ["PROGRAM", "PROGRAMIN KABUL ETTİĞİ GİRDİ", "KARŞILAŞTIRILAN DEĞERLER", "PROGRAMIN YAZDIKLARI", "PROGRAMIN YAPTIKLARI", "HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ", "ÖNEMLİ FONKSİYONLAR", "HİÇ ÇAĞRILMAYAN FONKSİYONLAR", "KODA GÖMÜLÜ YAZILAR", "KAYNAK KOD", "DİKKAT ÇEKEN YAZILAR", "ÖNEMLİ HAZIR FONKSİYONLAR", "ELLE DEVAM ET"]
+SIRA = ["PROGRAM", "PWN KARNESİ", "PROGRAMIN KABUL ETTİĞİ GİRDİ", "KARŞILAŞTIRILAN DEĞERLER", "PROGRAMIN YAZDIKLARI", "PROGRAMIN YAPTIKLARI", "HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ", "ÖNEMLİ FONKSİYONLAR", "HİÇ ÇAĞRILMAYAN FONKSİYONLAR", "KODA GÖMÜLÜ YAZILAR", "KAYNAK KOD", "DİKKAT ÇEKEN YAZILAR", "ÖNEMLİ HAZIR FONKSİYONLAR", "ELLE DEVAM ET"]
 SINIR = 60
 
 YAZILAR = [(re.compile(p), ad) for p, ad in (
@@ -66,7 +66,7 @@ class Rapor:
         for ad in SIRA + [x for x in self.b if x not in SIRA]:
             l_ = self.b.get(ad)
             if l_:
-                c += ["", ad, "-" * 60] + list(l_) + ([f"... {self.fazla[ad]} satır daha var"] if ad in self.fazla else [])
+                c += ["", ad, "-" * 60] + [y for x in l_ for y in x.split("\n")] + ([f"... {self.fazla[ad]} satır daha var"] if ad in self.fazla else [])
         with open(t.yol(DOSYA), "w", encoding="utf-8") as f:
             f.write("REVERSELENS İNCELEME RAPORU\n" + "=" * 60 + "\n" + NOT + "\n" + "\n".join(c) + "\n")
         return c[1:]

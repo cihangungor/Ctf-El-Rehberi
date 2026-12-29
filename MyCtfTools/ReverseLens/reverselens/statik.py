@@ -68,6 +68,8 @@ class Statik:
         if not self.adlar.keys() - {k.giris} or k.tur == "PE" and k.bit == 32:
             bas |= self._bosluk(bas)
         self.main = self._main_bul(bas)
+        if self.main not in self.yer:                   # .so dosyalarında giriş noktası main değildir
+            self.main = 0
         if self.main:
             bas.add(self.main)
             if self.adlar.get(self.main, "").startswith(("sub_", "")) and "main" not in self.adlar.values():
