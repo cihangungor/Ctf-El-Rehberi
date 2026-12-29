@@ -14,6 +14,8 @@ Sana bir web sitesi adresi verilir. Kolay soruların çoğu yalnızca tarayıcı
 - [ ] [4. Gördüğüne göre dene](#4-ne-görüyorsun-ne-deneyeceksin): **açığın adını bulduran tablo burada**
 - [ ] [5. Gizli sayfaları tara](#5-dizin-ve-dosya-keşfi), yasak değilse
 
+**Soruyla birlikte kod da verildiyse** (`.zip`, `Dockerfile`, `app.py`) işe [18. Kaynak kod verildiyse](#18-kaynak-kod-verildiyse) bölümünden başla.
+
 **Türünü zaten biliyorsan doğrudan git:**
 
 | | | |
@@ -22,6 +24,27 @@ Sana bir web sitesi adresi verilir. Kolay soruların çoğu yalnızca tarayıcı
 | [LFI, dosya okuma](#9-lfi-dosya-okuma) | [Dosya yükleme](#10-dosya-yükleme) | [SSTI](#11-ssti) |
 | [SSRF](#12-ssrf) | [XXE](#13-xxe) | [IDOR ve yetki](#14-idor-ve-yetki) |
 | [JWT ve çerez](#15-jwt-ve-çerezler) | [Giriş ekranı](#16-giriş-ekranı) | [Diğer tarzlar](#17-diğer-tarzlar) |
+| [Kaynak kod verildiyse](#18-kaynak-kod-verildiyse) | [Karışık JavaScript](#19-karışık-javascript) | [Örnek çözümler](#20-örnek-çözümler) |
+
+## Otomatik tarama yasaksa
+
+**Önce yarışmanın kurallarını oku.** Otomatik araçlar siteye saniyede yüzlerce istek gönderir, yöneticiler bunu kayıtlarda görür ve takımını eleyebilir. Emin değilsen yöneticilere sor.
+
+| Siteye çok istek gönderir | Tek tek istek gönderir | Siteye hiç bağlanmaz |
+|---|---|---|
+| `gobuster`, `ffuf`, `sqlmap`, `hydra`, `nikto`, `wpscan`, `sstimap`, `git-dumper`, `seq` ve `xargs` ile yazılan döngüler | Tarayıcı, Burp `Repeater`, tek bir `curl` | CyberChef, `john`, `flask-unsign`, FlagLens, indirdiğin kodu okumak |
+
+Birinci sütun yasaksa bunları yap:
+
+| Yasak olan | Elle karşılığı |
+|---|---|
+| `gobuster`, `ffuf` | [1](#1-tarayıcıyla-bak)'deki adres listesi, `robots.txt`, `sitemap.xml`, `.js` dosyalarının içindeki adresler |
+| `sqlmap` | [6](#6-sql-injection)'daki giriş satırları ve `Elle: UNION` |
+| `hydra` | [16](#16-giriş-ekranı)'daki hazır parolalar. Yarışmada parola genelde sitede bir yerde yazar |
+| `nikto`, `wpscan` | Sayfa altındaki sürüm yazısı, Wappalyzer, Google |
+| `sstimap` | [11](#11-ssti)'deki satırlar |
+
+**Kod verildiyse** siteyi kendi bilgisayarında çalıştır ([18](#18-kaynak-kod-verildiyse)). Orası senin, istediğin aracı kullanabilirsin. Çalışan isteği bulunca asıl siteye bir kez gönderirsin.
 
 **Yarışmadan önce kur:**
 
@@ -44,6 +67,25 @@ Sonuncusu her açık türü için hazır örnekler içerir, internet kapalıyken
 | Çerezler | `F12` → `Application` (Firefox'ta `Storage`) → `Cookies` | `admin=0`, `role=user`, Base64 metin |
 | Gelen cevaplar | `F12` → `Network` → sayfayı yenile → ilk satır → `Headers` | `X-Flag` gibi garip başlıklar |
 | Konsol | `F12` → `Console` | Yazılmış mesajlar |
+
+| Bütün dosyalarda arama | `F12` → `Ctrl+Shift+F` | Flag formatı, `admin`, `api`, `secret`, `atob` |
+| Sayfanın hafızası | `F12` → `Application` → `Local Storage` | `role`, `token`, Base64 metin |
+
+**Sayfayı kaydet, FlagLens'e ver.** Siteye bağlanmaz, yalnızca kaydettiğin dosyalara bakar. Yorumlardaki ve `.js` dosyalarındaki kodlanmış yazıları kendisi çözer:
+
+Sayfada `Ctrl+S` → `Web Sayfası, Tamamı` seç, `site` adında bir klasöre kaydet. Sonra:
+
+```bash
+flaglens quick site yarismaformati
+```
+
+Kurulumu: [FlagLens](MyCtfTools/FlagLens/README.md)
+
+**Sayfa hemen başka yere atlıyorsa** aradaki sayfayı kaçırırsın. Terminalde bak, `curl` atlamaz:
+
+```bash
+curl -i http://challenge.site/
+```
 
 **Şu adresleri de elle dene:**
 
@@ -83,7 +125,13 @@ Tarayıcıda göremediğin ve değiştiremediğin istekler için. Kali'de hazır
 | "Yalnızca bizim siteden gelenler" | `Referer: http://challenge.site` |
 | "Yalnızca sunucunun kendisi", "localhost" | `X-Forwarded-For: 127.0.0.1` |
 | "Yönetici değilsin" | `Cookie:` satırı |
-| "Bu yöntem kabul edilmiyor" | Baştaki `GET` yerine `POST` veya `PUT` |
+| "Bu yöntem kabul edilmiyor" | Baştaki `GET` yerine `POST`, `PUT` veya `HEAD` |
+| "Yalnızca İsveç'ten", "bizim dilimizi konuşanlar" | `Accept-Language: sv` (Türkçe için `tr`) |
+| "Yalnızca 2018'de çalışır" | `Date: Mon, 01 Jan 2018 10:00:00 GMT` |
+| "Takip edilmek istemeyenler" | `DNT: 1` |
+| "JSON bekleniyor" | `Content-Type: application/json`, gövdeye `{"ad":"deger"}` |
+
+Yeni satırı `Host:` satırının altına ekle. Gövde ile başlıklar arasında **bir boş satır** kalmalı, yoksa istek bozulur.
 
 Terminalden de yapılır:
 
@@ -115,6 +163,28 @@ Tek tek dene, cevaptaki **değişikliğe** bak. Bir şey değiştiyse doğru yol
 **Yazdığın satır çalışmıyorsa:** Adres çubuğunda `&`, `#`, `+` ve boşluk bozulur. `#` yerine `%23`, `&` yerine `%26`, boşluk yerine `%20` yaz veya CyberChef `URL Encode` kullan.
 
 **Elindeki örnekler yetmediyse:** Uzun listeler ve hepsini otomatik deneyen komutlar → [Wordlistler](Wordlistler/README.md#web-payload-listeleri). Türün adını [PortSwigger Academy](https://portswigger.net/web-security/all-topics) sayfasında aç.
+
+### Site hangi dille yazılmış?
+
+Hangi satırların işe yarayacağını bu belirler. `F12` → `Network` → ilk satır → `Headers` bölümüne ve çerez adına bak.
+
+| Gördüğün | Dil | Önce dene |
+|---|---|---|
+| `PHPSESSID` çerezi, `.php`, `X-Powered-By: PHP` | PHP | [LFI](#9-lfi-dosya-okuma), [dosya yükleme](#10-dosya-yükleme), [SQL Injection](#6-sql-injection) |
+| `Server: Werkzeug`, `Server: gunicorn`, `session` çerezi | Python (Flask) | [SSTI](#11-ssti), [Flask çerezi](#flask-çerezi) |
+| `X-Powered-By: Express`, `connect.sid` çerezi, `Cannot GET /abc` yazısı | Node.js | [JWT](#15-jwt-ve-çerezler), MongoDB girişi ([6](#6-sql-injection) sonu), `__proto__` ([17](#17-diğer-tarzlar)) |
+| `JSESSIONID` çerezi, `Whitelabel Error Page` | Java | [XXE](#13-xxe), [SSRF](#12-ssrf) |
+| `csrftoken` çerezi, sarı hata sayfası | Python (Django) | Hata sayfasındaki adres listesi, [IDOR](#14-idor-ve-yetki) |
+
+**Hata mesajı ipucudur.** Bilerek saçma bir değer yaz (`'`, `abc`, boş) ve mesajı **sonuna kadar oku**:
+
+| Mesajda bu varsa | Anlamı |
+|---|---|
+| `You have an error in your SQL syntax`, `SQLSTATE` | MySQL, [SQL Injection](#6-sql-injection) var |
+| `sqlite3.OperationalError`, `unrecognized token` | SQLite, tablo adları `sqlite_master` içinde |
+| `failed to open stream`, `include(` | [LFI](#9-lfi-dosya-okuma) var, dosyanın yolu da yazar |
+| `jinja2.exceptions`, `TemplateSyntaxError` | [SSTI](#11-ssti) var |
+| `Traceback`, dosya yolu, kod satırı | Kodun bir parçasını görüyorsun: değişken adlarını ve gizli adresleri not et |
 
 ## 5. Dizin ve dosya keşfi
 
@@ -536,14 +606,13 @@ Kapı 80 değilse `challenge.site -s 8080` yaz. Parola sitedeki bir kelimeyse: [
 | Gördüğün | Dene |
 |---|---|
 | Kodda `==` veya `strcmp` var (PHP) | Parola yerine dizi gönder: `?pass[]=1` (eski PHP). MD5 `0e` ile başlıyorsa `240610708` veya `QNKCDZO` yaz |
-| Kod gösteriliyor, `?source` linki var | Kodu oku. Anlamadığın fonksiyonu Google'da `php ADI ctf` ile arat |
+| Kod gösteriliyor, `?source` linki var | Kodu [18](#18-kaynak-kod-verildiyse)'deki tabloyla oku. Anlamadığın fonksiyonu Google'da `php ADI ctf` ile arat |
 | `/graphql` | `{__schema{types{name fields{name}}}}` gönder, ilginç alanı iste: `{flag}` |
 | `/api/...` | `/api`, `/api/docs`, `/swagger`, `/openapi.json`, `/api/v1/users` aç. `v2` yerine `v1` yaz |
 | WordPress | `wpscan --url http://challenge.site -e u,vp`, `/wp-json/wp/v2/users` |
 | Kupon, para, oy sorusu | Aynı isteği aynı anda çok kez gönder (aşağıda) |
 | Eksi miktar, `0` fiyat | Burp'te değeri `-1`, `0`, `0.01`, `99999999` yap |
-| Kod kontrolü JavaScript'te | `F12` → `Console`. Fonksiyonu kendin çağır veya sonucu değiştir |
-| JavaScript okunmuyor, karışık | `F12` → `Sources` → `{}` düğmesi. `.js.map` dosyası var mı? |
+| Kontrol JavaScript'te veya kod karışık | [19. Karışık JavaScript](#19-karışık-javascript) |
 | JSON alan Node.js sitesi | `{"__proto__":{"isAdmin":true}}` |
 | `?next=`, `?redirect=` | `https://example.com` yaz. Yönlendiriyorsa yönetici botuna link gönderme sorusunda kullanılır |
 | Sayaç, CAPTCHA, "1 saniyede çöz" | Python ile `requests` kullan, Google'da `ctf python requests session` |
@@ -555,10 +624,163 @@ Kapı 80 değilse `challenge.site -s 8080` yaz. Parola sitedeki bir kelimeyse: [
 seq 30 | xargs -P 30 -I{} curl -s -b 'session=CEREZIN' -d 'kupon=INDIRIM10' http://challenge.site/kupon
 ```
 
+## 18. Kaynak kod verildiyse
+
+Soruyla kod geldiyse **siteyi kurcalamadan önce kodu oku**. Açık neredeyse her zaman birkaç satırdadır.
+
+**1. Klasörü aç, ne var bak.** Komutlarda klasörün adı `kod`:
+
+```bash
+unzip challenge.zip -d kod
+find kod -type f | grep -v node_modules
+```
+
+**2. Flag nerede duruyor?**
+
+```bash
+grep -rniE 'flag' kod --exclude-dir=node_modules
+```
+
+> Buradaki `flag{ornek}` gibi değerler **sahtedir**, gerçeği yarışmanın sunucusunda durur. Aradığın şey flag'in kendisi değil **yeri**.
+
+| Gördüğün | Hedefin |
+|---|---|
+| `COPY flag.txt /flag.txt` | `/flag.txt` dosyasını okumak |
+| `ENV FLAG=`, `os.environ`, `process.env.FLAG` | Ortam değişkenini okumak: `/proc/self/environ` |
+| `INSERT INTO flags` | Veritabanını okumak: [SQL Injection](#6-sql-injection) |
+| `if (user.admin) ... FLAG` | Yönetici olmak: [çerez, JWT](#15-jwt-ve-çerezler), [yetki](#14-idor-ve-yetki) |
+| Bot, `puppeteer`, `playwright`, `cookie` | Yöneticinin çerezini almak: [XSS](#7-xss) |
+
+**3. Bütün sayfaları listele.** Sitede linki olmayan adresler burada çıkar, taramaya gerek kalmaz:
+
+```bash
+grep -rnE '@app\.|app\.(get|post|put|all|use)\(|router\.|Route::|path\(' kod --exclude-dir=node_modules
+```
+
+PHP'de her `.php` dosyası bir adrestir: `kod/admin/panel.php` → `/admin/panel.php`
+
+**4. Riskli satırları bul:**
+
+```bash
+grep -rnE 'eval\(|exec\(|system\(|popen|subprocess|include|render_template_string|unserialize|pickle|yaml\.load|innerHTML|SELECT|merge\(|move_uploaded_file|file_get_contents|requests\.|fetch\(|curl_exec|sendFile|shell=True|secret' kod --exclude-dir=node_modules
+```
+
+Çıkan satırda **kullanıcının yazdığı değer** var mı? Şunlar kullanıcıdan gelir: `$_GET`, `$_POST`, `$_COOKIE`, `request.args`, `request.form`, `req.query`, `req.body`. İkisi aynı yerde buluşuyorsa açığı buldun.
+
+| Satır böyleyse | Açık |
+|---|---|
+| `"SELECT ... WHERE id=" . $_GET['id']`, `f"SELECT ... {ad}"` | [SQL Injection](#6-sql-injection) |
+| `"SELECT ... WHERE id=?"`, `%s` ve ayrı değer | Güvenli, başka yere bak |
+| `render_template_string("Merhaba " + ad)` | [SSTI](#11-ssti) |
+| `system("ping " . $ip)`, `os.popen(...)`, `shell=True`, `child_process.exec` | [Command Injection](#8-command-injection) |
+| `include($_GET['page'])`, `open(request.args[...])`, `sendFile` | [LFI](#9-lfi-dosya-okuma) |
+| `requests.get(url)`, `fetch(url)`, `curl_exec` | [SSRF](#12-ssrf) |
+| `innerHTML`, `\| safe`, `<?= $ad ?>` | [XSS](#7-xss) |
+| `move_uploaded_file` ve zayıf uzantı kontrolü | [Dosya yükleme](#10-dosya-yükleme) |
+| `unserialize`, `pickle.loads`, `yaml.load` | [Diğer çerezler](#diğer-çerezler) |
+| `secret_key = "..."`, `jwt.sign(..., "...")` | Anahtar elinde: [JWT ve çerez](#15-jwt-ve-çerezler) |
+| `==` ile parola veya hash karşılaştırma (PHP) | [Diğer tarzlar](#17-diğer-tarzlar) ilk satır |
+| `merge(a, req.body)`, `Object.assign` | `__proto__`: [Diğer tarzlar](#17-diğer-tarzlar) |
+
+**5. Kontrol varsa ne sildiğine bak.** `str_replace('../', '', $x)` yalnızca bir kez siler, `....//` yazarsan geriye `../` kalır. Kelimeyi siliyorsa küçük büyük harfe, yasaklıyorsa listede **olmayan** karşılığına bak.
+
+**6. Kütüphane sürümlerine bak:** `requirements.txt`, `package.json`, `composer.json`. Eski duran sürümü Google'da `AD SURUM vulnerability` ile arat.
+
+**7. Kendi bilgisayarında çalıştır.** Hata mesajlarını görür, istediğin kadar denersin. İlk çalıştırmada internet gerekir:
+
+```bash
+sudo apt install docker.io docker-compose
+cd kod
+sudo docker-compose up --build
+```
+
+`docker-compose.yml` yoksa `Dockerfile` ile. `EXPOSE` satırında yazan sayı `5000` değilse komutta onu yaz:
+
+```bash
+sudo docker build -t soru .
+sudo docker run --rm -p 8080:5000 soru
+```
+
+Tarayıcıda `http://127.0.0.1:8080` aç. Yerelde sahte flag'i okuyabildiysen aynı isteği yarışmanın sitesine gönder.
+
+## 19. Karışık JavaScript
+
+Parola kontrolü tarayıcıdaysa cevap elindedir, siteye bir şey göndermen gerekmez.
+
+**Önce:** `F12` → `Sources` → dosyayı aç → sol alttaki `{}` düğmesi kodu okunur hale getirir. Dosyanın sonunda `sourceMappingURL` yazıyorsa adresin sonuna `.map` ekleyip aç, kodun aslı içindedir.
+
+| Gördüğün | Yap |
+|---|---|
+| `if (parola === "...")` | Cevap orada yazıyor |
+| `atob("...")` | `F12` → `Console` içine aynen yapıştır, Enter |
+| `"\x70\x69"`, `"\u0070"` | Tırnaklarıyla birlikte konsola yapıştır, okunur hali çıkar |
+| `String.fromCharCode(112, 105, ...)` | Konsola yapıştır |
+| `eval(function(p,a,c,k,e,d)...` | Baştaki `eval` yerine `console.log` yaz, konsola yapıştır |
+| `[][(![]+[])...` yalnızca `[]()!+` (JSFuck) | Sonda `()` varsa sil, konsola yapıştır, içindeki kod görünür |
+| `゚ω゚ﾉ=` gibi yüz ifadeleri (AAEncode) | Google'da `aaencode decoder` arat |
+| `_0x3f2a`, uzun yazı listesi | [deobfuscate.io](https://deobfuscate.io/). İnternet yoksa listenin adını konsola yaz, içi görünür |
+| Parola parça parça karşılaştırılıyor (`substring(0,4)`) | Parçaları **sayılarına göre** sırala |
+| Yazdığını şifreleyip karşılaştırıyor | Kodu dosyaya kaydet, [CodingLens](MyCtfTools/CodingLens/README.md) ve [Crypto](Crypto.md) |
+| `.wasm` dosyası | `F12` → `Network` listesinden indir: `strings dosya.wasm`, sonra `flaglens quick dosya.wasm yarismaformati` |
+
+**Kodu durdurup içine bakmak:** `Sources` içinde karşılaştırma satırının numarasına tıkla (mavi olur), sayfada formu gönder. Kod orada durur. Fareyi değişkenin üstüne götür veya konsola adını yaz: doğru parola karşında durur.
+
+Chrome yapıştırmana izin vermezse konsola elle `allow pasting` yaz, Enter'a bas, tekrar dene.
+
+**Konsolda işe yarayanlar:**
+
+```javascript
+document.cookie
+localStorage
+kontrol.toString()
+JSON.parse(atob("eyJ1c2VyIjoiYWxpIn0"))
+```
+
+Üçüncüsü `kontrol` adlı fonksiyonun kodunu gösterir. Dördüncüsü JWT'nin bir parçasını okur.
+
+> Konsola yalnızca **soruda çıkan** kodu yapıştır ve bunu sorunun kendi sayfasında veya boş sekmede (`about:blank`) yap.
+
+## 20. Örnek çözümler
+
+Nasıl düşünüldüğünü gör. Adresler ve flag'ler uydurmadır.
+
+**Örnek 1: "Yalnızca yöneticiler girebilir"**
+
+1. `Ctrl+U`: bir şey yok. `/robots.txt`: `Disallow: /yonetim-9f`
+2. `/yonetim-9f` → "Yetkin yok" yazıyor. Sayfa **var**, demek ki bizi bir şeyden tanıyor.
+3. `F12` → `Application` → `Cookies`: `rol=dXNlcg==`. Sonu `==`, yani Base64. CyberChef: `user`
+4. `admin` → `To Base64` → `YWRtaW4=`. Çereze yapıştır, sayfayı yenile: flag.
+
+**Örnek 2: Ürün arama kutusu**
+
+1. `kalem` yaz: bir ürün geliyor. `'` yaz: `sqlite3.OperationalError`. SQL Injection, veritabanı SQLite.
+2. `' order by 3-- -` hata verdi, `' order by 2-- -` vermedi: 2 sütun var.
+3. `' union select 1,2-- -` → ekranda `2` göründü.
+4. `' union select 1,group_concat(sql) from sqlite_master-- -` → çıkan yazıda `CREATE TABLE gizli (anahtar TEXT)` var
+5. `' union select 1,anahtar from gizli-- -` → flag.
+
+**Örnek 3: Kod verilmiş, sitede yalnızca "Merhaba" yazıyor**
+
+1. Adresleri listele: `/` dışında `/gizli-panel` var, sitede linki yok.
+2. O satırın altını oku: `if request.headers.get("X-Rol") != "yonetici": return "Yetkin yok"`
+3. Demek ki istekte `X-Rol: yonetici` satırı istiyor:
+
+```bash
+curl -H 'X-Rol: yonetici' http://challenge.site/gizli-panel
+```
+
+**Örnek 4: Parola soran sayfa, siteye istek gitmiyor**
+
+1. `F12` → `Network` açıkken formu gönder: listede yeni satır yok. Kontrol tarayıcıda.
+2. `.js` dosyasında: `if (btoa(p) === "Z2l6bGlfcGFyb2xh")`
+3. `btoa` Base64'e çevirir, tersi `atob`. Konsola `atob("Z2l6bGlfcGFyb2xh")` yaz: `gizli_parola`
+
 ## Takıldım
 
 - [ ] Kaynak kodu ve **bütün** `.js` dosyalarını okudum.
-- [ ] Çerezleri çözüp değiştirdim.
+- [ ] Çerezleri ve `Local Storage` içini çözüp değiştirdim.
+- [ ] Sayfayı kaydedip FlagLens'e verdim.
+- [ ] Saçma bir değer yazıp hata mesajını sonuna kadar okudum.
 - [ ] `robots.txt`, `.git`, `.env`, `backup.zip` denedim.
 - [ ] Her kutuya `'`, `{{7*7}}` ve `<b>test</b>` yazdım.
 - [ ] Adresteki her sayıyı ve kelimeyi değiştirdim.
