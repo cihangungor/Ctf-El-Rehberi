@@ -153,6 +153,8 @@ def cagir(vm, c, u, o, a, q, dn):
         if u in ("length",):
             return len(j)
         if "SUNUCU_YANITI" in j and isinstance(j, dict) and u != "toString" and x not in j:     # sunucunun ne döneceği bilinmiyor: <alan adı>
+            if hasattr(vm, "ag"):
+                vm.ag.alan(x)
             if u in ("has", "isNull"):
                 return int(u == "has")
             if u.startswith(("get", "opt")):

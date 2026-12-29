@@ -27,7 +27,7 @@ class AndroidVm(DalvikVm):
         self.giris = n
         self.ana = (n or 0) << 20
         self.koku_ = {}
-        self.dogrudan = False
+        self.dogrudan, self.yigin = False, []
         self.ag = ag.Ag(self)
 
     def koku(self, c):
@@ -56,13 +56,18 @@ class AndroidVm(DalvikVm):
         if y[0] & 0x100 and not y[3].get("kod"):    # native: .so içindeki kod
             from .jni import cagir
             return cagir(self, s.ad, y, p)
-        return super().cagir(n, p)
+        self.yigin.append(n)
+        try:
+            return super().cagir(n, p)
+        finally:
+            self.yigin.pop()
 
     # ------------------------------------------------------------ uygulamayı aç, düğmelere bas
     def calis(self, girdi=b"", arg=None, sure=3.0, sinir=1_000_000, yama=None, basla=None, basla_arg=(), izle=False, kip=None):
         self.gorunum, self.yazi_no, self.kuyruk, self.ayar, self.tusla, self.satirlar, self.yazdigi, self.gecmis, self.nesne = {}, 0, [], {}, [], None, [], set(), {}
         self.niyet, self.ekran_nesne, self.basili, self.dogrudan = None, {}, 0, basla is not None
         self.ag.sifirla()
+        self.yigin = []
         try:
             return super().calis(girdi, arg, sure, sinir, yama, basla, basla_arg, izle, kip)
         finally:
@@ -463,6 +468,11 @@ class AndroidVm(DalvikVm):
             return 0
         if k in ("Handler", "Looper") and dn[0] == "L":
             return Nesne(dn.strip("L;"))
+        if k == "PackageManager":
+            if u in ("getPackageInfo", "getApplicationInfo", "getPackageUid") and isinstance(x, str) and x != self.apk.paket:     # root uygulaması aranıyor: kurulu değil
+                self.hata("android/content/pm/PackageManager$NameNotFoundException", x)
+            if u == "getLaunchIntentForPackage":
+                return None
         if dn == "V":
             return None
         if dn in "ZBCSI":

@@ -47,7 +47,7 @@ def curl(i):
         return f"{on}nc {u.hostname} {u.port}" if u.scheme == "tcp" else f"{on}openssl s_client -quiet -connect {u.hostname}:{u.port}"
     if i.url.startswith("ws"):
         return f"wscat -c {tirnak(i.url)}" + "".join(f" -H {tirnak(f'{k}: {v}')}" for k, v in i.baslik)
-    c = ["curl -i" + ("" if i.yontem in ("GET",) and i.govde is None or i.yontem == "POST" and (i.govde is not None or i.parca) else " -I" if i.yontem == "HEAD" else f" -X {i.yontem}") + " " + tirnak(i.url)]
+    c = ["curl -i" + (" -k" if i.k and i.url.startswith("https") else "") + ("" if i.yontem in ("GET",) and i.govde is None or i.yontem == "POST" and (i.govde is not None or i.parca) else " -I" if i.yontem == "HEAD" else f" -X {i.yontem}") + " " + tirnak(i.url)]
     tur = any(k.lower() == "content-type" for k, _ in i.baslik)
     for k, v in i.baslik:
         if k.lower() in ("content-length", "host", "connection", "accept-encoding") or k.lower() == "content-type" and i.parca:
@@ -63,7 +63,16 @@ def curl(i):
     return s if len(s) <= 110 else " \\\n  ".join(c)
 
 
-def aciklama(i, yanitlar=()):
+def _b64(v):
+    import base64
+    try:
+        y = base64.b64decode(v.replace("-", "+").replace("_", "/") + "=" * (-len(v) % 4))
+    except ValueError:
+        return False
+    return len(y) > 5 and all(32 <= c < 127 for c in y)
+
+
+def aciklama(i):
     """İstek hakkında öğrencinin bilmesi gerekenler"""
     c, u = [], urlsplit(i.url)
     hep = " ".join([i.url, i.govde or "", *(v for _, v in i.baslik)])
@@ -78,6 +87,10 @@ def aciklama(i, yanitlar=()):
     for k, v in i.baslik:
         if SABIT_BASLIK.search(k) and "<" not in v and not v.startswith("Basic\0"):
             c.append(f"{k} değeri uygulamanın içinde sabit duruyor: {v[:120]}")
+        elif re.match(r"(?i)x-", k) and "<" not in v:
+            c.append(f"{k} bu uygulamaya özel bir başlık. Göndermezsen sunucu isteği reddedebilir.")
+        if re.match(r"(?i)x-|authorization|.*(?:key|token)", k) and re.fullmatch(r"[A-Za-z0-9+/_-]{12,}={0,2}", v) and _b64(v):
+            c.append(f"{k} değeri Base64 gibi duruyor. Çözmek için: echo '{v + '=' * (-len(v) % 4)}' | base64 -d")
         elif v.startswith("Basic\0") and "<" not in v:
             c.append(f"Kullanıcı adı ve parola uygulamanın içinde sabit duruyor: {v[6:]}")
     for k, v in [*i.baslik, *parse_qsl(u.query), *alanlar(i)]:
@@ -92,13 +105,13 @@ def dene(i):
     if not i.url.startswith(("http", "<")):
         return c
     if re.search(r"(?i)admin|yonet|flag|bayrak|secret|gizli|debug|internal|test|backup|hidden", u.path):
-        c.append("Adı dikkat çekici, önce bunu dene.")
+        c.append("Adı dikkat çekici, mutlaka dene. Yetki isterse önce kayıt veya giriş isteğini at.")
     m = re.search(r"(?<=/)(\d{1,6}|<[^>]*(?:id|no|num)[^>]*>|<[\w]+>)(?=/|$)", u.path, re.I)
     q = next((k for k, v in parse_qsl(u.query) if re.search(r"(?i)(?:^|_)id$|Id$|^(?:no|num|user|uid)$", k) and (v.isdigit() or "<" in v)), None)
     if i.yontem == "GET" and (m or q) and not i.govde:
         y = i.url[:i.url.index(u.path) + m.start()] + "'$i'" + i.url[i.url.index(u.path) + m.end():] if m else re.sub(r"(?<=[?&]" + re.escape(q) + r"=)[^&]*", "'$i'", i.url)
         b = "".join(" -H " + tirnak(f"{k}: {v}") for k, v in i.baslik if "\0" not in v)
-        c.append(f"Başkasının kaydı da geliyor mu? 1'den 20'ye kadar dene:\n  for i in $(seq 1 20); do echo \"== $i\"; curl -s '{y}'{b}; echo; done".replace("'$i''", "'$i"))
+        c.append(f"Başkasının kaydı da geliyor mu? 1'den 20'ye kadar dene:\n  for i in $(seq 1 20); do echo \"== $i\"; curl -s{' -k' if i.k and i.url.startswith('https') else ''} '{y}'{b}; echo; done".replace("'$i''", "'$i"))
     al = []
     if i.govde and i.tur.startswith("application/json"):
         try:
@@ -110,7 +123,9 @@ def dene(i):
     y = [k for k in al if re.search(r"(?i)admin|role|rol$|yetki|type|price|fiyat|amount|miktar|premium|is_|debug|score|skor", k)]
     if y:
         c.append(f"{', '.join(y[:4])} değerini değiştir (true, 1, admin, 0, -1 gibi). Sunucu kontrol ediyor mu?")
-    if any(re.search(r"(?i)pass|parola|sifre|pwd", k) for k in al):
+    if re.search(r"(?i)regist|sign_?up|kayit|uye", u.path):
+        c.append("Kayıt isteği. Kendi kullanıcını oluştur, aynı bilgileri diğer isteklerde kullan.")
+    elif not any("dikkat çekici" in x for x in c) and any(re.search(r"(?i)pass|parola|sifre|pwd", k) for k in al):
         c.append("Giriş isteği. Kodda sabit yazılmış kullanıcı adı veya parola varsa dene. SQL injection için: Web.md")
     return c
 
@@ -235,11 +250,14 @@ def topla(vmler, js, yazilar):
     for vm in vmler:
         A = vm.ag
         pin += A.pin
+        for i in A.istek.values():
+            i.k = A.sertifika
         L += A.istek.values()
         g = {i.yer for i in A.istek.values()}
         gz = {(i.yontem, _kalip(i.url)) for i in A.istek.values()}
         A.tabanlar = A.tabanlar or [y for y, _ in yazilar if y.startswith("http") and y.endswith("/") and not SIKICI.match(y)]
         for i in retrofit_kalan(vm):
+            i.k = A.sertifika
             if i.yer not in g and (i.yontem, _kalip(i.url)) not in gz:
                 L.append(i)
     gz = {(i.yontem, _kalip(i.url)) for i in L}
@@ -279,9 +297,11 @@ def yaz(L, ad, yol, pin):
             c += ["Not: 10.0.2.2 ve localhost burada 'geliştiricinin kendi bilgisayarı' demek. Komutlarda onun yerine", "yarışmanın verdiği adresi yaz. Sunucuyu sen çalıştırıyorsan 127.0.0.1 yaz."]
     if pin:
         c += ["", f"Not: Uygulama yalnızca kendi sertifikasını kabul ediyor (SSL pinning: {', '.join(pin[:4])}). Burp ile trafiği yakalanmaz, ama aşağıdaki curl komutları bundan etkilenmez."]
+    if any(i.k for i in L):
+        c += ["", "Not: Uygulama kendi sertifikasını kontrol ediyor. Burp ile trafiği doğrudan yakalanmaz.", "curl'de sertifika hatasını geçmek için komutlara -k eklendi."]
     for n, i in enumerate(L, 1):
         c += ["", f"{n}) {i.yontem} {i.url}", "-" * 60]
-        c.append("Nerede  : " + (i.yer or "kodun içinde") + (f"   ({i.nasil})" if i.nasil else ""))
+        c.append("Nerede  : " + (i.yol if i.yol.count("→") else i.yer or "kodun içinde") + (f"   ({i.nasil})" if i.nasil else ""))
         if i.dogrudan:
             c.append("Ne zaman: Ekranları gezerken atılmadı, kodda duruyor. Gizli veya kullanılmayan bir istek olabilir")
         elif i.kosullu:
@@ -292,6 +312,8 @@ def yaz(L, ad, yol, pin):
             c.append("Gövde   : " + ", ".join(f"{a} = {'dosya' if f else v}" for a, v, f in i.parca))
         elif i.govde is not None:
             c.append(f"Gövde   : {i.govde}")
+        if i.beklenen:
+            c.append("Yanıt   : uygulama yanıttan şunları okuyor: " + ", ".join(i.beklenen))
         c += ["", "Sen de dene:", curl(i)]
         for s in aciklama(i):
             c += ["", "Not: " + s]
@@ -300,6 +322,6 @@ def yaz(L, ad, yol, pin):
     if ad:
         c += ["", "KODDA GEÇEN DİĞER ADRESLER", "-" * 60, "İstek atılırken görülmedi ama kodda yazıyor. Dene:"] + [f"curl -i {tirnak(u)}    ({y})" for u, y in ad]
     if yol:
-        t = sorted(ana)[0] if ana else "http://ADRES"
+        t = sorted(ana)[0] if ana else ad[0][0].rstrip("/") if ad and urlsplit(ad[0][0]).path in ("", "/") else "http://ADRES"
         c += ["", "KODDA GEÇEN DİĞER YOLLAR", "-" * 60, "Sunucu adresinin sonuna ekleyip dene:"] + [f"curl -i {tirnak(t + '/' + p.lstrip('/'))}    ({y})" for p, y in yol]
     return "\n".join(c + ["", KOD]) + "\n" if L or ad or yol else ""

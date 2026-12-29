@@ -58,6 +58,8 @@ Bu sorularda flag uygulamanın içinde değil, **sunucudadır**. MobilLens sunuc
 | `<token>`, `<jwt>` | Önceki isteğin yanıtından gelen değer |
 | `<MD5(parola)>` | Uygulama parolayı MD5'e çevirip gönderiyor. Nasıl hesaplayacağın altında yazar |
 | `<... hesaplanıyor>` | Uygulama bu değeri şifreliyor veya imzalıyor. Yazdığı yöntemi `jadx-gui` ile oku |
+| `Yanıt: ... şunları okuyor` | Sunucudan gelecek cevapta hangi alanlar var (`token`, `flag` gibi) |
+| `-k` | Uygulama kendi sertifikasını kullanıyor, `curl` onu kabul etsin diye eklendi |
 | `Ne zaman: ... kodda duruyor` | Hiç kullanılmayan, belki de gizli istek. **Önce bunu dene** |
 
 > **⚠️ Yalnızca yarışmanın verdiği adrese istek at.**

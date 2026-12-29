@@ -438,6 +438,9 @@ def _cagir(vm, c, u, o, a, q, dn):
         return None
     if dn == "Ljava/lang/String;":
         return ""
+    if dn[0] == "[":                                    # getTrustManagers() gibi: içinde tek öğe olan dizi
+        t = dn[1:]
+        return dz([Nesne("javax/net/ssl/X509" + t[15:-1])] if t.startswith("Ljavax/net/ssl/") else [], t)
     return Nesne(dn.strip("L;"))
 
 

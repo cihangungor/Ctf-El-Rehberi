@@ -23,10 +23,11 @@ class Istek:
         self.url, self.yontem, self.nasil = url, yontem, nasil
         self.baslik, self.govde, self.tur, self.parca, self.akis = [], None, "", [], None
         self.yer, self.girdi, self.dogrudan, self.kosullu, self.not_ = "", {}, False, False, []
+        self.k, self.yol, self.beklenen = False, "", []  # curl -k gerekli mi? çağrı zinciri; yanıttan okunan alanlar
 
     def kopya(self):
         y = Istek(self.url, self.yontem, self.nasil)
-        y.baslik, y.govde, y.tur, y.parca, y.akis, y.yer = list(self.baslik), self.govde, self.tur, list(self.parca), self.akis, self.yer
+        y.baslik, y.govde, y.tur, y.parca, y.akis, y.yer, y.yol = list(self.baslik), self.govde, self.tur, list(self.parca), self.akis, self.yer, self.yol
         return y
 
     def baslik_yaz(self, k, v, ekle=False):
@@ -47,11 +48,16 @@ def akis(v):
 
 class Ag:
     def __init__(self, vm):
-        self.vm, self.istek, self.pin, self.tabanlar, self.kullanilan = vm, {}, [], [], set()
+        self.vm, self.istek, self.pin, self.tabanlar, self.kullanilan, self.sertifika = vm, {}, [], [], set(), False
         self.sifirla()
 
     def sifirla(self):
-        self.girdi, self.bu, self.ham, self.sayilar = {}, [], [], {}
+        self.girdi, self.bu, self.ham, self.sayilar, self.son = {}, [], [], {}, None
+
+    def alan(self, ad):
+        """Uygulama yanıttaki bu alanı okuyor"""
+        if self.son is not None and str(ad) not in self.son.beklenen and len(self.son.beklenen) < 40:
+            self.son.beklenen.append(str(ad))
 
     def sayi(self, ad):
         """Yanıttan okunan sayı: isteğe girerse <ad> olarak gösterilsin diye tanınabilir bir değer"""
@@ -73,6 +79,7 @@ class Ag:
         self.yer(i)
         i.dogrudan, i.kosullu = vm.dogrudan, bool(vm.yama or vm.deger)
         self.bu.append(i)
+        self.son = i
         for x in [i.url, *(v for _, v in i.baslik), i.govde]:
             if isinstance(x, str):
                 vm.uret(x, vm.s.yer)
@@ -83,6 +90,13 @@ class Ag:
         if not i.yer and n < len(self.vm.Y):
             s, y = self.vm.Y[n]
             i.yer = f"{s.ad.replace('/', '.')}.{y[1]}"
+            c = []
+            for n in self.vm.yigin[::-1]:
+                s, y = self.vm.Y[n]
+                a = f"{s.ad.split('/')[-1].split('$')[0]}.{y[1]}"
+                if self.vm.kendi(s.ad) and not re.search(r"invoke|<|\$|^run$|onClick|access|lambda", y[1]) and a not in c:
+                    c.append(a)
+            i.yol = " → ".join(c[:3][::-1])
 
     def bitir(self):
         """Bir yürütme bitti: isteklerin son halini sakla"""
@@ -230,6 +244,7 @@ class Ag:
             if f & 8 or a in o.d:
                 continue
             ic = t.strip("L;")
+            self.alan(adlar.get(a, a))
             o.d[a] = f"<{adlar.get(a, a)}>" if t == "Ljava/lang/String;" else self.sayi(adlar.get(a, a)) if t == "I" else 1 if t in "ZBSC" else I8(self.sayi(adlar.get(a, a))) if t == "J" else 1.0 if t in "FD" else Kutu("int", 1) if ic == "java/lang/Integer" else Kutu("bool", 1) if ic == "java/lang/Boolean" else self.doldur(Nesne(ic), ic, der + 1) if ic in vm.S else None
         return o
 
@@ -353,6 +368,8 @@ class Ag:
             return YOK
 
     def _cagir(self, c, u, t, o, a, dn):
+        if re.match(r"(?i)(?:set)?(?:default)?(?:sslSocketFactory|hostnameVerifier)$", u) and a:
+            self.sertifika = True                       # kendi imzaladığı sertifika: curl -k gerekir
         k, x = c.split("/")[-1], a[0] if a else None
         d = o.d if isinstance(o, Nesne) else {}
         if "vekil" in d and c in self.vm.S:

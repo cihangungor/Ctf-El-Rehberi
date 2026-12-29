@@ -585,7 +585,12 @@ class DalvikVm(JavaVm):
                     R[d[0]] = None if d else None
                 else:
                     raise Bitti(f"desteklenmeyen Android komutu: {ad}")
-            except NetHata as h:
+            except (NetHata, TypeError, AttributeError, KeyError, IndexError, ValueError) as h:
+                if not isinstance(h, NetHata):          # taklit eksik kaldı: uygulamanın kendi try/catch'i yakalasın, yoksa yürütme bitsin
+                    if not any(x <= b < e for x, e, *_ in tablo):
+                        raise
+                    y, h = h, NetHata("java/lang/RuntimeException")
+                    h.o.d["mesaj"] = f"{type(y).__name__}: {y}"
                 for x, e, g, t in tablo:
                     if x <= b < e and (not t or self.alt(h.o.tip, t)):
                         hata = h.o
