@@ -33,7 +33,8 @@ class Cozucu:
         from . import sifre
         self.sifre, self.gorulen_yazi = sifre, {}
         sifre.KULLANILAN.clear()
-        self.son = time.time() + min(m.kalan() * 0.6, 900 if m.derin else 90)
+        self.yavas = denet.hiz()
+        self.son = time.time() + min(m.kalan() * (0.6 if self.yavas < 1.5 else 0.8), 900 if m.derin else 90 * self.yavas)
 
     def vakit(self):
         return time.time() < self.son and self.m.vakit()
@@ -45,7 +46,7 @@ class Cozucu:
         g = b"\n".join(satir) + b"\n" if satir else b""
         if self.agir and "basla" not in ek:
             ek["kip"], ek["sure"] = "hizli", max(self.agir * 3, 0.5)
-        s = self.t.calis(g, arg if arg is not None else [], sure=ek.pop("sure", 2.0 if not self.uzun else 6.0), sinir=ek.pop("sinir", 1_500_000 if not self.uzun else 8_000_000), izle=izle, **ek)
+        s = self.t.calis(g, arg if arg is not None else [], sure=ek.pop("sure", 2.0 * self.yavas if not self.uzun else 6.0), sinir=ek.pop("sinir", 1_500_000 if not self.uzun else 8_000_000), izle=izle, **ek)
         for o in s.olay:
             self.olay.setdefault(o, 1)
         if self.sifre.KULLANILAN and len(self.gorulen_yazi) < 3000:
@@ -79,7 +80,8 @@ class Cozucu:
             return False
         y = False
         for w in (v, v[::2] if v.count(0) > len(v) * 0.3 else b""):
-            for x in self.m.b.desen.finditer(w):
+            acik = self.m.b.acik
+            for x in [*self.m.b.desen.finditer(w), *(acik.finditer(w) if acik else ())]:
                 f = x.group(0)
                 if b"  " in f or f in giren or self.statik(f) and "karşılaştırılan" not in yer or BOS_GOVDE.search(f):
                     continue
@@ -93,7 +95,7 @@ class Cozucu:
                 self.gorulen.add((f, nasil))
                 if f not in self.bulunan:
                     self.bulunan.add(f)
-                    self.m.flag_bul(f, self.i, nasil, yer)
+                    self.m.flag_bul(f, self.i, nasil, yer, zorla=bool(acik and acik.fullmatch(f)))
                     if re.search(rb"\{-\d{6,}\}$", f):
                         self.m.not_al(f"{f.decode()}: sayı eksi çıktı, çünkü programdaki çarpım 32 bite sığmadı. Kabul edilmezse aynı hesabı Python'da yap (Python'da taşma olmaz), çıkan sayıyı dene.")
         return y
@@ -221,7 +223,7 @@ class Cozucu:
         def kos(p):
             a, b = self._girdi([p] + list(ISARET[1:4]))
             self.kosu += 1
-            self.t.calis(b"\n".join(a) + b"\n" if a else b"", b, sure=2.0, sinir=2_000_000)
+            self.t.calis(b"\n".join(a) + b"\n" if a else b"", b, sure=2.0 * self.yavas, sinir=2_000_000)
 
         def puan(p):
             y = p.decode("latin-1")
@@ -231,7 +233,7 @@ class Cozucu:
         bic = re.search(b"(?i)" + re.escape(on[0]), self.i.v) if on else None
         bic = bic.group(0) if bic else on[0] if on else b""
         uz = self._uzunluk(lambda v: self.kos(*self._girdi([v] * 4), izle=True, sinir=400_000, sure=1.0)) or ()
-        for y, self.tek in self.denet.coz(kos, [b""] + on, min(self.son, time.time() + (45 if not self.uzun else 200)), puan, bicim=bic, ipucu=uz):
+        for y, self.tek in self.denet.coz(kos, [b""] + on, min(self.son, time.time() + (45 * self.yavas if not self.uzun else 200)), puan, bicim=bic, ipucu=uz, yavas=self.yavas):
             s = self.kos(*self._girdi([y] + list(ISARET[1:4])))
             v = self.bak(s, f"{nasil} ({y.decode('latin-1')})", [y])
             if self.kabul_mu(s, [y], "yazı", f"{nasil} ({y.decode('latin-1')})") or v:

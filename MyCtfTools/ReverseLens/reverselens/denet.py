@@ -10,6 +10,14 @@ from .izle import izle
 HARF = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 
+def hiz():
+    """Bilgisayar ne kadar yavaş? 1 = hızlı, 3 = üç kat yavaş (sanal makine, dolu işlemci). Süre sınırları buna göre uzar"""
+    t, d = time.perf_counter(), {}
+    for i in range(300_000):
+        d[i & 1023] = d.get(i & 1023, 0) + i
+    return min(3.0, max(1.0, (time.perf_counter() - t) / 0.026))
+
+
 def yurut(kos, p, zorla=True):
     """→ (Kayit, kısıtlar)"""
     with izle(p) as (y, pi, _):
@@ -56,13 +64,13 @@ def boylar(kos, on, son, en=72):
     yield from [L for n, L in sorted(c, key=lambda x: (-x[0], x[1]))][:6] + [L for n, L in sorted(c, key=lambda x: (say[x[0]], -x[0], x[1])) if n][:4]
 
 
-def coz(kos, onekler, son, puan=None, en=3, bicim=b"", ipucu=()):
+def coz(kos, onekler, son, puan=None, en=3, bicim=b"", ipucu=(), yavas=1.0):
     """kos(girdi) → programı yürütür. bicim: denetlenmeyen harflere yazılacak flag başı.
     ipucu: beklenen girdi boyları biliniyorsa önce onlar.
     Dönüş: aday girdiler (doğrulanmamış)"""
     for on in onekler:
         gor = set()
-        for L in itertools.chain([x for x in ipucu if len(on) + 1 < x < 200][:4], boylar(kos, on, min(son, time.time() + 20))):
+        for L in itertools.chain([x for x in ipucu if len(on) + 1 < x < 200][:4], boylar(kos, on, min(son, time.time() + 20 * yavas))):
             if time.time() > son:
                 return
             if L in gor:
@@ -75,7 +83,7 @@ def coz(kos, onekler, son, puan=None, en=3, bicim=b"", ipucu=()):
                 continue
             bas = {i: c for i, c in enumerate(on)}
             ter = {**dict(enumerate(bicim)), L - 1: 125} if bicim and L > len(bicim) + 1 else {}
-            s = Yay(y, min(son, time.time() + 15), lambda i: (bas[i],) if i in bas else range(32, 127), ter)
+            s = Yay(y, min(son, time.time() + 15 * yavas), lambda i: (bas[i],) if i in bas else range(32, 127), ter)
             try:
                 c = s.coz(k, en)
             except (TimeoutError, RecursionError, MemoryError):

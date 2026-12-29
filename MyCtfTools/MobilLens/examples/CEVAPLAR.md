@@ -11,6 +11,7 @@
 | `native_strcmp.apk` | `STMCTF{native_strcmp}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{native_strcmp}) |
 | `parcali_anahtar.apk` | `STMCTF{parcali_anahtar}` | com.kedi.kasa.Kasa sınıfındaki 8 fonksiyonun döndürdüğü parçaları birleştir, anahtar 4b6564694d616d617369323032362121 (Hex), bu anahtarla 'RNImH6P/gnv6Mi4KJ568PiVqyPePfoBGvd5JwQfckDU=' yazısını çöz (Base64 → AES-ECB) |
 | `parola_equals.apk` | `STMCTF{parola_equals}` | sayı dizisini al → diziyi çöz: 32 bitlik sayılar, XOR 0x2b |
+| `piksel_okuma.apk` | `STMCTF{piksel_okuma}` | programı sanal işlemcide yürüt |
 | `pin_ayar.apk` | `STMCTF{pin_ayar}` | com.kedi.h.MainActivity.flag fonksiyonunu doğrudan yürüt |
 | `pin_md5.apk` | `STMCTF{pin_md5}` | değişkenin değerini değiştir (Cheat Engine gibi): com.kedi.pin.MainActivity.tikla içinde (76. bayt) 0 ile karşılaştırılan değişken → 1, programın yazdığı  →  XOR (anahtar 0x66440e4b) |
 | `react_native.apk` | `STMCTF{react_native}` | APK içindeki assets/index.android.bundle  →  Koddaki yazı  →  Hex |

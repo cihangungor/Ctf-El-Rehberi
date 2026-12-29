@@ -1,5 +1,6 @@
 """Makine kodunda işlem çizgesi: x86/x64 komutları yürürken yazmaç ve bellekteki izlenen değerlerin
 gölgesi tutulur. C, C++ ve Assembly kaynakları böyle izlenir."""
+import functools
 import re
 
 import capstone
@@ -44,8 +45,11 @@ class Golge:
         self.B = {}                                 # adres → (düğüm, kaçıncı baytı)
         self.boy = {}                               # düğüm → yazıldığı boy
         self.bek, self.kars, self.son_yaz = None, None, None
-        self.md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64 if t.x64 else capstone.CS_MODE_32)
-        self.md.detail = True
+        if getattr(t, "golge_md", None) is None:        # komut çözümü bütün yürütmelerde ortak
+            t.golge_md, t.golge_kod = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64 if t.x64 else capstone.CS_MODE_32), {}
+            t.golge_md.detail = True
+            t.golge_md.reg_name = functools.lru_cache(None)(t.golge_md.reg_name)
+        self.md, self.kod = t.golge_md, t.golge_kod
         self.on, self.say = {}, 0
         self.p, self.r = _p[0][0] if _p[0] else (b"", [])
         n = len(self.p)
@@ -223,12 +227,15 @@ class Golge:
         i = self.on.get(a)
         if i is None:
             try:
-                i = next(self.md.disasm(bytes(uc.mem_read(a, n)), a, 1), 0)
+                v = bytes(uc.mem_read(a, n))
             except UcError:
-                i = 0
-            if i:
+                v = b""
+            i = self.kod.get((a, v))
+            if i is None:
+                i = next(self.md.disasm(v, a, 1), 0) if v else 0
+            if i and not isinstance(i, tuple):
                 i = (i, i.mnemonic.split()[-1], i.mnemonic.startswith("rep"), list(i.operands), [self.md.reg_name(r) for r in i.regs_access()[1]], bool(i.eflags & C.X86_EFLAGS_MODIFY_ZF) and i.id not in (C.X86_INS_CMP, C.X86_INS_TEST))
-            self.on[a] = i
+            self.on[a] = self.kod[a, v] = i
         if not i:
             return
         k, ad, rep, op, yz, zf = i

@@ -101,6 +101,7 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 | Parola AES gibi bir şifreyle karşılaştırılıyor | Uygulamanın kendi anahtarıyla geri çözer |
 | Şifre çözme anahtarı parçalanmış, kodda yanlış anahtar duruyor | Parçaları birleştirir, şifreli yazıyı çözer |
 | Uygulama bir fonksiyona sahte yazı veriyor (`fakekey`) | Yerine uygulamadaki diğer yazıları dener |
+| Flag bir resmin piksellerinden üretiliyor | Resmi okur, hesabı uygulamaya yaptırır |
 | Araya sahte flag konmuş (`flag{fake_flag}`) | `OLABİLİR` bölümüne ayırır, asıl flag'i aramayı sürdürür |
 | Kontrol `.so` dosyasında (`native`) | x86 veya x86_64 sürümünü sanal işlemcide yürütür |
 | Root, emülatör, debugger kontrolü | Sorun çıkarmaz, geçer |
@@ -131,7 +132,7 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 
 ## Denemen için
 
-`examples/` klasöründe denenmiş 17 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+`examples/` klasöründe denenmiş 18 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 
 ```bash
 mobillens quick examples/strings_acik.apk stmctf

@@ -8,10 +8,10 @@ from reverselens.jbcl import bayt_, bicim, dz, yz
 from reverselens.netvm import I8, Dizi, Kutu, NetHata, Nesne
 from reverselens.sanal import Bitti
 
-from . import ag
+from . import ag, pikseller
 from .dalvik import DalvikVm
 
-CERCEVE = re.compile(r"^(?:android|androidx|dalvik|com/google/android/(?:material|gms))/")
+CERCEVE = re.compile(r"^(?:android|androidx|dalvik|com/google/android/(?:material|gms)|com/scottyab/rootbeer)/")
 EKRAN = {"android/app/Activity", "android/app/ListActivity", "androidx/appcompat/app/AppCompatActivity", "android/support/v7/app/AppCompatActivity", "androidx/fragment/app/FragmentActivity", "android/support/v4/app/FragmentActivity", "androidx/activity/ComponentActivity", "android/app/Service", "android/app/Application", "android/content/BroadcastReceiver", "android/app/IntentService"}
 YASAM = {"onCreate", "onStart", "onResume", "onPause", "onStop", "onDestroy", "attachBaseContext", "onSaveInstanceState", "onPostCreate", "onRestart", "onCreateOptionsMenu", "onBackPressed", "finalize", "onViewCreated", "onAttachedToWindow", "onActivityResult", "onNewIntent"}
 GIRDILI = re.compile(r"EditText|AutoComplete|TextInput(?!Layout)|SearchView|PinView|Entry")
@@ -301,6 +301,9 @@ class AndroidVm(DalvikVm):
             v = self.gorunum.get(i)
             if v is None:
                 v = self.gor(i, ad.replace(".", "/"))
+            for x in (d.al("src"), d.al("srcCompat")):
+                if isinstance(x, tuple):
+                    v.d["kaynak_resim"] = x[1]
             m = d.al("text")
             m = self.apk.res.coz(m) if isinstance(m, tuple) and self.apk.res else m
             v.d["yazi"] = str(m) if m is not None and not isinstance(m, tuple) else v.d.get("yazi", "")
@@ -341,6 +344,24 @@ class AndroidVm(DalvikVm):
             return None
         if not CERCEVE.match(c) and k not in ("Context", "Activity"):
             return YOK
+        if k == "Resources" and u.startswith("getDrawable") or u == "getDrawable" and isinstance(a[-1], int):
+            return pikseller.cizim(self, next(z for z in a if isinstance(z, int)))
+        if c.startswith("android/graphics/"):
+            y = pikseller.cagir(self, k, u, o, a, q, dn, YOK)
+            if y is not YOK:
+                return y
+        if u in ("setImageResource", "setBackgroundResource", "setImageBitmap", "setImageDrawable") and isinstance(o, Nesne):
+            o.d["cizim"] = pikseller.cizim(self, x) if isinstance(x, int) else x
+            return None
+        if u in ("getDrawable", "getBackground") and isinstance(o, Nesne) and not a:
+            y = o.d.get("cizim") or o.d.get("kaynak_resim")
+            if isinstance(y, int):
+                y = pikseller.cizim(self, y)
+            if isinstance(y, Nesne) and y.tip == pikseller.BM:
+                z = Nesne(pikseller.BD)
+                z.d["bitmap"] = y
+                return z
+            return y
         if k == "Log":
             self.yazdir(f"{yz(self, a[0])}: {yz(self, a[1])}" if len(a) > 1 else yz(self, x))
             s.olay.append(("log", yz(self, a[1]) if len(a) > 1 else ""))
@@ -507,8 +528,6 @@ class AndroidVm(DalvikVm):
             y.d["dosya"] = x
             s.olay.append(("adres", yz(self, x)))
             return y
-        if k == "Color":
-            return 0
         if k in ("Handler", "Looper") and dn[0] == "L":
             return Nesne(dn.strip("L;"))
         if u in ("isConnected", "isConnectedOrConnecting", "isAvailable", "hasCapability", "hasTransport"):
@@ -616,6 +635,8 @@ class AndroidVm(DalvikVm):
             o.d["ek"] = dict(ar[0].d.get("ek", {})) if ar and isinstance(ar[0], Nesne) and "ek" in ar[0].d else {}
         elif k == "Bundle" and o is not None:
             o.d["ek"] = {}
+        elif k in ("Canvas", "BitmapDrawable") and o is not None:
+            o.d["bitmap"] = next((x for x in ar if isinstance(x, Nesne) and x.tip == pikseller.BM), None)
         elif c.startswith("android/widget/") or c.startswith("androidx/appcompat/widget/"):
             o.d.update(yazi="", kim=id(o))
         return None
@@ -631,6 +652,8 @@ class AndroidVm(DalvikVm):
             return {"SDK_INT": 30, "RELEASE": "11", "SDK": "30"}.get(u, self.sifir(t) if t in "IJZ" else "")
         if c == "android/os/Build":
             return {"MODEL": "Pixel 4", "MANUFACTURER": "Google", "BRAND": "google", "PRODUCT": "flame", "DEVICE": "flame", "HARDWARE": "flame", "FINGERPRINT": "google/flame/flame:11/RQ3A/1:user/release-keys", "TAGS": "release-keys", "BOARD": "flame", "SERIAL": "unknown", "ID": "RQ3A"}.get(u, "")
+        if c == "android/graphics/Color":
+            return pikseller.w32(pikseller.RENK.get(u, 0))
         if c == "kotlin/Unit" and c not in self.S:
             return Nesne("kotlin/Unit")
         if c.split("/")[-1].startswith("R$") and self.apk.res:                 # R sınıfı DEX'te yoksa ad ile bul

@@ -96,10 +96,13 @@ class Bicim:
             on = b"" if self.verildi else rb"\w{0,20}"
             secenek = b"|".join(re.escape(a.encode()) for a in sorted(self.parantezli, key=len, reverse=True))
             desenler.append(on + b"(?:" + secenek + rb")[ \t]{0,3}\{" + govde + rb"\}")
+            desenler.append(b"(?:" + secenek + rb")=\{[\w!?@.$+\-]{6,120}\}")       # FLAG={...}
         for a in self.parantezsiz:
             desenler.append(re.escape(a.encode()) + rb"[ \t]?[\w.\-]{4,200}")
         self.desen = re.compile(b"(?i)" + b"|".join(b"(?:" + d + b")" for d in desenler))
         self.genel = re.compile(rb"(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9_]{1,24}\{" + rb"[^{}\r\n]{3,200}" + rb"\}")
+        # Format verilmediyse programın çalışırken ürettiği SKYSEC{...}, HM2024{...}: adı bilinmese de flag'dir
+        self.acik = None if self.verildi else re.compile(rb"(?<![A-Za-z0-9_])[A-Z][A-Z0-9]{2,15}\{(?=[^{}]*[_\d])[\w!?@.$+\-]{8,120}\}")
         if self.parantezli:
             self.yarim = re.compile(b"(?i)(?:" + secenek + rb")[ \t]{0,3}\{[^{}\r\n]{2,300}(?=[\r\n]|$)")
         else:
@@ -132,7 +135,7 @@ class Bicim:
         ad, govde = yazi[:i], yazi[i + 1:-1]
         if tekrar(ad, govde) or len(zincir) >= 2 and "XOR" in " ".join(zincir) and re.fullmatch(r"[A-Z]{1,5}|[a-z]{1,5}", govde):
             return None                         # gürültü
-        if any(z.startswith("Yalnızca") for z in zincir) and "__" in yazi:
+        if any(z.startswith("Yalnızca") for z in zincir) and ("__" in yazi or len(govde) < 4):
             return None                         # asıl flag'in ayıklanmış artığı
         if not self.verildi and len(ad.strip()) <= 5 and ad.strip().lower() not in BILINEN and any(z.startswith("Affine") for z in zincir):
             return None                         # QCTF{u34os...}: 312 anahtardan biri "ctf" tutturmuş
@@ -152,7 +155,7 @@ class Bicim:
         """'kesin' / 'olasi' / None (gösterme)"""
         yazi = flag.decode("utf-8", "replace")
         i = yazi.find("{")
-        ad, govde = (yazi[:i].strip().lower(), yazi[i + 1:-1]) if i >= 0 else ("", yazi)
+        ad, govde = (yazi[:i].strip(" \t=").lower(), yazi[i + 1:-1]) if i >= 0 else ("", yazi)
         if yazdirilabilir(flag) < 0.99 or "\ufffd" in yazi:
             return None
         if cozuldu and re.search(r"\s{4}|(?:[0-9a-f]{4} ){3}|[0-9a-f]{6,8}:|:[0-9a-f]{6,8}(?![0-9a-f])", govde):
