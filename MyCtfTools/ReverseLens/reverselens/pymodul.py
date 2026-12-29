@@ -362,6 +362,9 @@ def _bb(vm, x):
     return bytes(x)
 
 
+_yuklu = {}
+
+
 def _sar(vm, m, adlar, on=""):
     """Zararsız modülün seçilen işlevlerini VM'e aç"""
     c = {}
@@ -448,6 +451,14 @@ def modul(vm, ad):
         from . import python_
 
         def yukle(x):
+            a = (bytes(x), vm.surum)
+            if a not in _yuklu:
+                if len(_yuklu) >= 32:
+                    _yuklu.pop(next(iter(_yuklu)))
+                _yuklu[a] = yukle_(x)
+            return _yuklu[a]
+
+        def yukle_(x):
             k = python_.her_surum(bytes(x), vm.surum)
             if k is None:
                 try:

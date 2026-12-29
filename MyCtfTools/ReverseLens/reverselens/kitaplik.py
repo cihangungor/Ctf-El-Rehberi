@@ -35,13 +35,15 @@ def akis_icerik(x64):
     v = bytearray(0x110)
     if x64:
         struct.pack_into("<Q", v, 0, AKIS_VT + 0x40)
-        struct.pack_into("<Q", v, 0xE0, AKIS_CT + 0x400)
+        v[0xE0:0xE2] = b" \1"                        # doldurma harfi
+        struct.pack_into("<I", v, 24, 0x1002)        # dec | skipws
         struct.pack_into("<Q", v, 0xE8, AKIS_CT + 0x400)
         struct.pack_into("<Q", v, 0xF0, AKIS_CT)
     else:
         struct.pack_into("<I", v, 0, AKIS_VT + 0x40)
-        for i in (0x74, 0x78):
-            struct.pack_into("<I", v, i, AKIS_CT + 0x400)
+        v[0x74:0x76] = b" \1"
+        struct.pack_into("<I", v, 12, 0x1002)
+        struct.pack_into("<I", v, 0x78, AKIS_CT + 0x400)
         struct.pack_into("<I", v, 0x7C, AKIS_CT)
     return bytes(v)
 
@@ -149,6 +151,7 @@ def bul(ad, win, x64):
             g = cpp(a, False)
             return (lambda t: _uye(t, g)) if g else (lambda t: _uye(t, lambda t: bilinmeyen(t, a))), uye_arg(a)
         if a.startswith("_Z"):
+            a = {"_Znwy": "_Znwm", "_Znay": "_Znam", "_ZdlPvy": "_ZdlPvm", "_ZdaPvy": "_ZdaPvm"}.get(a, a)
             return cpp(a, x64), 0
         g = W.get(a) or F.get(a) or F.get(a.lstrip("_")) or (W.get(a[:-1]) if a[-1:] in "AW" else None)
         return g, n
@@ -200,6 +203,81 @@ def s64(x):
 
 def yaz(t, b):
     t.yazdir(b)
+
+
+def _ios(t, a):
+    """ostream → ios_base adresi"""
+    v = t.say(a)
+    d = t.say(v - 3 * t.n, isaret=True) if v else 0
+    return a + d if -4096 < d < 4096 else a
+
+
+def cbicim(t, b, sayi=True):
+    """cout << hex << setw(2) << setfill('0'): genişlik ve doldurma harfi"""
+    o = _ios(t, t.arg(0))
+    n = t.n
+    g = t.say(o + 2 * n)
+    if 0 < g < 4096:
+        t.koy_say(o + 2 * n, 0)
+        d = t.bellek(o + (0xE0 if n == 8 else 0x74), 2)
+        d = d[:1] if d[1:] == b"\1" else b" "
+        sol = t.say(o + 3 * n, 4) & 0xB0 == 0x20
+        ic = 0
+        if sayi and t.say(o + 3 * n, 4) & 0xB0 == 0x10:                 # internal: işaretten sonra doldur
+            ic = 1 if b[:1] in (b"-", b"+") else 2 if b[:2] in (b"0x", b"0X") else 0
+        b = b.ljust(g, d) if sol else b[:ic] + b[ic:].rjust(g - ic, d)
+    return b
+
+
+def yaz_sayi(t, x, boy):
+    """Tam sayı: hex / oct / dec, showbase, uppercase"""
+    f = t.say(_ios(t, t.arg(0)) + 3 * t.n, 4)
+    if f & 0x48:
+        x &= (1 << 8 * boy) - 1
+        b = b"%x" % x if f & 8 else b"%o" % x
+        if f & 0x200 and x:
+            b = (b"0x" if f & 8 else b"0") + b
+        b = b.upper() if f & 0x4000 else b
+    else:
+        b = (b"+" if f & 0x800 and x >= 0 else b"") + b"%d" % x
+    yaz(t, cbicim(t, b))
+    return t.arg(0)
+
+
+def yaz_yazi(t, b):
+    yaz(t, cbicim(t, b, False))
+    return t.arg(0)
+
+
+def yaz_kesir(t, x):
+    o = _ios(t, t.arg(0))
+    f, p = t.say(o + 3 * t.n, 4), t.say(o + t.n)
+    p = p if 0 < p < 100 or p == 0 and f & 0x104 else 6
+    b = b"%.*f" % (p, x) if f & 4 else b"%.*e" % (p, x) if f & 0x100 else b"%.*g" % (p, x)
+    yaz(t, cbicim(t, b))
+    return t.arg(0)
+
+
+def ios_cagir(t):
+    """cout << std::hex: programın içindeki std::hex(ios_base&) çağrılır, sonra ostream& döner"""
+    a, f, sp = t.arg(0), t.arg(1), t.r("sp")
+    if t.x64:
+        c = b"\x48\xbc" + struct.pack("<Q", sp) + b"\x48\xb8" + struct.pack("<Q", a) + b"\xc3"
+    else:
+        c = b"\xbc" + struct.pack("<I", sp) + b"\xb8" + struct.pack("<I", a) + b"\xc3"
+    y = t.zincir_son
+    t.koy(y, c)
+    t.zincir_son += len(c) + 15 & ~15
+    t.cagir(f, _ios(t, a), don=y)
+    return None
+
+
+def _cift(t):
+    """double parametre"""
+    if t.x64:
+        from unicorn import x86_const as X
+        return struct.unpack("<d", (t.uc.reg_read(X.UC_X86_REG_XMM1 if t.win else X.UC_X86_REG_XMM0) & (1 << 64) - 1).to_bytes(8, "little"))[0]
+    return struct.unpack("<d", struct.pack("<II", t.arg(1), t.arg(2)))[0]
 
 
 # ==================== yazı ve bellek ====================
@@ -1284,7 +1362,13 @@ def _(t):
     return None if don else 0
 
 
-F["pthread_join"] = F["pthread_mutex_lock"] = F["pthread_mutex_unlock"] = F["atexit"] = F["__cxa_atexit"] = F["__cxa_finalize"] = F["_onexit"] = F["__gmon_start__"] = F["setlocale"] = F["_bos"] = F["mprotect"] = F["munmap"] = F["prctl"] = F["_ITM_registerTMCloneTable"] = lambda t: 0
+F["pthread_join"] = F["pthread_mutex_lock"] = F["pthread_mutex_unlock"] = F["atexit"] = F["__cxa_atexit"] = F["__cxa_finalize"] = F["_onexit"] = F["__gmon_start__"] = F["_bos"] = F["mprotect"] = F["munmap"] = F["prctl"] = F["_ITM_registerTMCloneTable"] = lambda t: 0
+
+
+@f("setlocale")
+def _(t):
+    t.koy(0x71013180, b"C\0")
+    return 0x71013180
 
 
 @f("localeconv")
@@ -1359,18 +1443,77 @@ def _uye(t, g):
         t.this = False
 
 
+def _agac_ekle(t):
+    """std::map / std::set düğüm ekleme (yeniden dengelemeden)"""
+    sol, x, p, h, n = t.arg(0) & 255, t.arg(1), t.arg(2), t.arg(3), t.n
+    t.koy_say(x + n, p)
+    t.koy_say(x + 2 * n, 0)
+    t.koy_say(x + 3 * n, 0)
+    if sol:
+        t.koy_say(p + 2 * n, x)
+        if p == h:
+            t.koy_say(h + n, x)
+            t.koy_say(h + 3 * n, x)
+        elif p == t.say(h + 2 * n):
+            t.koy_say(h + 2 * n, x)
+    else:
+        t.koy_say(p + 3 * n, x)
+        if p == t.say(h + 3 * n):
+            t.koy_say(h + 3 * n, x)
+
+
+def _agac_git(t, sag, sol):
+    """Sıradaki (veya önceki) düğüm"""
+    x, n, g = t.arg(0), t.n, lambda a, k: t.say(a + k * t.n)
+    if sol == 3 and t.say(x, 4) == 0 and g(g(x, 1), 1) == x:            # end() öncesi: en büyük
+        return g(x, 3)
+    if g(x, sag):
+        x = g(x, sag)
+        for _ in range(100_000):
+            if not g(x, sol):
+                break
+            x = g(x, sol)
+        return x
+    y = g(x, 1)
+    for _ in range(100_000):
+        if x != g(y, sag):
+            break
+        x, y = y, g(y, 1)
+    assert n
+    return y if g(x, sag) != y or sag == 2 else x
+
+
 def cpp(ad, x64=True):
     """iostream ve std::string'in dışarıdan alınan işlevleri (adına bakarak)"""
-    e = {"_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc": lambda t: (yaz(t, t.cyazi(t.arg(1))), t.arg(0))[1],
-         "_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_c": lambda t: (yaz(t, bytes([t.arg(1) & 255])), t.arg(0))[1],
-         "_ZSt16__ostream_insertIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_PKS3_l": lambda t: (yaz(t, t.bellek(t.arg(1), min(t.arg(2), 1 << 20))), t.arg(0))[1],
-         "_ZSt16__ostream_insertIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_PKS3_i": lambda t: (yaz(t, t.bellek(t.arg(1), min(t.arg(2), 1 << 20))), t.arg(0))[1],
+    e = {"_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc": lambda t: yaz_yazi(t, t.cyazi(t.arg(1))),
+         "_ZSt16__ostream_insertIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_PKS3_l": lambda t: yaz_yazi(t, t.bellek(t.arg(1), min(t.arg(2), 1 << 20))),
+         "_ZSt16__ostream_insertIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_PKS3_i": lambda t: yaz_yazi(t, t.bellek(t.arg(1), min(t.arg(2), 1 << 20))),
          "_ZSt4endlIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_": lambda t: (yaz(t, b"\n"), t.arg(0))[1],
-         "_ZNSolsEi": lambda t: (yaz(t, b"%d" % s32(t.arg(1))), t.arg(0))[1], "_ZNSolsEj": lambda t: (yaz(t, b"%d" % (t.arg(1) & 0xFFFFFFFF)), t.arg(0))[1],
-         "_ZNSolsEl": lambda t: (yaz(t, b"%d" % s64(t.arg(1))), t.arg(0))[1], "_ZNSolsEm": lambda t: (yaz(t, b"%d" % t.arg(1)), t.arg(0))[1],
-         "_ZNSo9_M_insertImEERSoT_": lambda t: (yaz(t, b"%d" % t.arg(1)), t.arg(0))[1], "_ZNSo9_M_insertIlEERSoT_": lambda t: (yaz(t, b"%d" % s64(t.arg(1))), t.arg(0))[1],
          "_ZNSo3putEc": lambda t: (yaz(t, bytes([t.arg(1) & 255])), t.arg(0))[1], "_ZNSo5writeEPKcl": lambda t: (yaz(t, t.bellek(t.arg(1), min(t.arg(2), 1 << 20))), t.arg(0))[1],
-         "_ZNSo5flushEv": lambda t: t.arg(0)}
+         "_ZNSo5flushEv": lambda t: t.arg(0), "_ZNSolsEPFRSt8ios_baseS0_E": ios_cagir, "_ZNSirsEPFRSt8ios_baseS0_E": ios_cagir,
+         "_ZNSolsEd": lambda t: yaz_kesir(t, _cift(t)), "_ZNSo9_M_insertIdEERSoT_": lambda t: yaz_kesir(t, _cift(t)),
+         "_ZNSolsEb": lambda t: yaz_yazi(t, b"true" if t.arg(1) & 255 else b"false") if t.say(_ios(t, t.arg(0)) + 3 * t.n, 4) & 1 else yaz_sayi(t, t.arg(1) & 255, 1),
+         "_ZSt29_Rb_tree_insert_and_rebalancebPSt18_Rb_tree_node_baseS0_RS_": _agac_ekle, "_ZSt18_Rb_tree_incrementPSt18_Rb_tree_node_base": lambda t: _agac_git(t, 3, 2), "_ZSt18_Rb_tree_incrementPKSt18_Rb_tree_node_base": lambda t: _agac_git(t, 3, 2),
+         "_ZSt18_Rb_tree_decrementPSt18_Rb_tree_node_base": lambda t: _agac_git(t, 2, 3), "_ZSt18_Rb_tree_decrementPKSt18_Rb_tree_node_base": lambda t: _agac_git(t, 2, 3)}
+    e["_ZNSo9_M_insertIbEERSoT_"] = e["_ZNSolsEb"]
+    m = re.fullmatch(r"_ZNSo(?:lsE|9_M_insertI)([ijlmxyst])(?:EERSoT_)?", ad)
+    if m:
+        def g(t, c=m.group(1)):
+            n = {"i": 4, "j": 4, "s": 2, "t": 2, "x": 8, "y": 8}.get(c, t.n)
+            x = t.arg(1) | (t.arg(2) << 32 if n > t.n else 0)
+            x &= (1 << 8 * n) - 1
+            return yaz_sayi(t, x - (1 << 8 * n) if c in "ilxs" and x >> 8 * n - 1 else x, n)
+        return g
+    if re.fullmatch(r"_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_[cah]|_ZStlsIcSt11char_traitsIcEERSt13basic_ostreamIT_T0_ES6_(?:c|S3_)", ad):
+        return lambda t: yaz_yazi(t, bytes([t.arg(1) & 255]))
+    if ad.endswith("St5_Setw"):
+        return lambda t: (t.koy_say(_ios(t, t.arg(0)) + 2 * t.n, t.arg(1) & 0xFFFFFFFF), t.arg(0))[1]
+    if "St8_Setfill" in ad:
+        return lambda t: (t.koy(_ios(t, t.arg(0)) + (0xE0 if t.n == 8 else 0x74), bytes([t.arg(1) & 255, 1])), t.arg(0))[1]
+    if ad.endswith("St8_Setbase"):
+        return lambda t: (t.koy_say(_ios(t, t.arg(0)) + 3 * t.n, t.say(_ios(t, t.arg(0)) + 3 * t.n, 4) & ~0x4A | {16: 8, 8: 0x40}.get(t.arg(1) & 0xFFFFFFFF, 2), 4), t.arg(0))[1]
+    if ad.endswith("St13_Setprecision"):
+        return lambda t: (t.koy_say(_ios(t, t.arg(0)) + t.n, t.arg(1) & 0xFFFFFFFF), t.arg(0))[1]
     if ad in e:
         return e[ad]
     if ad == "_ZNSolsEPFRSoS_E":                    # cout << endl
@@ -1414,6 +1557,9 @@ def cpp(ad, x64=True):
             return lambda t: 1
         return F.get(ad)
     son = ad.split(S[1:])[-1] if S[1:] in ad else ""
+    if x64:                                         # 64 bit MinGW'de size_t: unsigned long long
+        for _ in range(3):
+            son = re.sub(r"(?<=[EmcPKR_])y(?![a-z])|(?<=[EmR])y(?=[mycP]|$)", "m", son)
     if not x64:                                     # 32 bitte size_t: unsigned int
         son = re.sub(r"(?<=[A-Za-z_])j", "m", son)
     i = lambda x: son.startswith(x)
@@ -1504,6 +1650,34 @@ def cpp(ad, x64=True):
         return g
     if i("ixEm") or i("2atEm") or i("ixEj"):
         return lambda t: t.say(t.arg(0)) + t.arg(1)
+    if i("12_M_constructEmc") or i("12_M_constructEjc"):
+        def g(t):
+            v = bytes([t.arg(2) & 255]) * min(t.arg(1), 1 << 20)
+            p = t.arg(0) + 2 * t.n if len(v) < 16 else t.ayir(len(v) + 1)
+            if len(v) > 15:
+                t.koy_say(t.arg(0) + 2 * t.n, len(v))
+            t.koy_say(t.arg(0), p)
+            t.koy(p, v + b"\0")
+            t.koy_say(t.arg(0) + t.n, len(v))
+        return g
+    if i("5eraseEmm") or i("8_M_eraseEmm"):
+        return lambda t: (lambda v, k, n: _syaz(t, t.arg(0), v[:k] + (v[k + n:] if n < len(v) else b"")))(_sy(t, t.arg(0)), t.arg(1), t.arg(2))
+    if i("6appendEmc") or i("14_M_replace_auxEmmmc"):
+        def g(t):
+            v = _sy(t, t.arg(0))
+            if i("6append"):
+                return _syaz(t, t.arg(0), v + bytes([t.arg(2) & 255]) * min(t.arg(1), 1 << 20))
+            k, n = t.arg(1), t.arg(2)
+            return _syaz(t, t.arg(0), v[:k] + bytes([t.arg(4) & 255]) * min(t.arg(3), 1 << 20) + v[k + n:])
+        return g
+    if i("7replaceEmmRKS4_") or i("7replaceEmmPKc") and not i("7replaceEmmPKcm"):
+        return lambda t: (lambda v, k, n: _syaz(t, t.arg(0), v[:k] + (_sy(t, t.arg(3)) if "RKS4_" in son else t.cyazi(t.arg(3))) + v[k + n:]))(_sy(t, t.arg(0)), t.arg(1), t.arg(2))
+    if i("4swapERS4_"):
+        def g(t):
+            a, b = _sy(t, t.arg(0)), _sy(t, t.arg(1))
+            _syeni(t, t.arg(0), b)
+            _syeni(t, t.arg(1), a)
+        return g
     if i("5beginEv") or i("4dataEv"):
         return lambda t: t.say(t.arg(0))
     if i("3endEv"):
@@ -1513,7 +1687,7 @@ def cpp(ad, x64=True):
     if i("7reserveE"):
         return lambda t: 0
     if ad.startswith("_ZStlsIcSt11char_traitsIcESaIcE") or ad.startswith("_ZStlsI"):
-        return lambda t: (yaz(t, _sy(t, t.arg(1))), t.arg(0))[1]
+        return lambda t: yaz_yazi(t, _sy(t, t.arg(1)))
     if ad.startswith("_ZSteqI"):
         def g(t):
             a, b = _sy(t, t.arg(0)), t.cyazi(t.arg(1)) if "PKS5_" in ad or "PKT_" in ad else _sy(t, t.arg(1))

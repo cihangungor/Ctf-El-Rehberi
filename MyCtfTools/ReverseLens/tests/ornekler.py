@@ -3,6 +3,7 @@ Gerekenler: gcc, gcc-multilib, mingw-w64, mono-mcs, default-jdk, upx-ucl
 Bayrak her zaman STMCTF{dosya_adı}"""
 import base64
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -136,6 +137,61 @@ with open("Kontrol.java", "w") as f:
     f.write('import java.util.*;public class Kontrol{static final int[] H={%s};static boolean dene(String s){if(s.length()!=H.length)return false;for(int i=0;i<H.length;i++)if((s.charAt(i)^(i*2+1))!=H[i])return false;return true;}public static void main(String[] a){System.out.println("Flag:");System.out.println(dene(new Scanner(System.in).nextLine())?"Dogru":"Hatali");}}' % ",".join(str(ord(h) ^ (i * 2 + 1)) for i, h in enumerate(B(a))))
 calis("javac", "Kontrol.java")
 calis("jar", "cfe", os.path.join(K, a + ".jar"), "Kontrol", "Kontrol.class")
+
+# ---- girdiyi blok blok şifreleyip karşılaştıran denetimler
+a = "tea_blok_sifreli"
+W, tk = 0xFFFFFFFF, (0xDEAD, 0xBEEF, 0xCAFE, 0xBABE)
+v = b""
+for i in range(0, 24, 8):
+    p, r = struct.unpack("<II", B(a).encode()[i:i + 8])
+    t = 0
+    for _ in range(32):
+        t = t + 0x9E3779B9 & W
+        p = p + ((r << 4) + tk[0] ^ r + t ^ (r >> 5) + tk[1]) & W
+        r = r + ((p << 4) + tk[2] ^ p + t ^ (p >> 5) + tk[3]) & W
+    v += struct.pack("<II", p, r)
+with open("tea.c", "w") as f:
+    f.write("""#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+static const uint32_t K[4]={0xdead,0xbeef,0xcafe,0xbabe};static const unsigned char T[]={%s};
+static void enc(uint32_t*v){uint32_t a=v[0],b=v[1],s=0;for(int i=0;i<32;i++){s+=0x9E3779B9;a+=((b<<4)+K[0])^(b+s)^((b>>5)+K[1]);b+=((a<<4)+K[2])^(a+s)^((a>>5)+K[3]);}v[0]=a;v[1]=b;}
+int main(){char b[64]={0};printf("Parola: ");scanf("%%63s",b);if(strlen(b)!=sizeof(T)){puts("Yanlis");return 1;}for(int i=0;i<sizeof(T);i+=8)enc((uint32_t*)(b+i));if(memcmp(b,T,sizeof(T))){puts("Yanlis");return 1;}puts("Dogru, tebrikler");}
+""" % ",".join(map(str, v)))
+calis("gcc", "-O2", "-s", "-w", "tea.c", "-o", os.path.join(K, a))
+a = "java_xorshift"
+s = B(a).ljust(24, "\0").encode()
+v = []
+for i in range(0, 24, 8):
+    h = int.from_bytes(s[i:i + 8], "big")
+    h ^= h << 13 & (1 << 64) - 1
+    h ^= h >> 7
+    h ^= h << 17 & (1 << 64) - 1
+    v.append(h - (1 << 64) if h >> 63 else h)
+with open("Kasa.java", "w") as f:
+    f.write('public class Kasa{public static void main(String[] a){System.out.print("Anahtar: ");String k=new java.util.Scanner(System.in).nextLine();long[] t={%s};if(k.length()!=%d){System.out.println("Yanlis");return;}byte[] b=java.util.Arrays.copyOf(k.getBytes(),24);for(int i=0;i<3;i++){long h=0;for(int j=0;j<8;j++)h=h<<8|(b[i*8+j]&0xff);h^=h<<13;h^=h>>>7;h^=h<<17;if(h!=t[i]){System.out.println("Yanlis");return;}}System.out.println("Dogru anahtar");}}' % (",".join(f"{x}L" for x in v), len(B(a))))
+calis("javac", "Kasa.java")
+calis("jar", "cfe", os.path.join(K, a + ".jar"), "Kasa", "Kasa.class")
+a = "cpp_parola"
+with open("p.cpp", "w") as f:
+    f.write('#include <iostream>\n#include <string>\nusing namespace std;int main(){string h("%s",%d),s,t;cout<<"Parola: ";getline(cin,s);for(size_t i=0;i<s.size();i++)t+=char((s[i]^0x5d)+(int)(i%%4));if(t==h)cout<<"Dogru parola"<<endl;else cout<<"Yanlis"<<endl;}' % ("".join("\\x%02x" % ((ord(c) ^ 0x5D) + i % 4) + '""' for i, c in enumerate(B(a))), len(B(a))))
+calis("x86_64-w64-mingw32-g++", "-Os", "-s", "-static", "p.cpp", "-o", os.path.join(K, a + ".exe"))
+
+# ---- oyunlar: skor yetmeyince flag çıkmaz
+a = "oyun_skor"
+c(a, """#include <stdlib.h>
+#include <time.h>
+int skor=0;unsigned char d[]={%s};
+int main(){srand(time(0));int t;for(int tur=0;tur<10;tur++){int s=rand()%%100000;printf("Tahmin: ");if(scanf("%%d",&t)!=1)break;if(t==s){skor++;puts("Bildin");}else puts("Bilemedin");}
+printf("Skor %%d\\n",skor);if(skor>=31337){for(int i=0;i<sizeof d;i++)putchar(d[i]^((skor>>(i%%7))&0xff));puts("");}else puts("Kaybettin");}""" % ",".join(str(ord(x) ^ 31337 >> i % 7 & 255) for i, x in enumerate(B(a))), "", "gcc", "-O1")
+a = "oyun_motor"
+with open("oyun.cs", "w") as f:
+    f.write("""using System;
+public class Oyuncu{public int para;public int anahtar;int[] d={%s};
+public void Update(){if(para>=1000000){if(anahtar==3)Goster();else Console.WriteLine("anahtar eksik");}}
+void Goster(){string s="";for(int i=0;i<d.Length;i++)s+=(char)(d[i]^(para/1000+anahtar*i&127));Console.WriteLine(s);}}
+public class P{public static void Main(){Console.WriteLine("Oyun motoru bulunamadi");}}""" % ",".join(str(ord(x) ^ 1000 + 3 * i & 127) for i, x in enumerate(B(a))))
+calis("mcs", "oyun.cs", "-out:" + os.path.join(K, a + ".exe"))
 
 # ---- betikler
 a = "javascript_karisik"

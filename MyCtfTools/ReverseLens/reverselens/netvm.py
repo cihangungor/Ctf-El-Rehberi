@@ -2,6 +2,7 @@
 
 
 import math
+import operator
 import struct
 import time
 
@@ -193,16 +194,18 @@ class NetVm(Vm):
         o.d["yol"] = {"CurrentUser": "HKCU", "LocalMachine": "HKLM", "ClassesRoot": "HKCR", "Users": "HKU"}.get(ad, ad)
         return o
 
-    def ornek(self, tip):
-        """Sınıftan nesne: argümansız kurucusu varsa çağırılır"""
+    def ornek(self, tip, der=0):
+        """Sınıftan nesne: argümansız kurucusu yoksa en kısa olanı boş değerlerle çağrılır"""
         o = Nesne(tip)
-        for n in self.yon.get((tip, ".ctor"), []):
-            if not self.yukle(n)[4][2]:
-                try:
-                    self.cagir(n, [o])
-                except NetHata:
-                    pass
-                break
+        n = min(((len(self.yukle(n)[4][2]), n) for n in self.yon.get((tip, ".ctor"), [])), default=None)
+        if n:
+            try:
+                p = []
+                for t in self.yukle(n[1])[4][2]:
+                    p.append(self.ornek(t, der + 1) if (t, ".ctor") in self.yon and der < 2 else "" if t == "string" else 0 if t in SARMA else 0.0 if t in ("double", "float") else None)
+                self.cagir(n[1], [o] + p)
+            except (NetHata, TypeError, AttributeError, KeyError, IndexError, ValueError):
+                pass
         return o
 
     def formlar(self):
@@ -252,6 +255,30 @@ class NetVm(Vm):
         if t in self.ust and self.ust[t] == "System.Enum":
             return 0
         return None
+
+    def _degis(self, yer, x, q, L, i, V, A):
+        """Karşılaştırılan sayının geldiği alanı veya yerel değişkeni bul, yeni değeri oraya da yaz"""
+        if not isinstance(x, (int, float)) or not isinstance(q, (int, float)):
+            return x, q
+        g = []
+        for b, ad, d, _ in L[max(0, i - 10):i][::-1]:
+            if ad == "ldfld":
+                g.append(("alan", self.M.uye(d)[3]))
+            elif ad == "ldsfld":
+                g.append(("statik", tuple(self.M.uye(d)[2:4])))
+            elif ad in ("call", "callvirt"):
+                g.append(("metot", str(self.M.uye(d)[3]).removeprefix("get_")))
+            elif ad.startswith(("ldloc", "ldarg")) and not ad.startswith(("ldloca", "ldarga")):
+                g.append((ad[:5], d if d is not None else int(ad[-1])))
+            elif ad[:2] in ("br", "be", "bn", "bl", "bg") or ad.startswith("st"):
+                break
+
+        def ek(tur, ad, eski, yeni):
+            l_ = V if tur == "ldloc" else A
+            if ad < len(l_) and isinstance(l_[ad], (int, float)) and l_[ad] == eski:
+                l_[ad] = yeni
+                return True
+        return self.degis(yer, x, q, g, [o for o in (*A, *V) if isinstance(o, Nesne)], self.st, ek)
 
     def _yurut(self, n, k, A):
         L, yer, yerel, ist, (_, donus, prm), statik = k
@@ -326,6 +353,8 @@ class NetVm(Vm):
                         y = y == (q == "brtrue")
                     else:
                         y2, x = pop(), pop()
+                        if taban | b in self.deger:
+                            x, y2 = self._degis(taban | b, x, y2, L, i - 1, V, A)
                         y = self.kars(q[1:], x, y2, ".un" in ad, taban | b)
                     if taban | b in yama:
                         y = not y
@@ -334,6 +363,8 @@ class NetVm(Vm):
                     s.blok.add(taban | (d if y else nx))
                 elif ad in ("ceq", "cgt", "cgt.un", "clt", "clt.un"):
                     y2, x = pop(), pop()
+                    if taban | b in self.deger:
+                        x, y2 = self._degis(taban | b, x, y2, L, i - 1, V, A)
                     push(int(self.kars(ad[1:3], x, y2, ad.endswith("un"), taban | b)))
                 elif ad == "switch":
                     x = pop()
@@ -541,7 +572,9 @@ class NetVm(Vm):
                 self.kiyas(int(x), int(y), yer)
                 if isaretsiz and q != "ne":
                     x, y = u(x), u(y)
-            return {"eq": x == y, "ne": x != y, "ge": x >= y, "gt": x > y, "le": x <= y, "lt": x < y}[q]
+            else:
+                self.kiyas(x, y, yer)
+            return KIYAS[q](x, y)
         if isinstance(x, tuple) or isinstance(y, tuple):
             return (x == y) == (q == "eq")
         x, y = (0 if x is None else x), (0 if y is None else y)
@@ -673,5 +706,6 @@ class NetVm(Vm):
         return cagir(self, tip, ad, o, a, p, donus)
 
 
+KIYAS = {"eq": operator.eq, "ne": operator.ne, "lt": operator.lt, "ge": operator.ge, "gt": operator.gt, "le": operator.le}
 IKILI = {"add": "+", "sub": "-", "mul": "*", "div": "/", "div.un": "/", "rem": "%", "rem.un": "%", "and": "&", "or": "|", "xor": "^", "shl": "<<", "shr": ">>", "shr.un": ">>", "add.ovf": "+", "add.ovf.un": "+", "sub.ovf": "-", "sub.ovf.un": "-", "mul.ovf": "*", "mul.ovf.un": "*"}
 

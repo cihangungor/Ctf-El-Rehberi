@@ -1,6 +1,7 @@
 """Java sanal makinesi: bayt kodu bilgisayarda çalıştırmadan yürütür. Dosya, ağ ve komut işlemleri taklit edilir."""
 import functools
 import math
+import operator
 import struct
 import time
 
@@ -8,8 +9,13 @@ from .java import komutlar
 from .netvm import I8, Dizi, Kutu, NetHata, Nesne, w32, w64
 from .sanal import Bitti, Vm, VmFonkBilgi, VmStatik
 
+KIYAS = {"eq": operator.eq, "ne": operator.ne, "lt": operator.lt, "ge": operator.ge, "gt": operator.gt, "le": operator.le}
 ISLEM = {"add": "+", "sub": "-", "mul": "*", "and": "&", "or": "|", "xor": "^"}
 ILKEL = {"I": "int", "J": "long", "B": "byte", "C": "char", "S": "short", "Z": "bool", "F": "float", "D": "double", "V": "void"}
+
+
+def sirala(x, q):
+    return (x > q) - (x < q)
 
 
 def tanim(d):
@@ -43,7 +49,7 @@ def bayt_(x):
 
 
 def dz(v, t="B"):
-    d = Dizi(v)
+    d = Dizi(v if t != "B" or not isinstance(v, (bytes, bytearray)) else [x - 256 if x > 127 else x for x in v])
     d.tip = t
     return d
 
@@ -143,7 +149,7 @@ class JavaVm(Vm):
                         else:
                             p.append(0 if t in "IBCSZ" else I8(0) if t == "J" else 0.0 if t in "FD" else dz([0] * 16, t[1:]) if t in ("[B", "[I", "[C") else None)
                     self.kur(k[0].ad)
-                    r = self.cagir(n, p)
+                    r = self.baslat(n, p) if basla is None else self.cagir(n, p)
                     for f in self.olaylar[:20]:
                         self.dinle(f)
                     if basla is not None:
@@ -162,20 +168,31 @@ class JavaVm(Vm):
         s.sure = time.time() - t0
         return s
 
+    def baslat(self, n, p):
+        """Programın başlangıcı (Android'de: ekranı aç, düğmelere bas)"""
+        return self.cagir(n, p)
+
     def don(self, r, yer):
         if isinstance(r, str):
             self.uret(r, yer)
         elif isinstance(r, list) and 4 <= len(r) < 5000 and all(isinstance(x, int) and -128 <= x < 256 for x in r):
             self.uret(bytes(x & 255 for x in r), yer)
 
-    def ornek(self, ad):
+    def ornek(self, ad, der=0):
+        """Sınıftan nesne üret: parametresiz kurucu yoksa en kısa olanı boş değerlerle çağır"""
         o = Nesne(ad)
         n = self.yon.get((ad, "<init>", "()V"))
+        if n is None:
+            n = min(((len(c), n) for (a, b, c), n in self.yon.items() if a == ad and b == "<init>"), default=(0, None))[1]
         if n is not None:
             try:
                 self.kur(ad)
-                self.cagir(n, [o])
-            except NetHata:
+                p = []
+                for t in self.yukle(n)[5][0]:
+                    s = t[1:-1] if t[0] == "L" else ""
+                    p.append(self.ornek(s, der + 1) if s in self.S and der < 2 else "" if s == "java/lang/String" else 0 if t in "IBCSZ" else I8(0) if t == "J" else 0.0 if t in "FD" else None)
+                self.cagir(n, [o] + p)
+            except (NetHata, TypeError, AttributeError, KeyError, IndexError, ValueError):
                 pass
         return o
 
@@ -222,6 +239,28 @@ class JavaVm(Vm):
             return self._yurut(n, k, p)
         finally:
             self.derin -= 1
+
+    def _degis(self, yer, x, q, L, i, V, s):
+        """Karşılaştırılan sayının geldiği alanı veya yerel değişkeni bul, yeni değeri oraya da yaz"""
+        g = []
+        for b, ad, d, _ in L[max(0, i - 10):i][::-1]:
+            if ad in ("getfield", "putfield"):
+                g.append(("alan", s.uye(d)[1]))
+            elif ad in ("getstatic", "putstatic"):
+                c, u, _ = s.uye(d)
+                g += [("statik", z) for z in self.st if z[1] == u] or [("statik", (c, u))]
+            elif ad.startswith("invoke") and ad != "invokedynamic":
+                g.append(("metot", s.uye(d)[1]))
+            elif ad[1:].startswith("load") and ad[0] in "ilfd":
+                g.append(("yerel", d if d is not None else int(ad[-1])))
+            elif ad.startswith(("if", "goto")) or "store" in ad:
+                break
+
+        def ek(tur, ad, eski, yeni):
+            if tur == "yerel" and V.get(ad) == eski:
+                V[ad] = yeni
+                return True
+        return self.degis(yer, x, q, g, [o for o in V.values() if isinstance(o, Nesne)], self.st, ek)
 
     def _yurut(self, n, k, p):
         s, y, L, yer, tablo, (prm, donus) = k
@@ -293,9 +332,10 @@ class JavaVm(Vm):
                     push(cevir(pop(), ad[2]))
                 elif ad in ("lcmp", "fcmpl", "fcmpg", "dcmpl", "dcmpg"):
                     q, x = pop(), pop()
-                    if ad == "lcmp":
-                        self.kiyas(int(x), int(q), taban | b)
-                    push((x > q) - (x < q) if x == x and q == q else -1 if ad[-1] == "l" else 1)
+                    if taban | b in self.deger:
+                        x, q = self._degis(taban | b, x, q, L, i - 1, V, s)
+                    self.kiyas(int(x) if ad == "lcmp" else x, int(q) if ad == "lcmp" else q, taban | b)
+                    push(sirala(x, q) if ad == "lcmp" or x == x and q == q else -1 if ad[-1] == "l" else 1)
                 elif ad.startswith("if"):
                     if ad in ("ifnull", "ifnonnull"):
                         z = (pop() is None) == (ad == "ifnull")
@@ -305,12 +345,16 @@ class JavaVm(Vm):
                     else:
                         if ad.startswith("if_i"):
                             q, x = pop(), pop()
+                            if taban | b in self.deger:
+                                x, q = self._degis(taban | b, x, q, L, i - 1, V, s)
                             self.kiyas(x, q, taban | b)
                         else:
                             q, x = 0, pop()
+                            if taban | b in self.deger:
+                                x, q = self._degis(taban | b, x, q, L, i - 1, V, s)
                             if not i > 1 or L[i - 2][1] != "lcmp":
                                 self.kiyas(x, 0, taban | b)
-                        z = {"eq": x == q, "ne": x != q, "lt": x < q, "ge": x >= q, "gt": x > q, "le": x <= q}[ad[-2:]]
+                        z = KIYAS[ad[-2:]](x, q)
                     if taban | b in yama:
                         z = not z
                     if z:
@@ -601,6 +645,8 @@ class JavaVm(Vm):
             return k
         if c == "java/nio/charset/StandardCharsets":
             return Nesne("kodlama", {"UTF_8": "utf-8", "US_ASCII": "ascii", "ISO_8859_1": "latin-1", "UTF_16LE": "utf-16-le", "UTF_16": "utf-16", "UTF_16BE": "utf-16-be"}.get(u, "utf-8"))
+        if c == "java/nio/ByteOrder":
+            return "LITTLE_ENDIAN" if u == "LITTLE_ENDIAN" else "BIG_ENDIAN"
         return self.sifir(t) if t in ILKEL else Nesne(t.strip("L;"))
 
 

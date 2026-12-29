@@ -2,6 +2,7 @@
 import re
 import time
 
+BOS_GOVDE = re.compile(rb"(?i)\{(?:.{0,2}|null|none|true|false|nan|undefined|-?\d{0,3}(?:\.0)?|.*(?:Qw7zKx1|Jd4pVn2|Hm9tRb3|Gs6fLc5).*)\}$")    # "flag{" + değişken + "}": değişken henüz boş
 ISARET = [b"Qw7zKx1", b"Jd4pVn2", b"Hm9tRb3", b"Gs6fLc5"]           # programa yazılan, birbirinden farklı deneme satırları
 SAYI = [73519462, 61840297, 58276134, 49317582]
 HARF = bytes(b"_{}abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?@-+=.,:;#$%&*()/ <>[]^~|'\"\\`")
@@ -12,19 +13,25 @@ OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekra
 
 class Cozucu:
     def __init__(self, m, i, k, st, t=None):
+        from . import denet                         # izleme kancaları işlemci kurulmadan önce yüklensin
+        self.denet = denet
         self.m, self.i, self.k, self.st = m, i, k, st
         if t is None:
             from . import taklit
             t = taklit.Taklit(k)
         self.t, self.vm = t, getattr(t, "vm", False)
         self.bulunan, self.gorulen, self.kosu = set(), set(), 0
+        self.tek = False                            # denklemlerin tek çözümü mü?
         self.kabul = []                             # (girdi türü, girdi, çıktı)
         self.not_, self.zayif = [], []
         self.olay, self.kiyas, self.cikti0 = {}, {}, b""
         self.uzun = m.derin
         self.narg = 4
         self.on, self.agir = (), False              # menüde seçilen satırlar; programın yürütülmesi uzun mu
-        self.son = time.time() + min(m.kalan() * 0.6, 900 if m.derin else 60)
+        from . import sifre
+        self.sifre, self.gorulen_yazi = sifre, {}
+        sifre.KULLANILAN.clear()
+        self.son = time.time() + min(m.kalan() * 0.6, 900 if m.derin else 90)
 
     def vakit(self):
         return time.time() < self.son and self.m.vakit()
@@ -39,6 +46,9 @@ class Cozucu:
         s = self.t.calis(g, arg if arg is not None else [], sure=ek.pop("sure", 2.0 if not self.uzun else 6.0), sinir=ek.pop("sinir", 1_500_000 if not self.uzun else 8_000_000), izle=izle, **ek)
         for o in s.olay:
             self.olay.setdefault(o, 1)
+        if self.sifre.KULLANILAN and len(self.gorulen_yazi) < 3000:
+            for x in s.kiyas[:200]:
+                self.gorulen_yazi[x[1]] = self.gorulen_yazi[x[2]] = 1
         return s
 
     def bak(self, s, nasil, girdi=(), bellek=True):
@@ -69,7 +79,7 @@ class Cozucu:
         for w in (v, v[::2] if v.count(0) > len(v) * 0.3 else b""):
             for x in self.m.b.desen.finditer(w):
                 f = x.group(0)
-                if b"  " in f or f in giren or self.statik(f) and "karşılaştırılan" not in yer:
+                if b"  " in f or f in giren or self.statik(f) and "karşılaştırılan" not in yer or BOS_GOVDE.search(f):
                     continue
                 y = True
                 if (f, nasil) in self.gorulen:
@@ -78,7 +88,15 @@ class Cozucu:
                 if f not in self.bulunan:
                     self.bulunan.add(f)
                     self.m.flag_bul(f, self.i, nasil, yer)
+                    if re.search(rb"\{-\d{6,}\}$", f):
+                        self.m.not_al(f"{f.decode()}: sayı eksi çıktı, çünkü programdaki çarpım 32 bite sığmadı. Kabul edilmezse aynı hesabı Python'da yap (Python'da taşma olmaz), çıkan sayıyı dene.")
         return y
+
+    def _yazdi(self, y, nasil):
+        """Değiştirilmiş programın yazdığı yeni yazı"""
+        y = b"\n".join(x for x in dict.fromkeys(y.split(b"\n")) if not BOS_GOVDE.search(x.strip()))
+        if len(y.strip()) >= 4:
+            self.m.metin(y[-20_000:], self.i, nasil + ", programın yazdığı")
 
     def statik(self, f):
         """Zaten dosyada açık duruyorsa yazı aramasının işi"""
@@ -118,7 +136,10 @@ class Cozucu:
                 if x.blok != a.blok or x.cikti != a.cikti:
                     self.narg, self.ilk, self.cikti0 = n, x, bytes(x.cikti)
                     break
-        if self.okur or self.argli:
+        sonsuz = self.ilk.neden in ("adım sınırı", "süre", "çok fazla çıktı") and a.neden == self.ilk.neden
+        if sonsuz and not self.bulunan:                 # hiç bitmeyen döngü: büyük olasılıkla oyun
+            self.deger_yaz()
+        if (self.okur or self.argli) and not (sonsuz and self.bulunan):
             self._ara_girdi()
             if not self.kabul and not self.bulunan and self.okur and re.search(rb"(?m)^\W*1\W+\S[^\n]*(?:\n.*)*?^\W*2\W+\S", self.cikti0 + bytes(a.cikti)):
                 ilk, c0 = self.ilk, self.cikti0         # menü: her seçeneğe gir
@@ -134,16 +155,74 @@ class Cozucu:
                 self.on, self.ilk, self.cikti0 = (), ilk, c0
             elif not self.bulunan and not self.kabul and self.vakit():
                 self.pin_dene()
+        if not self.bulunan and not self.kabul:
+            self.sifre_dene()
         if (not self.bulunan or self.uzun) and self.vakit():
             self.fonksiyonlar()
+        if not self.bulunan and self.vakit() and not sonsuz:
+            self.deger_yaz()
         if not self.bulunan and self.vakit():
             self.ters_cevir()
 
     def _ara_girdi(self):
-        for f in (self.yazi_ogren, self.sayi_ogren, self.harf_harf):
+        for f in (self.yazi_ogren, self.sayi_ogren, self.cizge_dene, self.harf_harf):
             if self.bulunan and not self.uzun or not self.vakit() or self.kabul or self.agir > 0.3 and f != self.yazi_ogren:
                 break
             f()
+
+    def sifre_dene(self):
+        """Program girdiyi AES gibi bir şifreyle şifreleyip sabitle karşılaştırıyorsa: aynı anahtarla sabiti geri çöz"""
+        import base64
+        import binascii
+        for ad, kip, k, iv, dolgu in list(self.sifre.KULLANILAN)[:60]:
+            for v in list(self.gorulen_yazi)[:1500]:
+                hal = [("", v)]
+                if re.fullmatch(rb"[0-9a-fA-F]{16,}\s*", v) and len(v.strip()) % 2 == 0:
+                    hal.append(("Hex", binascii.unhexlify(v.strip())))
+                if re.fullmatch(rb"[\w+/\-\s]{8,}={0,2}\s*", v):
+                    try:
+                        hal.append(("Base64", base64.b64decode(b"".join(v.split()).replace(b"-", b"+").replace(b"_", b"/") + b"==")))
+                    except (binascii.Error, ValueError):
+                        pass
+                for kod, w in hal:
+                    if len(w) < 8 or ad != "RC4" and kip in ("ECB", "CBC") and len(w) % (16 if ad == "AES" else 8):
+                        continue
+                    try:
+                        y = self.sifre.rc4(k, w) if ad == "RC4" else self.sifre.blok(ad, kip, k, iv, w, True, dolgu, 128)
+                    except (ValueError, KeyError, IndexError):
+                        continue
+                    y = y.rstrip(b"\0")
+                    if len(y) < 4 or not all(32 <= c < 127 or c >= 0xC3 for c in y):
+                        continue
+                    a = k.decode() if all(32 <= c < 127 for c in k) else k.hex()
+                    nasil = f"programın karşılaştırdığı şifreli yazıyı programın kendi anahtarıyla çöz ({ad}{'-' + kip if kip else ''}, anahtar {a}" + (f", IV {iv.hex()}" if iv and kip != "ECB" else "") + (f", önce {kod}" if kod else "") + ")"
+                    s = self.kos(*self._girdi([y] + list(ISARET[1:4])))
+                    if self.bak(s, nasil, []) | self.kabul_mu(s, [y], "yazı", nasil):
+                        return
+                    self.m.metin(y, self.i, nasil)
+
+    def cizge_dene(self):
+        """Girdiyi blok blok şifreleyip karşılaştıran denetimler (TEA, Feistel, S-kutusu): denklemleri kaydet, geriye çöz"""
+        from flaglens.bicim import govde_puani
+
+        def kos(p):
+            a, b = self._girdi([p] + list(ISARET[1:4]))
+            self.kosu += 1
+            self.t.calis(b"\n".join(a) + b"\n" if a else b"", b, sure=2.0, sinir=2_000_000)
+
+        def puan(p):
+            y = p.decode("latin-1")
+            return govde_puani(y) + sum(c.isalnum() or c in "_{}" for c in y) / max(1, len(y))
+        nasil = "denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz"
+        on = [x.encode() + b"{" for x in self.m.b.parantezli[:2]] if self.m.b.verildi else []
+        bic = re.search(b"(?i)" + re.escape(on[0]), self.i.v) if on else None
+        bic = bic.group(0) if bic else on[0] if on else b""
+        uz = self._uzunluk(lambda v: self.kos(*self._girdi([v] * 4), izle=True, sinir=400_000, sure=1.0)) or ()
+        for y, self.tek in self.denet.coz(kos, [b""] + on, min(self.son, time.time() + (45 if not self.uzun else 200)), puan, bicim=bic, ipucu=uz):
+            s = self.kos(*self._girdi([y] + list(ISARET[1:4])))
+            v = self.bak(s, f"{nasil} ({y.decode('latin-1')})", [y])
+            if self.kabul_mu(s, [y], "yazı", f"{nasil} ({y.decode('latin-1')})") or v:
+                return
 
     def pin_dene(self):
         """Program sayı bekliyorsa ve küçük bir sayıysa: 0000-9999 dene"""
@@ -212,7 +291,7 @@ class Cozucu:
             g = g.strip()
             if self.m.b.desen.fullmatch(g):             # kabul edilen parola flag'in kendisi
                 self.bulunan.add(g)
-                self.m.flag_bul(g, self.i, nasil, "programın kabul ettiği girdi")
+                self.m.flag_bul(g, self.i, nasil, "programın kabul ettiği girdi", zorla=self.tek)
         return True
 
     def _tek_dogru(self, s, girdi):
@@ -661,7 +740,78 @@ class Cozucu:
                 self.bulunan.add(z)
                 self.m.flag_bul(z, self.i, "çağrılmayan fonksiyonları tek tek yürüt, ürettikleri parçaları birleştir: " + " + ".join(f.ad for f, _ in l_), "fonksiyonların belleğinde", kesin=len(hal) == 1)
 
-    # ------------------------------------------------------------ 5) kontrolü ters çevir
+    # ------------------------------------------------------------ 5) değişkeni değiştir (oyunlarda Cheat Engine'in yaptığı)
+    def deger_yaz(self):
+        """Skor, can, süre: sabitle karşılaştırılan değişkeni bellekte istenen değere getirip yürüt"""
+        jcc = sorted({a for f in self.st.kullanici()[:400] for a in f.jcc})
+        import bisect
+
+        if not self.vm:
+            self.t.kesir_bul([(f.adres, f.son) for f in self.st.kullanici()[:400]])
+
+        def adaylar(s, yeni=None):
+            g = {}
+            for a, x, y, n in s.cmp + [(*q, 0) for q in s.kesir]:
+                if yeni is not None and a in yeni:
+                    continue
+                k = bisect.bisect_left(jcc, a)
+                if not self.vm and (k == len(jcc) or jcc[k] - a > 40):
+                    continue
+                v = g.setdefault(a, [set(), set(), n])
+                v[0].add(x)
+                v[1].add(y)
+            c = []
+            for a, (X, Y, n) in g.items():
+                for D, S in ((X, Y), (Y, X)):           # D değişen, S sabit taraf
+                    if len(S) != 1:
+                        continue
+                    q = next(iter(S))
+                    if not n:                           # kesirli sayı (float, double)
+                        c += [(abs(e), -min(abs(q), 1 << 31) if q == q else 0, a, q, q + e) for e in (0.0, 1.0, -1.0) if q == q and D != {q + e}]
+                        continue
+                    z = q - (1 << n) if q >> n - 1 else q
+                    d = {w - (1 << n) if w >> n - 1 else w for w in D}
+                    for ek in (0, 1, -1):
+                        if d != {z + ek}:
+                            c.append((abs(ek), -min(abs(z), 1 << 31), a, z, z + ek))
+            c = [x[2:] for x in sorted(c, key=lambda x: x[:2])]
+            tek = list(dict.fromkeys(x[0] for x in c))
+            return c + [(a, None, 0) for a in tek if a in g]
+        girdi = ISARET if self.okur or not self.argli else ()
+        kok = [(None, "")]
+        gecen = self.ilk.blok
+        for f in self.st.kullanici()[:300 if self.uzun else 80]:        # oyun motorunun çağırdığı (Update gibi) fonksiyonlar
+            if f.adres != self.ana and f.jcc and not any(f.adres <= b < f.adres + 40 for b in gecen):
+                kok.append((f.adres, f"{f.ad} fonksiyonunu doğrudan yürüt, "))
+        son = min(self.son, time.time() + (25 if not self.uzun else 300))
+        n = 0
+        for basla, on_ in kok:
+            ek = {"basla": basla} if basla is not None else {}
+            ilk = self.kos(girdi, [ISARET[0]], izle=True, sure=1.0, sinir=300_000, **ek)
+            kuyruk = [((), a) for a in adaylar(ilk)[:600]]
+            gor, tek = {bytes(ilk.cikti)}, 0
+            while kuyruk and time.time() < son and n < (6000 if self.uzun else 1200) and tek < (400 if basla is None else 60):
+                on, (a, c, v) = kuyruk.pop(0)
+                n += 1
+                tek += 1
+                yama = {x: (y, z) for x, y, z in on}
+                yama[a] = (c, v)
+                s = self.kos(girdi, [ISARET[0]], izle=True, yama=yama, sure=0.7, sinir=300_000, **ek)
+                nasil = on_ + "değişkenin değerini değiştir (Cheat Engine gibi): " + " ve ".join((f"{self.yer_ad(x)} {y} ile karşılaştırılan değişken → {z}" if y is not None else f"{self.yer_ad(x)} değişkeni her seferinde karşılaştırıldığı sayıya eşitle") for x, y, z in on + ((a, c, v),))
+                if self.bak(s, nasil, ISARET):
+                    return
+                o = bytes(s.cikti)
+                fark = s.blok - ilk.blok
+                if o not in gor or fark and len(on) < 3:
+                    y = self._yeni(o).strip() if basla is None else o.strip()
+                    if o not in gor and y and y not in self.k.v and len(y) >= 4 and y not in self.cikti0:
+                        self._yazdi(y, nasil)
+                    gor.add(o)
+                    if len(on) < 3 and fark:
+                        bilinen = {x[0] for x in ilk.cmp + ilk.kesir} | set(yama)
+                        kuyruk[:0] = [(on + ((a, c, v),), z) for z in adaylar(s, bilinen)[:60]]
+
+    # ------------------------------------------------------------ 6) kontrolü ters çevir
     def ters_cevir(self):
         """Dallanmaları (JE ↔ JNE) tek tek ters çevirip yürüt"""
         hedef = []
@@ -696,7 +846,7 @@ class Cozucu:
                 gor.add(c)
                 yeni = self._yeni(c).strip()
                 if yeni and yeni not in self.k.v and len(yeni) >= 4 and yeni not in self.cikti0:
-                    self.m.metin(yeni, self.i, nasil + ", programın yazdığı")
+                    self._yazdi(yeni, nasil)
                 if len(on) < (2 if self.uzun else 1) and s.blok - gecen and OLUMLU.search(c):
                     for g, b in hedef[:200]:
                         if b != a:

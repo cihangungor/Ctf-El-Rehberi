@@ -3,7 +3,7 @@ import re
 import struct
 import time
 
-from unicorn import UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_INVALID, UC_HOOK_MEM_WRITE, UC_MODE_32, UC_MODE_64, UC_PROT_ALL, Uc, UcError
+from unicorn import UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_INVALID, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_MODE_32, UC_MODE_64, UC_PROT_ALL, Uc, UcError
 from unicorn import x86_const as X
 
 from . import kitaplik
@@ -79,7 +79,7 @@ class Taklit:
         uc.hook_add(UC_HOOK_MEM_INVALID, self._hata)
         if self.x64:
             uc.hook_add(UC_HOOK_INSN, self._sistem, None, 1, 0, X.UC_X86_INS_SYSCALL)
-        self.kip, self.kanca, self.cb = None, [], []
+        self.kip, self.kanca, self.cb, self.kesirli = None, [], [], {}
         self.bas_mesaj = b""
 
     def _cmp_kancasi(self, a, e):
@@ -171,7 +171,7 @@ class Taklit:
                     ad = kitaplik.sira_no(ad)
                 uc.mem_write(a, p(kitaplik.nesne_adres(ad) or self.sahte(ad)))
             for s in k.sembol:
-                if s.tur == "fonk" and s.ad in ("__main", "___main", "_pei386_runtime_relocator", "__security_init_cookie", "___chkstk_ms", "__chkstk_ms"):
+                if s.tur == "fonk" and s.ad in ("__security_init_cookie", "___chkstk_ms", "__chkstk_ms"):
                     if "chkstk" not in s.ad:
                         self._yerine(s.adres, "_bos")
                 elif s.tur == "fonk" and s.ad in kitaplik.STATIK_WIN and self.bellek(s.adres, 2) != b"\xff\x25":      # jmp [ithal tablosu] zaten sahteye gider
@@ -554,7 +554,10 @@ class Taklit:
         self.girdi, self.dizi, self.uretilen, self.yaz_say, self.obek4 = bytes(girdi), {}, {}, 0, {}
         self.sinir, self.bitis = sinir, time.time() + sure
         uc = self.uc
-        for a, v in (yama or {}).items():
+        deger = {a: v for a, v in (yama or {}).items() if isinstance(v, tuple)}
+        yama = {a: v for a, v in (yama or {}).items() if not isinstance(v, tuple)}
+        self._deger_kur(deger)
+        for a, v in yama.items():
             a += self.kayma
             self.yama[a] = self.bellek(a, len(v))
             uc.mem_write(a, v)
@@ -622,6 +625,117 @@ class Taklit:
                     self.uretilen.setdefault(b"".join(x[::-1] for x in y).replace(b"\0", b""), p - self.kayma)
         s.uretilen, s.sure = self.uretilen, time.time() - t0
         return s
+
+    def _deger_kur(self, deger):
+        """Cheat Engine gibi: {karşılaştırma adresi: (sabit, yeni değer)} — değişkeni bellekte de değiştir"""
+        for h in getattr(self, "deger_kanca", ()):
+            self.uc.hook_del(h)
+        self.deger_kanca = []
+        if self.kip != "hizli":
+            self.deger_kanca = [self.uc.hook_add(UC_HOOK_CODE, self._kesir, None, a, a) for a in self.kesirli]
+        if not deger:
+            return
+        from collections import deque
+        from capstone import x86 as C
+        cs, son = self._cs(), deque(maxlen=12)
+
+        def oku(uc, tur, a, n, x, _):
+            son.append((a, n))
+
+        def kesir_yaz(k, d, c, v):
+            b, t = (4, "<f") if k.mnemonic.endswith("ss") else (8, "<d")
+            x = [struct.unpack(t, (q[1] & (1 << 8 * b) - 1).to_bytes(b, "little"))[0] for q in d]
+            j = 0 if x[1] == c else 1 if x[0] == c else None
+            if j is None:
+                return
+            eski, yeni = struct.pack(t, x[j]), struct.pack(t, v)
+            if k.operands[j].type == C.X86_OP_MEM:
+                self.koy(d[j][0], yeni)
+                return
+            self.uc.reg_write(k.operands[j].reg, d[j][1] >> 8 * b << 8 * b | int.from_bytes(yeni, "little"))
+            es = [(eski, yeni)]                         # tam sayıdan veya diğer kesirli türden çevrilmiş olabilir
+            for f in ("<i", "<f", "<d"):
+                try:
+                    if struct.unpack(f, struct.pack(f, int(x[j]) if f == "<i" else x[j]))[0] == x[j]:
+                        es.append((struct.pack(f, int(x[j]) if f == "<i" else x[j]), struct.pack(f, int(v) if f == "<i" else v)))
+                except (struct.error, OverflowError, ValueError):
+                    pass
+            for q, n in list(son)[::-1]:
+                for e, y in es:
+                    if n == len(e) and self.bellek(q, n) == e:
+                        self.koy(q, y)
+                        return
+
+        def yap(uc, a, n, _):
+            c, v = deger[a - self.kayma]
+            k = next(cs.disasm(self.bellek(a, 15), a, 1), None)
+            if k is None or len(k.operands) != 2:
+                return
+            op = k.operands
+            al = lambda o: self._islenen(k, o)
+            d = [al(o) for o in op]
+            if None in d or c is None and "comis" in k.mnemonic:
+                return
+            if c is None:
+                c, v = d[1][1], d[1][1] + v
+            if "comis" in k.mnemonic:
+                kesir_yaz(k, d, c, v)
+                return
+            m = (1 << 8 * op[0].size) - 1
+            j = 0 if d[1][1] & m == c & m else 1 if d[0][1] & m == c & m else None
+            if j is None or op[j].type == C.X86_OP_IMM:
+                return
+            b, eski = op[j].size, d[j][1]
+            yeni = (v & m).to_bytes(b, "little")
+            if op[j].type == C.X86_OP_MEM:
+                self.koy(d[j][0], yeni)
+                return
+            self.uc.reg_write(op[j].reg, v & m)
+            for q, _ in list(son)[::-1]:                # yazmaca bellekten gelmişse orayı da değiştir
+                if int.from_bytes(self.bellek(q, b), "little") == eski & m:
+                    self.koy(q, yeni)
+                    break
+        self.deger_kanca += [self.uc.hook_add(UC_HOOK_MEM_READ, oku)]
+        self.deger_kanca += [self.uc.hook_add(UC_HOOK_CODE, yap, None, a + self.kayma, a + self.kayma) for a in deger]
+        try:
+            self.uc.ctl_flush_tb()
+        except (AttributeError, UcError):
+            pass
+
+    def _cs(self):
+        import capstone
+        cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64 if self.x64 else capstone.CS_MODE_32)
+        cs.detail = True
+        return cs
+
+    def kesir_bul(self, fonk):
+        """Kesirli sayı karşılaştıran komutlar (comisd, ucomiss): bunlar izlenirken ayrıca kaydedilir"""
+        cs = self._cs()
+        for a, son in fonk:
+            for k in cs.disasm(self.bellek(a + self.kayma, min(son - a + 16, 20_000)), a + self.kayma):
+                if "comis" in k.mnemonic and len(self.kesirli) < 200:
+                    self.kesirli[k.address] = k
+
+    def _kesir(self, uc, a, n, _):
+        k = self.kesirli[a]
+        d = [self._islenen(k, o) for o in k.operands]
+        b, t = (4, "<f") if k.mnemonic.endswith("ss") else (8, "<d")
+        if None not in d and len(self.s.kesir) < 20_000:
+            self.s.kesir.append((a - self.kayma, *(struct.unpack(t, (q[1] & (1 << 8 * b) - 1).to_bytes(b, "little"))[0] for q in d)))
+
+    def _islenen(self, k, o):
+        """İşlenenin (adresi, değeri)"""
+        from capstone import x86 as C
+        if o.type == C.X86_OP_IMM:
+            return 0, o.imm
+        if o.type == C.X86_OP_REG:
+            return 0, self.uc.reg_read(o.reg)
+        if o.type != C.X86_OP_MEM:
+            return None
+        q = o.mem
+        a = q.disp + (k.address + k.size if q.base == C.X86_REG_RIP else self.uc.reg_read(q.base) if q.base else 0) + (self.uc.reg_read(q.index) * q.scale if q.index else 0)
+        a &= (1 << 8 * self.n) - 1
+        return a, self.say(a, o.size)
 
     def kalan_bellek(self):
         """Yürütmeden sonra programın yazabildiği bellek: [(ad, adres, içerik)]"""

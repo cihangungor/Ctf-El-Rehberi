@@ -153,7 +153,16 @@ class UcDes:
         return self.d[0].coz(self.d[1].sifrele(self.d[2].coz(b)))
 
 
+KULLANILAN = {}                                         # yürütülen programın kullandığı anahtarlar
+
+
+def _kaydet(*a):
+    if len(KULLANILAN) < 300:
+        KULLANILAN[a] = 1
+
+
 def rc4(k, v):
+    _kaydet("RC4", "", bytes(x & 255 for x in k), b"", False)
     s, j = list(range(256)), 0
     for i in range(256):
         j = j + s[i] + k[i % len(k)] & 255
@@ -174,6 +183,7 @@ def blok(ad, kip, k, iv, v, coz=True, dolgu=False, seg=8):
     """Blok şifre: ECB, CBC, CTR, CFB, OFB"""
     if len(v) > 2_000_000:
         raise ValueError("çok büyük")
+    _kaydet(ad, kip, bytes(k), bytes(iv or b""), dolgu)
     s = SIFRE[ad](bytes(k))
     n, c = s.blok, bytearray()
     v, iv = bytes(v), bytes(iv or b"").ljust(n, b"\0")[:n]

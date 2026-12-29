@@ -28,12 +28,12 @@ def tani(v, yol):
         c = [("Tür", "Android kodu (dex)"), ("Elle", "jadx-gui " + yol)]
     elif v[:4] == b"PK\x03\x04":
         c = [("Tür", "Android uygulaması (APK)" if b"AndroidManifest.xml" in v else "Java programı (JAR)" if b".class" in v else "ZIP arşivi")]
-        c.append(("Elle", ("jadx-gui " if len(c[0][1]) > 10 else "unzip ") + yol))
+        c.append(("Elle", ("unzip " if "ZIP" in c[0][1] else "jadx-gui ") + yol))
     else:
         from . import betik
         t = betik.tur(v, yol) if b"\0" not in v[:4000] else ""
         c = [("Tür", betik.AD[t] + " kaynak kodu" if t else "program değil. Yazı ise: flaglens; resim, ses, belge ise: stegolens; ağ kaydı ise: networklens; disk veya RAM ise: forensicslens")]
         if not t:
             return c
-    c.append(("Yap", f"reverselens quick {yol} stmctf"))
+    c.append(("Yap", f"{'mobillens' if 'Android' in c[0][1] else 'reverselens'} quick {yol} stmctf"))
     return c

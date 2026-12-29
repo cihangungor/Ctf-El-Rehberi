@@ -17,17 +17,24 @@ ARACLAR.setdefault("upx", ("upx-ucl", "UPX ile paketlenmiş programı açma"))
 SONUC = "reverselens_sonuc"
 
 
+def oyun_mu(v):
+    """Skor, can, seviye gibi kelimeler veya oyun kütüphaneleri var mı?"""
+    k = {x.lower() for x in re.findall(rb"(?i)\b(score|skor|puan|level|seviye|lives|health|game ?over|oyun|player|oyuncu|enemy|d[u\xc3]\xbc?[s\xc5]\x9f?man|coins?|high ?score|you win|kazand|ammo|gold|alt[i\xc4]\xb1?n)", v.replace(b"\0", b"")[:20_000_000])}
+    return len(k) >= 3 or bool(re.search(rb"(?i)SDL2?\.dll|libSDL|raylib|UnityEngine|pygame|glfw|sfml-graphics|libopenal", v)) and len(k) >= 1
+
+
 class Motor(sm.Motor):
     def __init__(self, *a):
         super().__init__(*a)
         self.r = Rapor()
+        self.apk = []                                   # Android uygulamaları: MobilLens'in işi
         self.kabul = []                                 # programın kabul ettiği girdiler
         self.elle = {}
 
     # ------------------------------------------------------------ sonuçlar
-    def flag_bul(self, f, i, nasil, yer, kesin=True):
+    def flag_bul(self, f, i, nasil, yer, kesin=True, zorla=False):
         s = f.decode("utf-8", "replace").strip() if isinstance(f, bytes) else f.strip()
-        guven = "kesin" if kesin and self.b.guven(s.encode(), True) == "kesin" else "olasi"
+        guven = "kesin" if zorla or kesin and self.b.guven(s.encode(), True) == "kesin" else "olasi"
         self.t.flag(s, guven, f"{i.kisa()}, {yer}", i.zincir + (nasil,), dosya=i.yol if i.zincir else "")
 
     def onekler(self):
@@ -351,12 +358,13 @@ class Motor(sm.Motor):
                 self.metin(s.ad, i, "Sembol adı")
 
     def _yurutme(self, i, c, st, paket):
+        from .cozum import BOS_GOVDE
         r = self.r
         y = bytes(c.cikti0).decode("utf-8", "replace").strip()
         if y:
             r.ekle("PROGRAMIN YAZDIKLARI", f"{i.kisa()}: {y[:500]}")
         for (tur, s) in c.olay:
-            if "Qw7zKx1" in s or "Jd4pVn2" in s:            # bizim deneme yazımız
+            if "Qw7zKx1" in s or "Jd4pVn2" in s or BOS_GOVDE.search(s.strip().encode("utf-8", "replace")):    # bizim deneme yazımız
                 continue
             ayik = tur.startswith("hata ayıklayıcı") or re.search(r"(?i)debug|ptrace|sanal makine|LD_PRELOAD|vmware|vbox|qemu|cpuid", tur + s)
             r.ekle("HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ" if ayik else "PROGRAMIN YAPTIKLARI", f"{tur}: {s}")
@@ -377,6 +385,8 @@ class Motor(sm.Motor):
         for s in c.not_:
             r.ekle("KARŞILAŞTIRILAN DEĞERLER" if "girdi" in s else "ELLE DEVAM ET", s[0].upper() + s[1:])
         if not c.bulunan and not c.kabul:
+            if oyun_mu(i.v):
+                r.ekle("ELLE DEVAM ET", f"{i.kisa()}: oyuna benziyor. Cheat Engine ile skor, can veya altın değerini bul ve yükselt (Reverse.md, Oyunlar bölümü). Gereken sayı KARŞILAŞTIRILAN DEĞERLER bölümünde olabilir")
             self._ghidra(i, st, c)
 
     def _kaliba_yaz(self, i, parola, yazi):

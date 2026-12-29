@@ -43,6 +43,7 @@ def kur(t, a, tur):
     t.koy_say(o.ios, vt + 0x40)
     t.koy_say(o.ios + 0xE8, o.sb)
     t.koy_say(o.ios + 0xF0, K.AKIS_CT)
+    t.koy(o.ios + 0xE0, b" \1")
     t.koy_say(o.ios + 8, 6)
     hepsi(t)[a] = o
     if "string" in tur:

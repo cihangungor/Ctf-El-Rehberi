@@ -435,6 +435,8 @@ class PyVm(Vm):
                     push(self.islem(IKILI[a % 13], x, b, taban | i))
                 elif ad == "COMPARE_OP":
                     b, x = pop(), pop()
+                    if taban | i in self.deger and isinstance(x, (int, float)) and isinstance(b, (int, float)):
+                        x, b = self._degis(taban | i, x, b, kod, n - 1, L, H, g, adlar, deg, sv)
                     push(self.karsilastir(_ks(sv, a), x, b, taban | i))
                 elif ad == "IS_OP":
                     b, x = pop(), pop()
@@ -1034,7 +1036,7 @@ class PyVm(Vm):
         y = self.ozel(x, ad, b)
         if y is not BOS:
             return y
-        if isinstance(x, int) and isinstance(b, int):
+        if isinstance(x, (int, float)) and isinstance(b, (int, float)):
             self.kiyas(x, b, yer)
         return KIYAS[o](x, b)
 
@@ -1104,6 +1106,35 @@ class PyVm(Vm):
             yield y
 
     # ------------------------------------------------------------ adlar ve nitelikler
+    def _degis(self, yer, x, q, kod, n, L, H, g, adlar, deg, sv):
+        """Karşılaştırılan sayının geldiği değişkeni bul, yeni değeri oraya da yaz"""
+        l_ = []
+        for i, ad, a, _ in kod[max(0, n - 12):n][::-1]:
+            if ad == "LOAD_ATTR":
+                l_.append(("alan", adlar[a >> 1 if sv >= (3, 12) else a]))
+            elif ad == "LOAD_GLOBAL":
+                l_.append(("genel", adlar[a >> 1 if sv >= (3, 11) else a]))
+            elif ad == "LOAD_NAME":
+                l_ += [("yerel", adlar[a]), ("genel", adlar[a])]
+            elif ad in ("LOAD_FAST_LOAD_FAST", "LOAD_FAST_BORROW_LOAD_FAST_BORROW"):
+                l_ += [("yerel", deg[a & 15]), ("yerel", deg[a >> 4])]
+            elif ad.startswith(("LOAD_FAST", "LOAD_DEREF")) and a < len(deg):
+                l_.append(("yerel", deg[a]))
+            elif "JUMP" in ad or ad.startswith("STORE"):
+                break
+
+        def ek(tur, ad, eski, yeni):
+            s = L if tur == "yerel" else g
+            if ad in s and isinstance(s[ad], (int, float)) and s[ad] == eski:
+                s[ad] = yeni
+                return True
+            h = H.get(ad)
+            if tur == "yerel" and h is not None and isinstance(h.x, (int, float)) and h.x == eski:
+                h.x = yeni
+                return True
+        nesne = [o for o in (*L.values(), *list(g.values())[:500]) if isinstance(o, Nesne)]
+        return self.degis(yer, x, q, l_, nesne, {}, ek, bos=False)
+
     def kuresel(self, ad, g):
         if ad in g:
             return g[ad]
@@ -1511,6 +1542,9 @@ def _istisna(v):
     return c
 
 
+_derli = {}
+
+
 def derle(v, surum=None):
     """Python kaynak kodu → Kod. compile() kodu çalıştırmaz, yalnızca bayt koda çevirir."""
     import marshal
@@ -1522,12 +1556,17 @@ def derle(v, surum=None):
         v = v.encode("utf-8", "surrogatepass")
     if len(v) > 3_000_000:
         return None
+    if v in _derli:                                 # aynı kod defalarca yürütülürken yeniden derlenmesin
+        return _derli[v]
+    if len(_derli) >= 64:
+        _derli.pop(next(iter(_derli)))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         for w in (v, iki_uc(v)):
             try:
                 k = compile(w, "challenge.py", "exec", dont_inherit=True, optimize=0)
-                return python_.coz(marshal.dumps(k), sys.version_info[:2])
+                _derli[v] = python_.coz(marshal.dumps(k), sys.version_info[:2])
+                return _derli[v]
             except (SyntaxError, ValueError, RecursionError, MemoryError, OverflowError, UnicodeError):
                 continue
     return None

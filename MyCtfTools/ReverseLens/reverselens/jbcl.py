@@ -5,7 +5,7 @@ import hashlib
 import math
 import re
 
-from . import sifre
+from . import jbek, sifre
 from .jvm import F4, ILKEL, Lam, Rnd, ac, bayt_, cevir, dz, kis
 from .netbcl import Gezgin
 from .netvm import I8, Dizi, Kutu, Nesne, w32, w64
@@ -98,7 +98,7 @@ def kurucu(vm, c, o, a, q):
             y = b.decode(e.x if isinstance(e, Nesne) and e.x else e if isinstance(e, str) else "utf-8", "replace")
         vm.uret(y, vm.s.yer)
         return y
-    if o is None:
+    if o is None or jbek.kurucu(vm, c, o, a):
         return None
     if k in ("StringBuilder", "StringBuffer"):
         o.d["yb"] = list(yz(vm, a[0])) if a and not isinstance(a[0], int) else []
@@ -210,6 +210,9 @@ def _sayi(vm, s, taban=10, boy=32):
 
 
 def cagir(vm, c, u, o, a, q, dn):
+    r = jbek.cagir(vm, c, u, o, a, q, dn)
+    if r is not jbek.YOK:
+        return r
     r = _cagir(vm, c, u, o, a, q, dn)
     return r
 

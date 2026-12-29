@@ -293,7 +293,7 @@ def jar(v):
 
 
 def arsiv(m, i):
-    """JAR: sınıfları birlikte yürüt. APK: dex ve kaynaklar tek tek incelenir."""
+    """JAR: sınıfları birlikte yürüt. APK: MobilLens'e yönlendirilir."""
     try:
         z = zipfile.ZipFile(io.BytesIO(i.v))
         ad = z.namelist()
@@ -301,13 +301,8 @@ def arsiv(m, i):
         return
     if "AndroidManifest.xml" in ad:
         m.r.ekle("PROGRAM", f"{i.kisa()}: Android uygulaması (APK), {len(ad)} dosya")
-        m.r.ekle("ELLE DEVAM ET", f"Android kaynak kodunu okumak için: jadx-gui {i.yol or i.yer}")
-        m.durum(f"{i.kisa()}: Android uygulaması (APK), {len(ad)} dosya")
-        try:
-            apk(m, i, z)
-        except (struct.error, IndexError, ValueError, KeyError):
-            m.not_al(f"{i.kisa()}: APK kaynakları okunamadı.")
-        apk_dosyalar(m, i, z)
+        m.apk.append(i.yol or i.yer)
+        m.not_al(f"{i.kisa()}: Android uygulaması. Flag'i MobilLens arar: mobillens quick {i.yol or i.yer} {m.b.adlar[0] if m.b.verildi else 'stmctf'}")
         return True
     elif any(x.endswith(".class") for x in ad):
         L, ana = jar(i.v)
@@ -351,21 +346,6 @@ def havuz(v, o):
 OLAGAN_A = re.compile(r"(?i)^(?:abc_|androidx?\b|com\.google|common_google|res/|@|#|mtrl_|material|m3_|design_|Widget|TextAppearance|Theme|Base\.|Platform\.|RtlOverlay|ShapeAppearance|sans-serif|status_bar|cardview|notification_|ThemeOverlay|https?://schemas)")
 
 
-def apk(m, i, z):
-    y = {}
-    for ad in ("resources.arsc", "AndroidManifest.xml"):
-        if ad in z.namelist():
-            v = z.read(ad)
-            c, _ = havuz(v, 12 if ad.endswith("arsc") else 8)
-            c = [x for x in c if len(x) >= 3 and not OLAGAN_A.match(x)]
-            y[ad] = c
-            m.metin("\n".join(c[:20000]), i, f"APK'daki {ad} yazıları", sozcuk=len(c) < 3000)
-            m.t.cikti(f"{i.guvenli()}_{ad}.txt", "\n".join(c))
-    for x in y.get("AndroidManifest.xml", [])[:300]:
-        if re.match(r"[\w.]+\.[A-Z]\w+$|android\.permission\.|^[a-z][\w]*(?:\.[\w]+){2,}$", x):
-            m.r.ekle("PROGRAM", f"  manifest: {x}")
-
-
 def apk_dosyalar(m, i, z):
     """Uygulamanın kendi dosyaları: kod, kitaplıklar (tek işlemci türü), assets, raw ve kendi resimleri"""
     al, res = [], {}
@@ -377,7 +357,7 @@ def apk_dosyalar(m, i, z):
             continue
         if a.endswith(".dex") or a.startswith("assets/") or "/raw" in a or abi and a.startswith(f"lib/{abi[0]}/") and not re.match(r"lib(?:c\+\+_shared|flutter|unity|il2cpp|mono|reactnative|hermes|jsc|fbjni|folly|glog|crashlytics|sqlite|realm|crypto|ssl)", t) or "/" not in a and not a.endswith((".arsc", ".xml", ".properties", ".bin")):
             al.append(u)
-        elif a.startswith("res/") and re.search(r"\.(?:png|jpe?g|webp|gif|bmp|mp3|wav|mp4)$", t) and not re.match(r"(?:abc_|mtrl_|design_|common_|googleg|notification_|notify_|ic_menu|tooltip_|m3_|btn_|\$|exo_|com_facebook|places_|quantum_)", t):
+        elif a.startswith("res/") and re.search(r"\.(?:png|jpe?g|webp|gif|bmp|mp3|wav|mp4)$", t) and not re.match(r"(?:ic_launcher|abc_|mtrl_|design_|common_|googleg|notification_|notify_|ic_menu|tooltip_|m3_|btn_|\$|exo_|com_facebook|places_|quantum_)", t):
             if t not in res or res[t].file_size < u.file_size:
                 res[t] = u
         elif a.startswith("res/xml") or a.startswith("res/layout"):
@@ -388,10 +368,13 @@ def apk_dosyalar(m, i, z):
             c = [x for x in c if len(x) >= 4 and not OLAGAN_A.match(x) and re.search(r"[^\w.]|\d", x)]
             if c:
                 m.metin("\n".join(c), i, f"APK'daki {a} yazıları", sozcuk=False)
-    r = sorted(res.values(), key=lambda u: -u.file_size)
+    from stegolens import resim
+    p = resim.parcali(m, i, z.read, [u.filename for u in al])
+    al = [u for u in al if u.filename not in p]
+    r = [] if not m.derin and m.t.ayir()[0] else sorted(res.values(), key=lambda u: -u.file_size)    # flag bulunduysa resimlerle uğraşma
     al += r[:200 if m.derin else 10]
     if len(r) > 10 and not m.derin:
-        m.not_al(f"{i.kisa()}: APK'daki {len(r)} resmin en büyük 10 tanesine bakıldı. Hepsi için: reverselens deep, veya APK'yı unzip ile aç ve klasörü stegolens ile tarat.")
+        m.not_al(f"{i.kisa()}: APK'daki {len(r)} resmin en büyük 10 tanesine bakıldı. Hepsi için: mobillens deep, veya APK'yı unzip ile aç ve klasörü stegolens ile tarat.")
     for u in al[:400]:
         try:
             d = z.read(u)
@@ -402,7 +385,7 @@ def apk_dosyalar(m, i, z):
 
 
 BOY = [1, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 5, 2, 2, 3, 2, 1, 1, 2, 2, 1, 2, 2, 3, 3, 3, 1, 1, 2, 3, 3, 3] + [2] * 17 + [1] * 6 + [2] * 42 + [3] * 5 + [1] + [3] * 5 + [1] * 23 + [2] * 32 + [1] * 32 + [2] * 19 + [1] * 23 + [4, 4, 3, 3, 2, 2]
-KITAP_D = re.compile(r"^L(?:android|androidx|java|javax|kotlin|kotlinx|dalvik|junit|okhttp3|okio|retrofit2|dagger|io/reactivex|rx|org/(?:apache|json|jetbrains|intellij|xmlpull|w3c|xml|bouncycastle|hamcrest)|com/(?:google|android|facebook|squareup|bumptech|airbnb|unity3d|fasterxml|crashlytics))/|/R(?:\$\w+)?;$|/BuildConfig;$")
+KITAP_D = re.compile(r"^L(?:android|androidx|java|javax|kotlin|kotlinx|dalvik|junit|okhttp3|okio|retrofit2|dagger|io/reactivex|rx|org/(?:apache|json|jetbrains|intellij|xmlpull|w3c|xml|bouncycastle|hamcrest)|net/sqlcipher|org/(?:cocos2dx|andengine|libsdl|greenrobot|spongycastle|webrtc)|io/(?:flutter|realm|sentry)|com/(?:badlogic|jakewharton|amazonaws|onesignal|mopub|unity|epicgames|applovin|ironsource|google|android|facebook|squareup|bumptech|airbnb|unity3d|fasterxml|crashlytics))/|/R(?:\$\w+)?;$|/BuildConfig;$")
 
 
 class Dex:
@@ -540,4 +523,4 @@ def dex(m, i):
     for x in k[:3000]:
         if len(x) >= 4:
             m.metin(x, i, f"{yz[x]} içindeki yazı", sozcuk=len(x) < 80)
-    m.r.yazilar("\0".join(k).encode("utf-8", "replace"), i.ad)
+    m.r.yazilar("\n".join(k).encode("utf-8", "replace"), i.ad)

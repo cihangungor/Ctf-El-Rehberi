@@ -7,19 +7,24 @@
 | `assembly_kaynak.asm` | `STMCTF{assembly_kaynak}` | assembly kodunu derle (nasm)  →  programı sanal işlemcide yürüt |
 | `batch_parcali.bat` | `STMCTF{batch_parcali}` | Koddaki yazıları birleştir |
 | `cagrilmayan_fonksiyon` | `STMCTF{cagrilmayan_fonksiyon}` | koda gömülü diziyi al → diziyi çöz: XOR 0x33 |
+| `cpp_parola.exe` | `STMCTF{cpp_parola}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{cpp_parola}) |
 | `csharp_gizli_yontem.exe` | `STMCTF{csharp_gizli_yontem}` | G::Coz fonksiyonunu doğrudan yürüt |
 | `csharp_parola.exe` | `STMCTF{csharp_parola}` | sayı dizisini al → diziyi çöz: XOR 0x11 |
-| `girdi_xor_kontrol` | `STMCTF{girdi_xor_kontrol}` | girdiyi harf harf bul (STMCTF{girdi_xor_kontrol}) |
+| `girdi_xor_kontrol` | `STMCTF{girdi_xor_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{girdi_xor_kontrol}) |
 | `hata_ayiklayici` | `STMCTF{hata_ayiklayici}` | koda gömülü diziyi al → diziyi çöz: XOR 0x21 |
-| `java_kontrol.jar` | `STMCTF{java_kontrol}` | girdiyi harf harf bul (STMCTF{java_kontrol}) |
+| `java_kontrol.jar` | `STMCTF{java_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_kontrol}) |
+| `java_xorshift.jar` | `STMCTF{java_xorshift}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_xorshift}) |
 | `javascript_karisik.js` | `STMCTF{javascript_karisik}` | _0x1 dizisindeki yazıları kullanım sırasıyla birleştir  →  Baştan sona ters çevir |
-| `ozel_base64` | `STMCTF{ozel_base64}` | girdiyi harf harf bul (STMCTF{ozel_base64}) |
+| `oyun_motor.exe` | `STMCTF{oyun_motor}` | Oyuncu::Update fonksiyonunu doğrudan yürüt, değişkenin değerini değiştir (Cheat Engine gibi): Oyuncu::Update içinde (IL_001d) 1000000 ile karşılaştırılan değişken → 1000000 ve Oyuncu::Update içinde (IL_0029) 3 ile karşılaştırılan değişken → 3 |
+| `oyun_skor` | `STMCTF{oyun_skor}` | değişkenin değerini değiştir (Cheat Engine gibi): 0x1308 adresinde 31336 ile karşılaştırılan değişken → 31337 |
+| `ozel_base64` | `STMCTF{ozel_base64}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{ozel_base64}) |
 | `parola_strcmp` | `STMCTF{parola_strcmp}` | koda gömülü diziyi al → diziyi çöz: XOR 0x5a |
 | `pin_kodu` | `STMCTF{pin_kodu}` | .rodata bölümündeki veriyi al → diziyi çöz: XOR 0x11 |
 | `powershell_gizli.ps1` | `STMCTF{powershell_gizli}` | PowerShell -EncodedCommand'ı aç  →  Koddaki yazıları birleştir |
 | `python_katmanli.py` | `STMCTF{python_katmanli}` | Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → sabiti al → diziyi çöz: her bayttan 1 çıkar |
 | `python_kontrol.pyc` | `STMCTF{python_kontrol}` | sabiti al → diziyi çöz: XOR (5 + sıra × 1) |
-| `tek_tek_harf` | `STMCTF{tek_tek_harf}` | girdiyi harf harf bul (STMCTF{tek_tek_harf}) |
+| `tea_blok_sifreli` | `STMCTF{tea_blok_sifreli}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{tea_blok_sifreli}) |
+| `tek_tek_harf` | `STMCTF{tek_tek_harf}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{tek_tek_harf}) |
 | `toplama_sira` | `STMCTF{toplama_sira}` | .data bölümündeki veriyi al → diziyi çöz: her bayttan 0 + sıra × 3 çıkar |
 | `uc_asamali` | `STMCTF{uc_asamali}` | koda gömülü diziyi al → diziyi çöz: XOR 0x44 |
 | `upx_paketli.exe` | `STMCTF{upx_paketli}` | UPX paketini aç (upx -d)  →  koda gömülü diziyi al → diziyi çöz: XOR 0x1d |

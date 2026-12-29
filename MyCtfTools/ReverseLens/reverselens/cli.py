@@ -11,14 +11,14 @@ from . import __version__
 
 SONUC = "reverselens_sonuc"
 SURE = {"quick": 180, "deep": 1800}
-YARDIM = f"""ReverseLens {__version__}: programların (EXE, ELF, .NET, Python, Java, APK, betik) içinde flag arar.
+YARDIM = f"""ReverseLens {__version__}: programların (EXE, ELF, .NET, Python, Java, betik) içinde flag arar.
 
   reverselens quick DOSYA stmctf       Hızlı arama (önce bunu dene)
   reverselens deep  DOSYA stmctf       Quick bulamazsa: daha uzun, daha derin arama
   reverselens identify DOSYA           Bu program ne? (dil, derleyici, paketleyici)
 
 Program bilgisayarında ÇALIŞTIRILMAZ, sanal bir işlemcide taklit edilir.
-DOSYA yerine klasör de verebilirsin.
+DOSYA yerine klasör de verebilirsin. APK (Android) dosyası için: mobillens
 stmctf yerine yarışmanın flag formatını yaz. Bilmiyorsan yazma.
 Bulunan flag'ler {SONUC}/rapor.txt dosyasına, inceleme raporu (fonksiyonlar, karşılaştırılan değerler, kayıt defteri...) {SONUC}/inceleme.txt dosyasına yazılır."""
 
@@ -72,7 +72,9 @@ def tara(mod, arg):
             c = ["\n" + "=" * 60, "DOĞRU PAROLA BULUNDU"] + [f"  {g}   ({ad}, program şunu yazıyor: {y})" for ad, g, y in dict.fromkeys(m.kabul)] + ([] if k else ["  Program içinde flag yok. Soruda 'bulduğun parolayı flag{...} içine yaz' deniyorsa cevap bu paroladır.", "  Yarışmanın formatına kendin yaz."])
         if ozet:
             c += ["\n" + "=" * 60, "İNCELEME RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
-        if not k and mod == "quick":
+        if not k and m.apk:
+            c.append(f"\nBu bir Android uygulaması. Şimdi: mobillens quick {tek}")
+        elif not k and mod == "quick":
             c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Yetmezse: reverselens deep {tek}")
         elif not k:
             c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasındaki 'ELLE DEVAM ET' bölümünü yap.")
@@ -114,7 +116,7 @@ def main():
         for a, p, ne in (("unicorn", "python3-unicorn", "sanal işlemci (en önemlisi)"), ("capstone", "python3-capstone", "makine kodunu okuma"), ("numpy", "python3-numpy", "resimler"), ("PIL", "python3-pil", "resimler")):
             v = importlib.util.find_spec(a)
             print(f"  {'var ' if v else 'YOK '} {a:12} {ne}" + ("" if v else f"   → sudo apt install -y {p}"))
-        for a, p, ne in (("upx", "upx-ucl", "UPX paketini açma"), ("7z", "7zip", "arşivler"), ("ghidra", "ghidra", "elle inceleme"), ("jadx", "jadx", "APK ve JAR kaynak kodu"), ("ilspycmd", "", ".NET kaynak kodu (yoksa ReverseLens kendi okur)")):
+        for a, p, ne in (("upx", "upx-ucl", "UPX paketini açma"), ("7z", "7zip", "arşivler"), ("ghidra", "ghidra", "elle inceleme"), ("jadx", "jadx", "JAR kaynak kodu"), ("ilspycmd", "", ".NET kaynak kodu (yoksa ReverseLens kendi okur)")):
             v = shutil.which(a)
             print(f"  {'var ' if v else 'YOK '} {a:12} {ne}" + ("" if v or not p else f"   → sudo apt install -y {p}"))
     elif os.path.exists(arg[0]):                    # komut yazmayı unuttu: quick say

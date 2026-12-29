@@ -1,6 +1,6 @@
-# ReverseLens 1.1
+# ReverseLens 1.2
 
-Programların (EXE, ELF, C#, Python, Java, APK, betik) içinde flag arar. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
+Programların (EXE, ELF, C#, Python, Java, betik) içinde flag arar. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
 
 **Programı bilgisayarında çalıştırmaz.** Kendi içindeki sanal işlemcide taklit eder. Bu yüzden zararlı olabilecek soru dosyalarında da kullanabilirsin.
 
@@ -39,8 +39,11 @@ reverselens identify challenge.exe
 | Elindeki | Yap |
 |---|---|
 | `.exe` veya uzantısız Linux programı | Yukarıdaki komut |
-| `.pyc`, `.py`, `.jar`, `.class`, `.apk` | Aynı komut |
+| `.pyc`, `.py`, `.jar`, `.class` | Aynı komut |
 | `.js`, `.ps1`, `.vbs`, `.bat`, `.asm` | Aynı komut |
+| Oyun: "10.000 altın topla, flag'i al" | Aynı komut. Unity oyununda `Oyun_Data/Managed/Assembly-CSharp.dll` dosyasını ver |
+| `.apk` (Android) | [MobilLens](../MobilLens/README.md) kullan |
+| Kaynak kodu (`.c`, `.py`, `.java`) ve şifreli çıktısı | [CodingLens](../CodingLens/README.md) kullan |
 | Programla birlikte başka dosyalar da var | Hepsini aynı klasöre koy, klasörü ver: `reverselens quick klasor stmctf` |
 
 ## Ekranda ne göreceksin?
@@ -48,25 +51,10 @@ reverselens identify challenge.exe
 | Yazan | Anlamı |
 |---|---|
 | `[+] FLAG: ...` | Flag bulundu. Altında yeri ve yöntemi yazar |
-| `DOĞRU PAROLA BULUNDU` | Doğru parola veya PIN bulundu. Aşağıya bak |
+| `Programın kabul ettiği girdi: 57472599` | Doğru parola veya PIN bulundu. Soru bunu flag olarak istiyor olabilir. Formatına **sen** yazarsın |
 | `Flag bulunamadı` | İnceleme raporunu aç, **ELLE DEVAM ET** bölümünü yap |
 
 Program içinde bilerek konmuş **sahte flag** olabilir. Birden fazla flag çıkarsa zincirlerine bak: açık yazılmış olan genelde sahtedir.
-
-## Parola flag'in kendisiyse
-
-Bazı sorularda programın içinde hiç flag yoktur. Soru şöyle der: "Doğru parolayı bul, `flag{parola}` biçiminde gönder."
-
-O zaman ekranda şunu görürsün:
-
-```text
-DOĞRU PAROLA BULUNDU
-  r3v3rs1ng_1s_fun   (challenge, program şunu yazıyor: Access granted)
-```
-
-Göndereceğin cevap: `flag{r3v3rs1ng_1s_fun}`. `flag` yerine yarışmanın formatını yaz.
-
-Programın mesajları İngilizce, Türkçe veya başka dilde olabilir. Denemek için: `examples/yabanci/english_password`
 
 ## Soru flag değil, bilgi istiyorsa
 
@@ -104,12 +92,12 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Tür | Yöntemler |
 |---|---|
 | Hepsi | Açık yazı, UTF-16, Türkçe karakterli yazı, koda gömülü yazı, sayı dizileri (XOR, toplama, sıraya bağlı anahtar, bit döndürme) |
-| EXE ve ELF | Sanal işlemcide yürütür. Karşılaştırılan parolayı görür ve yazar, PIN'i hesaplar, flag'i harf harf bulur, JE / JNE kontrollerini ters çevirir, hiç çağrılmayan fonksiyonları çağırır, bellekte oluşan yazıya bakar |
+| EXE ve ELF | Sanal işlemcide yürütür. Karşılaştırılan parolayı görür ve yazar, PIN'i hesaplar, flag'i harf harf bulur, skor ve can gibi değişkenleri bellekte değiştirir, JE / JNE kontrollerini ters çevirir, hiç çağrılmayan fonksiyonları çağırır, bellekte oluşan yazıya bakar |
+| Şifreleyip karşılaştıran programlar | TEA, XTEA, Feistel, S-kutusu, XOR ve döndürme: her işlemi kaydeder, sonuçtan geriye doğru çözer. C#, Java ve Python'da AES, DES, RC4: programın kendi anahtarıyla geri çözer |
 | Paketlenmiş | UPX (imzası bozulmuşsa onarır), PyInstaller |
 | C# (.NET) | Kodu kendisi yürütür, pencereli programda düğmeye basar, kaynakları çıkarır |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
 | Java | `.jar` ve `.class` dosyasını kendisi yürütür |
-| Android | Uygulamanın kendi sınıflarındaki yazılar, kaynaklar, resimler, içindeki kitaplıklar |
 | Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür |
 
 Çıkan resim ve belgeleri **StegoLens**, yazıları **FlagLens** yöntemleriyle çözer. İkisi de içinde gelir, ayrıca kurman gerekmez.
@@ -119,15 +107,16 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | | quick | deep |
 |---|---|---|
 | En fazla süre | 3 dakika | 30 dakika |
-| Farkı | Çoğu soruya yeter | Daha uzun yürütür, daha çok kontrolü ters çevirir, APK'daki bütün resimlere bakar |
+| Farkı | Çoğu soruya yeter | Daha uzun yürütür, daha çok kontrolü ters çevirir |
 
 ## Neleri bulamaz?
 
 - Go ve Rust programlarını **yürütemez**, yalnızca yazılarına ve dizilerine bakar
 - Telefon için derlenmiş (ARM) kodu yürütemez
 - VMProtect, Themida gibi güçlü koruyucular
-- Girdiyi matematik denklemleriyle kontrol eden programlar. Bunlar için hazır bir **angr** dosyası bırakır: `reverselens_sonuc/arac_ciktilari/angr_coz.py`. Kurulumu ve komutu dosyanın başında yazar
-- Android uygulamasının kodunu yürütmez. `jadx-gui challenge.apk` ile oku
+- Parolanın hash'ini (SHA-256 gibi) karşılaştıran programlar. Hash'i rapordan al, [CrackStation](https://crackstation.net/)'da arat
+- Harfleri birbiriyle karıştıran çok bilinmeyenli denklemler. Bunlar için hazır bir **angr** dosyası bırakır: `reverselens_sonuc/arac_ciktilari/angr_coz.py`. Kurulumu ve komutu dosyanın başında yazar
+- Ekran kartı ve ses isteyen büyük oyunlar. Onlar için: [Cheat Engine](../../Reverse.md#9-oyunlar-cheat-engine)
 - Taşma (buffer overflow) soruları. Onlar için: [Pwn rehberi](../../Pwn.md)
 
 ## Denemen için
