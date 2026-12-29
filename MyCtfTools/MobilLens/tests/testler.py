@@ -12,7 +12,8 @@ from concurrent.futures import ProcessPoolExecutor
 B = os.path.dirname(os.path.abspath(__file__))
 K = os.path.join(B, "..")
 sys.path[:0] = [K] + [os.path.join(K, "..", a) for a in ("ReverseLens", "StegoLens", "FlagLens")]
-RAPOR = {"bilgi_sorusu": ["com.casus.uygulama", "http://toplama.example:8443/gonder.php", "Kd9-anahtar-77", "AIzaSyA1234567890abcdefghijklmnopqrstuv", "android.permission.READ_SMS"]}
+RAPOR = {"bilgi_sorusu": ["com.casus.uygulama", "http://toplama.example:8443/gonder.php", "Kd9-anahtar-77", "AIzaSyA1234567890abcdefghijklmnopqrstuv", "android.permission.READ_SMS"],
+         "api_sorusu": ["curl -i 'http://10.0.2.2:5000/api/giris'", "X-Uygulama-Anahtari: kedi-mobil-2026", '{"kullanici":"<kullanici>","parola":"<parola>"}', "/api/notlar/<not_no>", "Authorization: Bearer <token>"]}
 
 
 def dene(is_):
@@ -26,9 +27,13 @@ def dene(is_):
             m.yol_ekle(y)
             m.calis()
             m.son()
+            m.api_yaz()
             m.r.yaz(m.t)
         with open(os.path.join(d, "s", "uygulama_raporu.txt"), encoding="utf-8") as f:
             r = f.read()
+        if os.path.exists(os.path.join(d, "s", "api_istekleri.txt")):
+            with open(os.path.join(d, "s", "api_istekleri.txt"), encoding="utf-8") as f:
+                r += f.read()
     except Exception:
         h = traceback.format_exc()[-600:]
     k = [a for a, b in m.t.flagler.items() if b.guven == "kesin"]

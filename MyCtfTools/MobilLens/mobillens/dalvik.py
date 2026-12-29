@@ -163,7 +163,7 @@ class DexDosya:
 
     def _sinif(self, c):
         S = DSinif(self, self.ta(c[0]), self.ta(c[2]) if c[2] != 0xFFFFFFFF else "", [x.strip("L;") for x in self.tipler(c[3])], c[1])
-        ilk = []
+        S.not_yeri, ilk = c[5], []
         if c[7]:
             try:
                 ilk, _ = self.dizi(c[7])
@@ -193,6 +193,42 @@ class DexDosya:
                     _, a, t = self.yon(j)
                     S.yontem.append((f, a, t, {"kod": o}))
         return S
+
+    # ---------------------------------------------------------------- notlar (@GET, @SerializedName...)
+    def _not_kume(self, o):
+        """annotation_set_item → {tür: {ad: değer}}"""
+        y = {}
+        for x in struct.unpack(f"<{struct.unpack('<I', self.v[o:o + 4])[0]}I", self.v[o + 4:o + 4 + 4 * struct.unpack("<I", self.v[o:o + 4])[0]]) if o else ():
+            t, k = self.u(x + 1)
+            n, k = self.u(k)
+            d = {}
+            for _ in range(n):
+                a, k = self.u(k)
+                d[self.s(a)], k = self.deger(k)
+            y[self.ta(t)] = d
+        return y
+
+    def notlar(self, S):
+        """→ {"alan": {ad: notlar}, "yontem": {(ad, imza): notlar}, "prm": {(ad, imza): [notlar]}}"""
+        y = getattr(S, "not_", None)
+        if y is not None:
+            return y
+        y = S.not_ = {"alan": {}, "yontem": {}, "prm": {}}
+        o = getattr(S, "not_yeri", 0)
+        try:
+            if o:
+                _, a, m, p = struct.unpack("<4I", self.v[o:o + 16])
+                c = [struct.unpack("<II", self.v[o + 16 + 8 * i:o + 24 + 8 * i]) for i in range(a + m + p)]
+                for i, x in c[:a]:
+                    y["alan"][self.alan(i)[1]] = self._not_kume(x)
+                for i, x in c[a:a + m]:
+                    y["yontem"][self.yon(i)[1:]] = self._not_kume(x)
+                for i, x in c[a + m:]:
+                    n = struct.unpack("<I", self.v[x:x + 4])[0]
+                    y["prm"][self.yon(i)[1:]] = [self._not_kume(z) for z in struct.unpack(f"<{n}I", self.v[x + 4:x + 4 + 4 * n])]
+        except (struct.error, IndexError):
+            pass
+        return y
 
     # ---------------------------------------------------------------- komutlar
     def komutlar(self, o):
@@ -472,7 +508,8 @@ class DalvikVm(JavaVm):
                     else:
                         R[d[0]] = self.sabit_alan(c, u, t)
                 elif ad in ("check-cast", "nop", "monitor"):
-                    pass
+                    if ad == "check-cast" and isinstance(R[d[0]], Nesne) and "yanit" in R[d[0]].d:
+                        self.yanit_doldur(R[d[0]], d[1].strip("L;"))
                 elif ad == "new-instance":
                     c = d[1][1:-1]
                     self.kur(c)
@@ -594,7 +631,7 @@ class DalvikVm(JavaVm):
         for x in q:
             ar.append(uyum(R[yz[k]], x))
             k += 2 if x in ("J", "D") else 1
-        if u == "<init>" and c not in self.S and ad == "invoke-direct":
+        if u == "<init>" and (c not in self.S or self.disarida(c)) and ad == "invoke-direct":
             from reverselens.jbcl import kurucu
             z = self.yerli_kur(c, o, ar, q)
             if z is None:
@@ -611,6 +648,13 @@ class DalvikVm(JavaVm):
 
     def yerli_kur(self, c, o, ar, q):
         return None
+
+    def disarida(self, c):
+        """APK içinde olsa da yürütülmeyen, taklit edilen kitaplık sınıfı mı?"""
+        return False
+
+    def yanit_doldur(self, o, c):
+        pass
 
     def _tutamac(self, D, i):
         tur, _, k, _ = D.tutamac[i]

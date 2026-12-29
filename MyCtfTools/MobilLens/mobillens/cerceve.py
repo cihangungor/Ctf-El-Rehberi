@@ -8,6 +8,7 @@ from reverselens.jbcl import bayt_, bicim, dz, yz
 from reverselens.netvm import I8, Dizi, Kutu, NetHata, Nesne
 from reverselens.sanal import Bitti
 
+from . import ag
 from .dalvik import DalvikVm
 
 CERCEVE = re.compile(r"^(?:android|androidx|dalvik|com/google/android/(?:material|gms))/")
@@ -26,11 +27,13 @@ class AndroidVm(DalvikVm):
         self.giris = n
         self.ana = (n or 0) << 20
         self.koku_ = {}
+        self.dogrudan = False
+        self.ag = ag.Ag(self)
 
     def koku(self, c):
         """Uygulamanın dışındaki ilk üst sınıf"""
         n = 0
-        while c in self.S and not CERCEVE.match(c) and n < 40:
+        while c in self.S and not CERCEVE.match(c) and not ag.DIS.match(c) and n < 40:
             c, n = self.S[c].ust, n + 1
         return c
 
@@ -39,7 +42,7 @@ class AndroidVm(DalvikVm):
         gor = [c]
         while gor:
             c = gor.pop(0)
-            if CERCEVE.match(c):
+            if CERCEVE.match(c) or ag.DIS.match(c):
                 continue
             n = self.yon.get((c, u, t))
             if n is not None and (self.yukle(n) or self.Y[n][1][0] & 0x100):
@@ -58,8 +61,22 @@ class AndroidVm(DalvikVm):
     # ------------------------------------------------------------ uygulamayı aç, düğmelere bas
     def calis(self, girdi=b"", arg=None, sure=3.0, sinir=1_000_000, yama=None, basla=None, basla_arg=(), izle=False, kip=None):
         self.gorunum, self.yazi_no, self.kuyruk, self.ayar, self.tusla, self.satirlar, self.yazdigi, self.gecmis, self.nesne = {}, 0, [], {}, [], None, [], set(), {}
-        self.niyet, self.ekran_nesne, self.basili = None, {}, 0
-        return super().calis(girdi, arg, sure, sinir, yama, basla, basla_arg, izle, kip)
+        self.niyet, self.ekran_nesne, self.basili, self.dogrudan = None, {}, 0, basla is not None
+        self.ag.sifirla()
+        try:
+            return super().calis(girdi, arg, sure, sinir, yama, basla, basla_arg, izle, kip)
+        finally:
+            self.ag.bitir()
+
+    def disarida(self, c):
+        return bool(ag.DIS.match(c))
+
+    def yanit_doldur(self, o, c):
+        self.ag.doldur(o, c)
+
+    def kur(self, ad):
+        if not ag.DIS.match(ad):
+            super().kur(ad)
 
     def ornek(self, ad, der=0):
         if ad in self.ekran_nesne:
@@ -165,14 +182,29 @@ class AndroidVm(DalvikVm):
             return super().cagri(c, u, t, o, ar, q, dn, ad)
         if ad == "invokestatic":
             self.kur(c)
+        if isinstance(o, Nesne) and "yanit" in o.d and c in self.S:
+            self.ag.doldur(o, c)
+        if ag.DIS.match(c) or isinstance(o, Nesne) and "vekil" in o.d:
+            y = self.ag.cagir(c, u, t, o, ar, dn)
+            if y is not ag.YOK:
+                return y
+            if ad == "invokespecial" or c in self.S and not (isinstance(o, Nesne) and o.tip in self.S):
+                return None if dn[0] in "V[" or dn.endswith("String;") else 0 if dn in "ZBCSI" else I8(0) if dn == "J" else 0.0 if dn in "FD" else o if isinstance(o, Nesne) and o.tip == dn.strip("L;") else Nesne(dn.strip("L;"))
+        if c == "kotlin/io/TextStreamsKt" and u in ("readBytes", "readText") and ar and isinstance(ar[0], Nesne) and "adres" in ar[0].d:
+            self.ag.kaydet(ag.Istek(ar[0].d["adres"], nasil="URL.readText"))
+            return ag.YANIT if u == "readText" else dz(ag.YANIT.encode())
         if ad == "invokespecial" and u in YASAM and self.koku(c) in EKRAN and (CERCEVE.match(c) or c not in self.S or not self.kendi(c)):
             return 1 if dn == "Z" else None
         n = self.bul(o.tip if isinstance(o, Nesne) and ad not in ("invokespecial", "invokestatic") and o.tip in self.S else c, u, t)
         if n is not None:
             return self.cagir(n, ([] if ad == "invokestatic" else [o]) + ar)
         k = c
-        while k in self.S and self.S[k].ust and not CERCEVE.match(k):
+        while k in self.S and self.S[k].ust and not CERCEVE.match(k) and not ag.DIS.match(k):
             k = self.S[k].ust
+        if k != c and ag.DIS.match(k):
+            y = self.ag.cagir(k, u, t, o, ar, dn)
+            if y is not ag.YOK:
+                return y
         y = self.android(k, u, t, o, ar, q, dn)
         if y is YOK:
             return jbcl.cagir(self, k, u, o, ar, q, dn)
@@ -243,7 +275,12 @@ class AndroidVm(DalvikVm):
             self.yazi_no += 1
         self.s.okunan += 1
         L = self.satirlar
-        return L[min(v.d["sira"], len(L) - 1)].decode("utf-8", "replace") if L else ""
+        y = L[min(v.d["sira"], len(L) - 1)].decode("utf-8", "replace") if L else ""
+        if y:
+            kim = v.d.get("kim")
+            ad = self.apk.res.adi(kim) if self.apk.res and isinstance(kim, int) and kim > 0xFFFFFF else ""
+            self.ag.girdi[y] = re.sub(r"(?i)^(?:et|edt|edit_?text|input|txt|tv)_?(?=\w{3})", "", ad.split("/")[-1]) if ad else f"girdi{v.d['sira'] + 1}"
+        return y
 
     def android(self, c, u, t, o, a, q, dn):
         s, k = self.s, c.split("/")[-1]
@@ -405,6 +442,13 @@ class AndroidVm(DalvikVm):
             return None if dn == "V" else 0 if dn in "IZ" else None
         if k in ("WebView",) and a and isinstance(x, str):
             s.olay.append(("web sayfası açma", x[:500]))
+            if u in ("loadUrl", "postUrl") and re.match("(?i)https?://", x):
+                i = ag.Istek(x, "POST" if u == "postUrl" else "GET", "WebView")
+                if u == "postUrl":
+                    i.govde, i.tur = bayt_(a[1]).decode("utf-8", "replace"), ag.FORM
+                elif len(a) > 1:
+                    i.baslik = self.ag.harita(a[1])
+                self.ag.kaydet(i)
             return None
         if k in ("SystemClock", "Process", "Debug") or u in ("isDebuggerConnected",):
             if "Debug" in u:
@@ -508,6 +552,8 @@ class AndroidVm(DalvikVm):
 
     def yerli_kur(self, c, o, ar, q):
         """Kitaplık sınıfı kurucuları"""
+        if ag.DIS.match(c) and o is not None and self.ag.kurucu(c, o, ar):
+            return None if o.tip in self.S and not ag.DIS.match(o.tip) else o
         k = c.split("/")[-1]
         if k == "Intent" and o is not None:
             y = next((x for x in ar if isinstance(x, Nesne) and x.tip == "java/lang/Class"), None)
@@ -517,11 +563,15 @@ class AndroidVm(DalvikVm):
             o.d["ek"] = {}
         elif c.startswith("android/widget/") or c.startswith("androidx/appcompat/widget/"):
             o.d.update(yazi="", kim=id(o))
-        elif k == "URL" and ar and isinstance(ar[0], str):
-            self.uret(ar[0], self.s.yer)
         return None
 
     def sabit_alan(self, c, u, t):
+        if ag.DIS.match(c) and t[0] == "L":
+            return Nesne(t.strip("L;"))
+        if c == "android/util/Patterns":                # e-posta, telefon denetimi: hepsini kabul et
+            y = Nesne("java/util/regex/Pattern")
+            y.d["re"] = re.compile("(?s).*")
+            return y
         if c == "android/os/Build$VERSION":
             return {"SDK_INT": 30, "RELEASE": "11", "SDK": "30"}.get(u, self.sifir(t) if t in "IJZ" else "")
         if c == "android/os/Build":

@@ -10,7 +10,7 @@ Sana `.apk` dosyası verilir. Kolay soruların çoğu uygulamayı hiç çalışt
 > mobillens quick challenge.apk stmctf
 > ```
 >
-> Soru paket adı, izin, sunucu adresi, API anahtarı gibi bir bilgi istiyorsa `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku.
+> Soru paket adı, izin, sunucu adresi, API anahtarı gibi bir bilgi istiyorsa `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku. Uygulama bir sunucuya bağlanıyorsa [API bölümüne](#8-uygulama-sunucuya-bağlanıyorsa-api) geç.
 
 ## Sırayla yap
 
@@ -77,7 +77,7 @@ ls -R icerik/assets icerik/res/raw
 | `MessageDigest.getInstance("MD5")` | Karşılaştırılan hash'i [CrackStation](https://crackstation.net/)'da arat |
 | `System.loadLibrary("native-lib")` ve `native` | Kontrol başka dosyada → [4](#4-native-kütüphane-so) |
 | `https://....firebaseio.com` | Adresin sonuna `/.json` ekleyip tarayıcıda aç (yarışmanın adresiyse) |
-| `http://...` | Yarışmanın adresiyse → [Web rehberi](Web.md) |
+| `http://...`, `Retrofit`, `OkHttpClient`, `@GET`, `@POST` | Flag sunucuda olabilir → [8](#8-uygulama-sunucuya-bağlanıyorsa-api) |
 | `SharedPreferences`, `openOrCreateDatabase` | Flag çalışırken kaydediliyor olabilir → [5](#5-emülatörde-çalıştır) |
 | Hiç kullanılmayan `getFlag()`, `decrypt()` | İçini oku, yaptığı işlemi CyberChef'te tekrarla |
 | `a.a.b()` gibi anlamsız adlar | Kod karıştırılmış; adları boş ver, tırnak içindeki yazılara bak |
@@ -162,6 +162,47 @@ grep -raliE 'yarismaformati{|flag{' .
 ```
 
 Veritabanlarını [Forensics rehberindeki](Forensics.md#6-veritabanı-ve-tarayıcı-geçmişi) gibi aç.
+
+## 8. Uygulama sunucuya bağlanıyorsa (API)
+
+Flag uygulamanın içinde değil sunucudadır. Uygulamanın attığı isteği sen `curl` ile atarsın, sonra değiştirip denersin.
+
+**1. İstekleri çıkar.** MobilLens hazır komutlarla yazar:
+
+```bash
+mobillens quick challenge.apk stmctf
+less mobillens_sonuc/api_istekleri.txt
+```
+
+**2. Komutları sırayla dene.** Örnek giriş isteği:
+
+```bash
+curl -i 'http://ADRES/api/login' -H 'Content-Type: application/json' -d '{"user":"deneme","pass":"1234"}'
+```
+
+| Parça | Anlamı |
+|---|---|
+| `-i` | Yanıtın başlıklarını da göster |
+| `-H 'Ad: değer'` | Başlık ekle (token, API anahtarı) |
+| `-d '...'` | Veri gönder. Bunu yazınca istek kendiliğinden POST olur |
+| `-X PUT` | İstek yöntemini değiştir |
+| `-L`, `-k` | Yönlendirmeyi izle, sertifika hatasını yok say |
+
+**3. Şunları dene:**
+
+| Gördüğün | Dene |
+|---|---|
+| `/users/7`, `?id=7` | Numarayı değiştir: 1, 2, 3... Başkasının kaydı gelebilir |
+| Yanıtta `token` | Sonraki isteğe ekle: `-H 'Authorization: Bearer TOKEN'` |
+| `eyJ...` ile başlayan token | JWT → [Web.md](Web.md#15-jwt-ve-çerezler) |
+| Uygulamanın hiç kullanmadığı `/admin`, `/flag`, `/debug` | Önce onu dene |
+| `"isAdmin": false`, `"role": "user"` | `true`, `"admin"` yapıp gönder |
+| `strings.xml` içinde kullanıcı adı, parola, anahtar | Giriş isteğinde kullan |
+| `10.0.2.2` | Emülatörde "bilgisayarın kendisi" demek. Yerine yarışmanın verdiği adresi yaz |
+
+> **⚠️ Yalnızca yarışmanın verdiği adrese istek at.**
+
+**MobilLens isteği bulamadıysa:** jadx'te `http`, `@GET`, `@POST`, `baseUrl`, `Request.Builder` ara. Ya da uygulamayı emülatörde aç, trafiğini Burp Suite ile izle.
 
 ## Takıldım
 

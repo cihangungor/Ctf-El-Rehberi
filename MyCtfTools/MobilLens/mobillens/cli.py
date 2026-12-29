@@ -20,7 +20,8 @@ YARDIM = f"""MobilLens {__version__}: Android uygulamalarında (APK) flag arar.
 Uygulama telefonunda veya bilgisayarında ÇALIŞTIRILMAZ, sanal makinede taklit edilir.
 DOSYA: .apk, .xapk, .apks, .dex veya klasör.
 stmctf yerine yarışmanın flag formatını yaz. Bilmiyorsan yazma.
-Bulunan flag'ler {SONUC}/rapor.txt dosyasına, uygulama raporu (izinler, ekranlar, adresler, anahtarlar) {SONUC}/uygulama_raporu.txt dosyasına yazılır."""
+Bulunan flag'ler {SONUC}/rapor.txt dosyasına, uygulama raporu (izinler, ekranlar, adresler, anahtarlar) {SONUC}/uygulama_raporu.txt dosyasına,
+sunucuya attığı istekler ve hazır curl komutları {SONUC}/api_istekleri.txt dosyasına yazılır."""
 
 
 def klasor_sec():
@@ -63,7 +64,11 @@ def tara(mod, arg):
     m.calis()
     if not m.uyg_say and not m.r.b:
         m.not_al("Android uygulaması bulunamadı. Diğer programlar için: reverselens quick DOSYA stmctf")
+    api = m.api_yaz()
     ozet = m.r.yaz(m.t)
+    if api:
+        from .istek_rapor import DOSYA as API
+        m.t.bilgi = m.t.bilgi + [("API İSTEKLERİ", [f"Uygulamanın sunucuya attığı {len(api)} istek ve hazır curl komutları: {klasor}/{API}"])]
     m.t.bilgi = m.t.bilgi + ([("UYGULAMA RAPORU", [f"İzinler, ekranlar, adresler, anahtarlar: {klasor}/{DOSYA}"])] if ozet else [])
     tek = " ".join([f"'{h}'" if " " in h else h for h in hedef] + bicim)
 
@@ -71,9 +76,16 @@ def tara(mod, arg):
         c = []
         if m.kabul:
             c = ["\n" + "=" * 60, "DOĞRU PAROLA BULUNDU"] + [f"  {g}   ({ad}, uygulama şunu yazıyor: {y})" for ad, g, y in dict.fromkeys(m.kabul)] + ([] if k else ["  Uygulamanın içinde flag yok. Soruda 'bulduğun parolayı flag{...} içine yaz' deniyorsa cevap bu paroladır.", "  Yarışmanın formatına kendin yaz."])
+        if api:
+            c += ["\n" + "=" * 60, "API İSTEKLERİ: uygulama sunucuya şu istekleri atıyor, curl ile sen de dene"]
+            for x, k in api[:6]:
+                c += ["", "  " + x, "    " + k.replace("\n", "\n    ")]
+            c += [""] + ([f"  ... {len(api) - 6} istek daha"] if len(api) > 6 else []) + [f"Açıklamalar ve hepsi: {klasor}/{API}"]
         if ozet:
             c += ["\n" + "=" * 60, "UYGULAMA RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
-        if not k and mod == "quick":
+        if not k and any(not x.startswith("kodda") for x, _ in api):
+            c.append(f"\nŞimdi: Bu uygulama sunucuya bağlanıyor, flag büyük olasılıkla orada. {klasor}/{API} dosyasındaki komutları dene.")
+        elif not k and mod == "quick":
             c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Yetmezse: mobillens deep {tek}")
         elif not k:
             c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasındaki 'ELLE DEVAM ET' bölümünü yap.")

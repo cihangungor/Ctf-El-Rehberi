@@ -11,6 +11,7 @@ from reverselens import motor as rm
 
 from . import apk as A
 from . import dalvik
+from . import istek_rapor as IR
 from .rapor import URapor
 
 SONUC = "mobillens_sonuc"
@@ -22,6 +23,7 @@ class Motor(rm.Motor):
         super().__init__(*a)
         self.r = URapor()
         self.uyg_say = 0
+        self.vmler, self.js, self.adresler = [], [], []     # API istekleri raporu için
 
     def incele(self, i):
         v = i.v
@@ -70,6 +72,7 @@ class Motor(rm.Motor):
         if D:
             self.yurut(i, p, D)
         self.teknoloji(i, p)
+        self.sayfalar(p)
         java.apk_dosyalar(self, i, p.z)
         r.ekle("ELLE DEVAM ET", f"Kaynak kodunu okumak için: jadx-gui {i.yol or i.yer}")
         r.ekle("ELLE DEVAM ET", "Emülatörde açmak, kodu değiştirmek: Mobil.md rehberine bak")
@@ -142,6 +145,7 @@ class Motor(rm.Motor):
                         if tur == "string" and isinstance(z, str) and not java.OLAGAN_A.match(ad) and not re.match(r"(?:abc|mtrl|material|m3c?|common_google|exo|androidx|call_notification|bottom_sheet|character_counter|clear_text|error_icon|exposed_dropdown|fab_|icon_content|item_view|nav_|navigation|password_toggle|path_password|search_menu|searchbar|searchview|side_sheet|status_bar|appbar|hide_bottom|chip_text|error_a11y|project_id|gcm|google_)", ad):
                             y.append((ad, z, dil))
         self.t.cikti(f"{i.guvenli()}_strings.txt", "\n".join(c))
+        self.adresler += [(z, f"strings.xml, {ad}") for ad, z, _ in y if "/" in z]
         for ad, z, dil in y[:400]:
             if ad not in ("app_name",) or len(y) < 5:
                 self.r.ekle("KAYNAKLARDAKİ YAZILAR", f"{ad}{f' ({dil})' if dil else ''} = {z}")
@@ -162,6 +166,7 @@ class Motor(rm.Motor):
         """Dalvik kodunu sanal makinede yürüt"""
         from .cerceve import AndroidVm
         vm = AndroidVm(D, p)
+        self.vmler.append(vm)
         n = sum(vm.kendi(s.ad) for s in vm.S.values())
         self.r.ekle("UYGULAMA", f"  {len(vm.S)} sınıf, uygulamanın kendi sınıfı {n}")
         c = []
@@ -178,6 +183,8 @@ class Motor(rm.Motor):
             if vm.kendi(s.ad):
                 for f, a, t, e in s.alan:
                     x = e.get("deger")
+                    if isinstance(x, str) and "/" in x:
+                        self.adresler.append((x, f"{s.ad.replace('/', '.')}.{a}"))
                     if isinstance(x, str) and len(x) >= 4:
                         self.metin(x, i, f"{s.ad.replace('/', '.')}.{a} sabiti", sozcuk=len(x) < 80)
         b = "\0".join({x for d in D for x in d._s.values()} | {d.s(k) for d in D for k in range(min(d.sn, 200_000))}).encode("utf-8", "replace")
@@ -188,6 +195,8 @@ class Motor(rm.Motor):
                 if y[3].get("kod"):
                     try:
                         for _, ad, d, _ in s.D.komutlar(y[3]["kod"])[2]:
+                            if ad == "const-string" and "/" in d[1] and len(d[1]) < 400:
+                                self.adresler.append((d[1], f"{n_.replace('/', '.')}.{y[1]}"))
                             if ad == "const-string" and KONTROL.search(d[1]) and len(d[1]) < 60:
                                 k.setdefault(f"{n_.replace('/', '.')}.{y[1]}", []).append(d[1])
                     except (struct.error, IndexError, ValueError):
@@ -199,6 +208,7 @@ class Motor(rm.Motor):
         if vm.ana_ekran:
             self.durum(f"{i.kisa()}: uygulama sanal olarak açılıyor, {vm.ana_ekran.replace('/', '.')} (telefonunda çalıştırılmaz)")
         c = pykod.vm_coz(self, i, vm)
+        vm.ag.hesaplananlar()
         for x in getattr(p, "jni", None) or []:
             self.r.ekle("KİTAPLIKLAR (.so)", f"lib{x.ad}.so: " + ", ".join([a for a in x.sembol if a.startswith("Java_")][:20] + [f"{k[1]} (0x{a:x})" for k, a in x.kayitli.items()][:20]))
         if [a for a in p.adlar if a.endswith(".so")] and not getattr(p, "jni", None) and any(y[0] & 0x100 for s in vm.S.values() if vm.kendi(s.ad) for y in s.yontem):
@@ -229,8 +239,44 @@ class Motor(rm.Motor):
             elif a.endswith("Assembly-CSharp.dll"):
                 self.dosya(p.oku(a) or b"", i, f"APK içindeki {a}", ad=k, goster=60)
 
+    def sayfalar(self, p):
+        """assets içindeki JavaScript ve HTML: fetch, axios, $.ajax. Kitaplıklardaki (.so) adresler"""
+        for a in p.adlar:
+            js = re.match(r"assets/.*\.(?:js|mjs|html?|bundle|jsx?|json|xml|txt|properties|cfg|conf|env)$", a)
+            if not js and not (a.startswith(("lib/x86_64/", "lib/arm64")) and a.endswith(".so")):
+                continue
+            v = p.oku(a) or b""
+            if len(v) > 40_000_000:
+                continue
+            if js:
+                s = v.decode("utf-8", "replace")
+                if b"\0" not in v[:4000]:
+                    self.js += IR.js_istekler(s, a)
+                    y = re.findall(r"[\"'`]([^\"'`\n]{4,300})[\"'`]", s) + IR.URL.findall(s)
+                else:
+                    y = rm.yazilar(v, 5)
+            else:
+                y = [x for x in rm.yazilar(v, 8) if "://" in x]
+            self.adresler += [(x, a) for x in dict.fromkeys(y) if "/" in x][:5000]
+
+    def api_yaz(self):
+        """API istekleri raporu → [(yöntem ve adres, curl)]"""
+        L, ad, yol, pin = IR.topla(self.vmler, self.js, self.adresler)
+        s = IR.yaz(L, ad, yol, pin)
+        if not s:
+            return []
+        with open(self.t.yol(IR.DOSYA), "w", encoding="utf-8") as f:
+            f.write(s)
+        for i in L[:60]:
+            self.r.ekle("API İSTEKLERİ", f"{i.yontem} {i.url}")
+        for u, y in ad[:20]:
+            self.r.ekle("API İSTEKLERİ", f"kodda geçen adres: {u}   ({y})")
+        self.r.ekle("API İSTEKLERİ", f"Hazır curl komutları ve açıklamaları: {IR.DOSYA}")
+        return [(f"{i.yontem} {i.url}", IR.curl(i)) for i in L] + [(f"kodda geçen adres: {u}", f"curl -i {IR.tirnak(u)}") for u, _ in ad]
+
     def _uzun(self, i, y, a):
         y = list(dict.fromkeys(y))
+        self.adresler += [(x, a) for x in y if "/" in x and len(x) < 400][:5000]
         z = self.t.cikti(f"{i.guvenli()}_{a.rsplit('/', 1)[-1]}_yazilar.txt", "\n".join(y))
         if z:
             self.r.ekle("KAYNAK KOD", f"{a} içindeki yazılar: {z}")

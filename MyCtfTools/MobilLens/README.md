@@ -1,10 +1,11 @@
-# MobilLens 1.0
+# MobilLens 1.1
 
 Android uygulaması (APK) verilen soruları çözer.
 
 - **Flag arar:** kodda, `strings.xml` içinde, ek dosyalarda, resimlerde, `.so` kütüphanelerinde.
 - **Uygulamayı sanal olarak açar:** ekranları gezer, düğmelere basar, gizli ekranlara girer, istenen parolayı bulur.
 - **Oyunlarda** gereken skoru, canı veya tıklama sayısını kendisi ayarlar.
+- **API isteklerini çıkarır:** uygulama sunucuya ne gönderiyor, aynı isteği `curl` ile nasıl atarsın?
 - **Uygulama raporu** yazar: paket adı, izinler, sunucu adresleri, API anahtarları.
 
 **Uygulamayı telefonunda veya bilgisayarında çalıştırmaz.** Kendi içindeki sanal makinede taklit eder.
@@ -38,8 +39,36 @@ Bulamazsa `quick` yerine `deep` yaz.
 |---|---|
 | `[+] FLAG: ...` | Flag bulundu |
 | `DOĞRU PAROLA BULUNDU` | Uygulamanın kabul ettiği parola. Soruda "parolayı `flag{...}` içine yaz" deniyorsa cevap budur |
+| `API İSTEKLERİ` | Uygulamanın sunucuya attığı istekler ve hazır `curl` komutları |
 | `UYGULAMA RAPORU` | Uygulama ne yapıyor, nereye bağlanıyor |
 | `OLABİLİR`, `GÖZLE BAK` | Emin olmadığı sonuçlar, gözle kontrol et |
+
+## Uygulama bir sunucuya bağlanıyorsa
+
+Bu sorularda flag uygulamanın içinde değil, **sunucudadır**. MobilLens sunucuya bağlanmaz, yalnızca istekleri çıkarır. Denemesi sende:
+
+1. `mobillens_sonuc/api_istekleri.txt` dosyasını aç. Her istek için adres, başlıklar, gövde ve hazır `curl` komutu yazar.
+2. Komutu terminale yapıştır. `<...>` yazan yerleri doldur.
+3. Yanıtta flag, token veya yeni bir adres ara. Token geldiyse sonraki isteğe yaz.
+4. **Not** ve **Fikir** satırlarını dene: numarayı değiştir, gizli isteği at, `isAdmin` değerini `true` yap.
+
+| Raporda yazan | Anlamı |
+|---|---|
+| `<parola>`, `<kullanici>` | Kutuya yazdığın değer |
+| `<token>`, `<jwt>` | Önceki isteğin yanıtından gelen değer |
+| `<MD5(parola)>` | Uygulama parolayı MD5'e çevirip gönderiyor. Nasıl hesaplayacağın altında yazar |
+| `<... hesaplanıyor>` | Uygulama bu değeri şifreliyor veya imzalıyor. Yazdığı yöntemi `jadx-gui` ile oku |
+| `Ne zaman: ... kodda duruyor` | Hiç kullanılmayan, belki de gizli istek. **Önce bunu dene** |
+
+> **⚠️ Yalnızca yarışmanın verdiği adrese istek at.**
+
+Alıştırma: `examples/api_sorusu.apk`. Sunucusu da yanında. Bir terminalde sunucuyu başlat, diğerinde komutları dene (`10.0.2.2` yerine `127.0.0.1` yaz):
+
+```bash
+python3 examples/api_sunucu.py
+```
+
+Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient, WebSocket, Socket, WebView, sayfadaki `fetch`, axios, jQuery ve HTML formları.
 
 ## Soru flag değil bir bilgi istiyorsa
 
@@ -50,7 +79,8 @@ Bulamazsa `quick` yerine `deep` yaz.
 | Paket adı, sürüm, imza, hash | UYGULAMA |
 | Hangi izinleri istiyor? | İZİNLER |
 | Gizli ekranın adı ne? | EKRANLAR |
-| Nereye bağlanıyor, neyi kaydediyor? | UYGULAMANIN YAPTIKLARI |
+| Nereye bağlanıyor? | API İSTEKLERİ |
+| Neyi kaydediyor? | UYGULAMANIN YAPTIKLARI |
 | API anahtarı, sunucu adresi | ADRESLER VE ANAHTARLAR |
 | Hangi fonksiyon ne yapıyor? | ÖNEMLİ FONKSİYONLAR |
 
@@ -81,7 +111,8 @@ Bulamazsa `quick` yerine `deep` yaz.
 
 - Yalnızca ARM işlemci için derlenmiş `.so` dosyasını yürütemez. Rapor bunu söyler → [Ghidra](../../Reverse.md#6-ghidra-windows-ve-linux)
 - Flutter ve Unity (IL2CPP) uygulamalarının kodunu yürütemez, yalnızca yazılarına bakar
-- Flag'i internetteki sunucudan alan uygulama. Rapordaki adresi al → [Web.md](../../Web.md)
+- Sunucudaki flag'i kendisi alamaz. İstekleri verir, denemesi sende → [Web.md](../../Web.md)
+- Adları karıştırılmış (R8, ProGuard) uygulamalarda Retrofit ve OkHttp istekleri tanınmayabilir. O zaman yalnızca kodda geçen adresleri ve yolları listeler
 - iPhone uygulaması (`.ipa`)
 
 ## Bulamadıysa
@@ -92,7 +123,7 @@ Bulamazsa `quick` yerine `deep` yaz.
 
 ## Denemen için
 
-`examples/` klasöründe denenmiş 13 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+`examples/` klasöründe denenmiş 14 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 
 ```bash
 mobillens quick examples/strings_acik.apk stmctf
