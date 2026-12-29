@@ -20,7 +20,7 @@ def kurucu(vm, c, o, a):
     if o is None:
         return False
     x = a[0] if a else None
-    if k in ("ByteArrayOutputStream", "DataOutputStream", "BufferedOutputStream"):
+    if k in ("ByteArrayOutputStream", "DataOutputStream", "BufferedOutputStream") or k in ("OutputStreamWriter", "BufferedWriter", "PrintWriter", "PrintStream", "FilterOutputStream") and isinstance(x, Nesne) and "cikis" in x.d:
         o.d["cikis"] = x.d["cikis"] if isinstance(x, Nesne) and "cikis" in x.d else bytearray()
     elif k in ("ByteArrayInputStream", "BufferedInputStream", "DataInputStream"):
         o.d["giris"] = [B.bayt_(x if len(a) < 3 else x[a[1]:a[1] + a[2]]), 0] if isinstance(x, list) else x.d.get("giris") if isinstance(x, Nesne) else [b"", 0]
@@ -40,12 +40,15 @@ def kurucu(vm, c, o, a):
         o.d["parca"] = [z for z in re.split("[" + re.escape(d) + "]", x) if z]
     elif k == "JSONObject":
         try:
-            o.d["json"] = json.loads(x) if isinstance(x, str) else {}
+            m = {B.yz(vm, B.geri(k)): v for k, v in x.x.items()} if isinstance(x, Nesne) and isinstance(x.x, dict) else {}
+            o.d["json"] = json.loads(x) if isinstance(x, str) else {k: v.d["json"] if isinstance(v, Nesne) and "json" in v.d else (bool(v.x) if v.t == "bool" else v.x) if isinstance(v, Kutu) else v for k, v in m.items() if v is None or isinstance(v, (str, Kutu)) or isinstance(v, Nesne) and "json" in v.d}
         except ValueError:
             vm.hata("org/json/JSONException", "Value " + str(x)[:60] + " cannot be converted to JSONObject")
     elif k == "JSONArray":
         try:
             o.d["json"] = json.loads(x) if isinstance(x, str) else []
+            if isinstance(o.d["json"], dict):
+                o.d["json"] = [o.d["json"]]
         except ValueError:
             vm.hata("org/json/JSONException", "Value cannot be converted to JSONArray")
     elif k in ("AtomicInteger", "AtomicLong", "AtomicBoolean", "AtomicReference"):
@@ -111,11 +114,14 @@ def cagir(vm, c, u, o, a, q, dn):
             return 1
     if "cikis" in d:
         y = d["cikis"]
+        if u in ("append", "print", "println", "newLine"):
+            y += (B.yz(vm, x, q[0]) if a else "").encode("utf-8", "replace") + (b"\n" if u in ("println", "newLine") else b"")
+            return o if dn[0] == "L" else None
         if u in ("write", "writeBytes", "writeByte", "writeInt"):
             if isinstance(x, list):
                 y += B.bayt_(x if len(a) < 3 else x[a[1]:a[1] + a[2]])
             elif isinstance(x, str):
-                y += x.encode("latin-1", "replace")
+                y += x.encode("utf-8" if u == "write" else "latin-1", "replace")
             elif x is not None:
                 y += int(x & 0xFFFFFFFF).to_bytes(4, "big") if u == "writeInt" else bytes([x & 255])
             return None
@@ -146,6 +152,13 @@ def cagir(vm, c, u, o, a, q, dn):
         j = d["json"]
         if u in ("length",):
             return len(j)
+        if "SUNUCU_YANITI" in j and isinstance(j, dict) and u != "toString" and x not in j:     # sunucunun ne döneceği bilinmiyor: <alan adı>
+            if u in ("has", "isNull"):
+                return int(u == "has")
+            if u.startswith(("get", "opt")):
+                if "JSON" in u or dn.startswith("Lorg/json"):
+                    return _json(vm, [dict(j)] if "Array" in u else dict(j), dn)
+                return f"<{x}>" if dn[0] == "L" else _json(vm, vm.ag.sayi(x) if hasattr(vm, "ag") and dn in "IJ" else 1, dn)
         if u in ("has", "isNull"):
             return int((x in j if isinstance(j, dict) else x < len(j)) == (u == "has"))
         if u == "put":

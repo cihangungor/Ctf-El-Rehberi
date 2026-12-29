@@ -455,6 +455,12 @@ def _girdi(vm, u, o, a):
             vm.kutular["artik"] = ""
             return x
         return vm.satir()
+    if u in ("useDelimiter", "useLocale"):
+        d["ayrac"] = yz(vm, a[0]) if u == "useDelimiter" else d.get("ayrac")
+        return o
+    if u == "next" and d.get("ayrac") in ("\\A", "\\Z", "\\z") and "metin" in d:       # dosyanın tamamı tek parça
+        x, d["metin"] = d["metin"], ""
+        return x if x else vm.hata("java/util/NoSuchElementException")
     if u in ("readLine", "readPassword"):
         if a and isinstance(a[0], str):
             vm.yaz(bicim(vm, a[0], a[1] if len(a) > 1 else []))

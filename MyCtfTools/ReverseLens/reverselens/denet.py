@@ -42,20 +42,18 @@ def boylar(kos, on, son, en=72):
         p = on + bytes(g.choice(HARF) for _ in range(L - len(on)))
         y, k = yurut(kos, p)
         c.append((len(k), L))
+        if len(k) and len(c) > 3 and sum(bool(n) for n, _ in c) == 1:    # denklemler yalnızca bu boyda çıktı: hemen dene
+            yield L
         bos = bos + 1 if len(y.op) <= L else 0
         if bos > 9 and not max(c)[0] and time.time() - bas > 5:            # girdi hiçbir işleme girmiyor
             break
     if not c or not max(c)[0]:
-        return []
+        return
     # boy denetimi olan programda denklem sayısı yalnızca doğru boyda sıçrar; yoksa ilk en yüksek değer
     say = {}
     for n, _ in c:
         say[n] = say.get(n, 0) + 1
-    return [L for n, L in sorted(c, key=lambda x: (-x[0], x[1]))][:6] + [L for n, L in sorted(c, key=lambda x: (say[x[0]], -x[0], x[1])) if n][:4]
-
-
-def _sonra(f):
-    yield from f()
+    yield from [L for n, L in sorted(c, key=lambda x: (-x[0], x[1]))][:6] + [L for n, L in sorted(c, key=lambda x: (say[x[0]], -x[0], x[1])) if n][:4]
 
 
 def coz(kos, onekler, son, puan=None, en=3, bicim=b"", ipucu=()):
@@ -64,7 +62,7 @@ def coz(kos, onekler, son, puan=None, en=3, bicim=b"", ipucu=()):
     Dönüş: aday girdiler (doğrulanmamış)"""
     for on in onekler:
         gor = set()
-        for L in itertools.chain([x for x in ipucu if len(on) + 1 < x < 200][:4], _sonra(lambda: boylar(kos, on, min(son, time.time() + 20)))):
+        for L in itertools.chain([x for x in ipucu if len(on) + 1 < x < 200][:4], boylar(kos, on, min(son, time.time() + 20))):
             if time.time() > son:
                 return
             if L in gor:
