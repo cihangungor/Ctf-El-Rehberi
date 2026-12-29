@@ -251,7 +251,11 @@ class XorKelime:
 
     def __init__(self, kelimeler, bicim, onemli=()):
         self.ipler, self.d, self.n = bicim.ipler, {}, sorted({len(x) for x in bicim.ipler})
+        flagli = lambda k: "{" in k and "}" in k          # flag'in kendisi anahtar olmaz: boş veriyle XOR'lanınca yine flag çıkar
+        onemli = [k for k in onemli if not flagli(k)]
         for k in kelimeler:
+            if flagli(k):
+                continue
             for y in dict.fromkeys((k, k.lower(), k.upper(), k.capitalize())):
                 kb = y.encode("utf-8", "replace")
                 t = kb * (24 // len(kb) + 1)

@@ -158,6 +158,10 @@ def zip_ac(m, i, t):
     sifreli = [u for u in icerik if u.flag_bits & 1]
     ofis = t in ("docx", "xlsx", "pptx", "odt")
     toplam = 0
+    if any(u.filename.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")) for u in icerik):
+        from . import resim
+        parca = resim.parcali(m, i, z.read, [u.filename for u in icerik if not u.flag_bits & 1 and u.file_size < 20_000_000])
+        icerik = [u for u in icerik if u.filename not in parca or m.derin]
     for u in sorted(icerik, key=lambda u: u.file_size)[:4000]:
         if u.is_dir() or u.flag_bits & 1 or u.file_size > 300_000_000 or toplam > 1_000_000_000:
             continue

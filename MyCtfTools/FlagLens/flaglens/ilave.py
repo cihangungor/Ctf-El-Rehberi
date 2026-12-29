@@ -7,6 +7,7 @@ import difflib
 import gzip
 import re
 import zlib
+from collections import Counter
 
 ETIKET = re.compile(rb"\s*[\[(<\"']?((?i:base|b)[ _-]?(?:16|32|58|64|85)|(?i:hex|rot[ _-]?13|bz2|bzip2|zlib|gzip|xor[ _-]?.|ters|reverse|binary)(?:[_-]?codec)?)[\])>\"']?[:|=]", re.S)
 CIZIM = set(b" _/\\|()-.'`,<>\n\r#*+=:;\"[]")
@@ -73,6 +74,9 @@ def farklar(a, b):
     """İki benzer metin: (açıklama, farklı olan harfler). a, b: str"""
     x, y = a.split(), b.split()
     if min(len(x), len(y)) < 5:
+        return
+    p, q = Counter(x), Counter(y)
+    if sum(n * q[k] for k, n in p.items()) > 20_000_000:    # aynı satırı binlerce kez yazan çıktı: karşılaştırma bitmez
         return
     s = difflib.SequenceMatcher(None, x, y, autojunk=False)
     if s.real_quick_ratio() < 0.5 or s.quick_ratio() < 0.5:

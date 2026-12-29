@@ -71,6 +71,7 @@ Her şey `stegolens_sonuc/` klasörüne yazılır:
 | JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler, rockyou), outguess, jsteg |
 | Renkli kutucuklar | Her karenin renk değerlerini yazıya veya dosyaya çevirir |
 | GIF | Tek karelik gizli görüntü, kare süreleri, kareleri yan yana ve üst üste koyma, yorum |
+| Numaralı resim parçaları (`part0.png`, `part1.png`...) | Yan yana, alt alta veya ızgara olarak birleştirir |
 | İki resim | XOR, fark, toplam (aynı zip içindekiler de) |
 | Ses | Spektrogram, Mors (ters çevrilmiş de olur), telefon tuşları, alt bitler, iki kanalın farkı, SSTV, modem ve telsiz sesi, albüm kapağı, steghide |
 | Video | Tek karelik gizli görüntü, yanıp sönen noktalar (0 ve 1), altyazı, ek dosya, videonun sesi |

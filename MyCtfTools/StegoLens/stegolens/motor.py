@@ -186,6 +186,12 @@ class Motor:
                 self.t.sozcukler.setdefault(k, 1)
             self.ekle(Is(v, yol, (), 0, "", yol=yol))
         self.t.metin("\n".join(y for y, _ in self.dosyalar), "dosya adları", sozcuk=False)
+        if len(self.dosyalar) >= 4:
+            d = dict(self.dosyalar)
+            p = resim.parcali(self, Is(b"", os.path.commonpath([os.path.dirname(os.path.abspath(y)) for y in d]), (), 0, ""), d.get, list(d))
+            if p and not self.derin:
+                self.kuyruk = [x for x in self.kuyruk if x[2].yol not in p]
+                heapq.heapify(self.kuyruk)
         for tur in range(6):
             while self.kuyruk and self.vakit():
                 i = heapq.heappop(self.kuyruk)[2]
@@ -276,7 +282,7 @@ class Motor:
         # sonuna ve içine eklenmiş dosyalar
         self.sonrasi(i, t)
         if t in yapi.RESIM:
-            if i.derinlik and " içindeki " in " " + i.zincir[-1] and len(self.resimler) < 60:
+            if i.derinlik and " içindeki " in " " + i.zincir[-1] and "APK içindeki res/" not in i.zincir[-1] and len(self.resimler) < 60:
                 self.resimler.append((i.kisa(), v))
             resim.incele(self, i, t)
         elif t in yapi.SES:

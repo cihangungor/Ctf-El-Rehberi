@@ -532,6 +532,76 @@ def kare_bak(m, i, kare, ad="kare", nolar=None):
 
 # ==================== iki resmi karşılaştırma ====================
 
+def numarali(adlar):
+    """[dosya adları] → aynı ada sahip, sırayla numaralanmış resim kümeleri: [[ad, ...]]"""
+    k = {}
+    for a in adlar:
+        y, s = os.path.split(a)
+        e = os.path.splitext(s)
+        n = re.findall(r"\d+", e[0])
+        if n and e[1].lower() in (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".ppm"):
+            k.setdefault((y, re.sub(r"\d+", "#", e[0]), e[1]), []).append((tuple(map(int, n)), a))
+    return [[a for _, a in sorted(d)] for d in k.values() if len(d) >= 4]
+
+
+def parcalari_birlestir(resimler):
+    """Bir resmin sırayla numaralanmış parçaları (yatay, dikey veya ızgara) → [(nasıl, PNG)] ya da None"""
+    g = []
+    for _, v in resimler[:4000]:
+        try:
+            g.append(np.asarray(ac(v).convert("RGBA")).astype(np.int16))
+        except Exception:
+            return None
+    n, boy = len(g), {x.shape for x in g}
+    if sum(x.shape[0] * x.shape[1] for x in g) > 60_000_000:
+        return None
+    ek = lambda a, b: float(np.abs(a - b).mean())
+
+    def dik(l_, yon):                                   # yan yana gelen kenarlar ne kadar uyumlu?
+        c = [ek(a[:, -1], b[:, 0]) if yon == "y" else ek(a[-1], b[0]) for a, b in zip(l_, l_[1:])]
+        return sum(c) / max(1, len(c))
+    kar = [g[i] for i in np.random.RandomState(1).permutation(n)]
+    aday = []
+    if len({x.shape[0] for x in g}) == 1:
+        aday.append((dik(g, "y"), dik(kar, "y"), max(x.shape[1] for x in g) <= 12, "yan yana", lambda: np.hstack(g)))
+    if len({x.shape[1] for x in g}) == 1:
+        aday.append((dik(g, "d"), dik(kar, "d"), max(x.shape[0] for x in g) <= 12, "alt alta", lambda: np.vstack(g)))
+    if len(boy) == 1:
+        for c in range(2, n // 2 + 1):
+            if n % c:
+                continue
+            for d in ("satır satır", "sütun sütun"):
+                s = [g[i * c:i * c + c] for i in range(n // c)] if d[1] == "a" else [g[i::n // c] for i in range(n // c)]
+                f = lambda t: (sum(dik(x, "y") for x in t) / len(t) + sum(dik(list(x), "d") for x in zip(*t)) / c) / 2
+                t = [kar[i * c:i * c + c] for i in range(n // c)]
+                aday.append((f(s), f(t), False, f"{c} sütunlu ızgara, {d}", lambda s=s: np.vstack([np.hstack(x) for x in s])))
+    aday = [a for a in aday if a[1] > 0 and (a[0] < a[1] * 0.6 or a[2] and a[0] < a[1])]
+    if not aday:
+        return None
+    c = []
+    for a in sorted([a for a in aday if a[2]] or aday, key=lambda a: a[0])[:3]:
+        o = io.BytesIO()
+        Image.fromarray(a[4]().astype(np.uint8), "RGBA").save(o, "PNG")
+        c.append((a[3], o.getvalue()))
+    return c
+
+
+def parcali(m, i, oku, adlar):
+    """Arşivdeki veya klasördeki parça resimleri birleştirip incele → işlenen adlar"""
+    bitti = set()
+    for l_ in numarali(adlar)[:20]:
+        try:
+            y = parcalari_birlestir([(a, oku(a)) for a in l_])
+        except Exception:
+            continue
+        if y:
+            bitti |= set(l_)
+            m.durum(f"{i.kisa()}: {len(l_)} parça resim birleştirildi")
+            for nasil, r in y:
+                m.dosya(r, i, f"{len(l_)} parça resmi numara sırasıyla birleştir ({os.path.basename(l_[0])} ... {os.path.basename(l_[-1])}, {nasil})", ad="birlesik_" + re.sub(r"\d+", "", os.path.splitext(os.path.basename(l_[0]))[0]) + ".png", goster=90)
+    return bitti
+
+
 def karsilastir(m, resimler):
     """Klasördeki aynı boydaki resimler: XOR, fark, toplam. resimler: [(yer, içerik)]"""
     boy = {}
