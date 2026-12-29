@@ -379,6 +379,11 @@ class DalvikVm(JavaVm):
         """Uygulamanın kendi sınıfı mı, hazır kütüphane mi?"""
         return not KITAP_D.search("L" + ad + ";")
 
+    def oz(self, ad):
+        """Uygulamanın kendi paketi mi? (a.b.c gibi karıştırılmış kitaplıklar değil)"""
+        p = getattr(self, "oz_paket", ())
+        return self.kendi(ad) and (not p or ad.startswith(p) or any(len(x) > 3 for x in ad.split("/")[:-1]))
+
     def statik(self):
         c = []
         for n, (s, y) in enumerate(self.Y):
@@ -393,7 +398,10 @@ class DalvikVm(JavaVm):
             j = [n << 20 | p for p, ad, _, _ in k[2] if ad.startswith("if")]
             z = [(0, 0, d[1]) for _, ad, d, _ in k[2] if ad == "const-string"]
             c.append(VmFonkBilgi(f"{s.ad.replace('/', '.')}.{y[1]}", n << 20, len(k[2]), j, z))
-        return VmStatik(c, self.ana)
+        y = VmStatik(c, self.ana)
+        oz = {f.adres for f in c if self.oz(self.Y[f.adres >> 20][0].ad)}
+        y.kullanici = lambda: sorted(y.fonk.values(), key=lambda f: (f.adres != y.main, f.adres not in oz, f.adres))      # önce uygulamanın kendi paketi
+        return y
 
     def kur(self, ad):
         if ad in self.kurulan or ad not in self.S:

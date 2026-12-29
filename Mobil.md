@@ -198,6 +198,8 @@ curl -i 'http://ADRES/api/login' -H 'Content-Type: application/json' -d '{"user"
 | Uygulamanın hiç kullanmadığı `/admin`, `/flag`, `/debug` | Önce onu dene |
 | `"isAdmin": false`, `"role": "user"` | `true`, `"admin"` yapıp gönder |
 | `strings.xml` içinde kullanıcı adı, parola, anahtar | Giriş isteğinde kullan |
+| `https://...firebaseio.com` | Bütün veritabanını iste: `curl -s 'https://ADRES/.json'` |
+| `firestore.googleapis.com` | Raporun verdiği komutu çalıştır, yanıttaki `fields` bölümünü oku |
 | `10.0.2.2` | Emülatörde "bilgisayarın kendisi" demek. Yerine yarışmanın verdiği adresi yaz |
 
 > **⚠️ Yalnızca yarışmanın verdiği adrese istek at.**

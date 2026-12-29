@@ -19,7 +19,7 @@ from . import ilave as E
 from . import parcalar as P
 from . import rsa
 from . import sifreler as S
-from .bicim import KALIP, dil_puani, govde_puani, metin_mi, yazdirilabilir
+from .bicim import KALIP, dil_puani, govde_puani, metin_mi, sahte, yazdirilabilir
 from .konum import Yer, konumla
 
 ATLA = {".git", ".hg", ".svn", "node_modules", "__pycache__", "site-packages"}
@@ -118,6 +118,8 @@ class Motor:
         yazi = flag.decode("utf-8", "replace")
         if not [z for z in zincir if not z.startswith(("Boşluk", "Satır"))] and "{" in yazi and KALIP.fullmatch(yazi[yazi.find("{") + 1:-1].strip()):
             g = "ornek"
+        if g == "kesin" and sahte(yazi):
+            g = "olasi"
         if g == "kesin" and zincir:
             self.cozulen.add((i.dosya, girdi or i.girdi))
         sira = {"kesin": 0, "olasi": 1, "ornek": 2}

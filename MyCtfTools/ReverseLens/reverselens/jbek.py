@@ -256,7 +256,7 @@ def _duzenli(vm, B, k, u, o, a, dn):
         return YOK
     d = o.d
     if u in ("matches", "find", "lookingAt"):
-        d["m"] = d["re"].fullmatch(d["s"]) if u == "matches" else d["re"].match(d["s"]) if u == "lookingAt" else d["re"].search(d["s"], d["yer"])
+        d["m"] = d["re"].fullmatch(d["s"], d.get("bas", 0)) if u == "matches" else d["re"].match(d["s"], d.get("bas", 0)) if u == "lookingAt" else d["re"].search(d["s"], d["yer"])
         if u == "find" and d["m"]:
             d["yer"] = max(d["m"].end(), d["m"].start() + 1)
         return int(bool(d["m"]))
@@ -268,8 +268,11 @@ def _duzenli(vm, B, k, u, o, a, dn):
         return d["re"].groups
     if u in ("replaceAll", "replaceFirst"):
         return d["re"].sub(re.sub(r"\$(\d)", r"\\\1", x), d["s"], count=0 if u == "replaceAll" else 1)
+    if u == "region":
+        d["bas"] = d["yer"] = x
+        return o
     if u == "reset":
-        d["yer"], d["m"] = 0, None
+        d["yer"], d["m"], d["bas"] = 0, None, 0
         return o
     return YOK
 

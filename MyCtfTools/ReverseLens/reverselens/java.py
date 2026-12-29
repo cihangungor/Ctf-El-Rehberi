@@ -385,7 +385,7 @@ def apk_dosyalar(m, i, z):
 
 
 BOY = [1, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 5, 2, 2, 3, 2, 1, 1, 2, 2, 1, 2, 2, 3, 3, 3, 1, 1, 2, 3, 3, 3] + [2] * 17 + [1] * 6 + [2] * 42 + [3] * 5 + [1] + [3] * 5 + [1] * 23 + [2] * 32 + [1] * 32 + [2] * 19 + [1] * 23 + [4, 4, 3, 3, 2, 2]
-KITAP_D = re.compile(r"^L(?:android|androidx|java|javax|kotlin|kotlinx|dalvik|junit|okhttp3|okio|retrofit2|dagger|io/reactivex|rx|org/(?:apache|json|jetbrains|intellij|xmlpull|w3c|xml|bouncycastle|hamcrest)|net/sqlcipher|org/(?:cocos2dx|andengine|libsdl|greenrobot|spongycastle|webrtc)|io/(?:flutter|realm|sentry)|com/(?:badlogic|jakewharton|amazonaws|onesignal|mopub|unity|epicgames|applovin|ironsource|google|android|facebook|squareup|bumptech|airbnb|unity3d|fasterxml|crashlytics))/|/R(?:\$\w+)?;$|/BuildConfig;$")
+KITAP_D = re.compile(r"^L(?:android|androidx|java|javax|kotlin|kotlinx|dalvik|junit|okhttp3|okio|retrofit2|dagger|io/reactivex|rx|_COROUTINE|timber/log|no/nordicsemi|butterknife|bolts|coil|org/(?:checkerframework|codehaus|slf4j|objectweb|reactivestreams|threeten|joda|mozilla|osmdroid|conscrypt|tensorflow|chromium|apache|json|jetbrains|intellij|xmlpull|w3c|xml|bouncycastle|hamcrest)|net/sqlcipher|org/(?:cocos2dx|andengine|libsdl|greenrobot|spongycastle|webrtc)|io/(?:flutter|realm|sentry|grpc|perfmark|opencensus|ktor|netty|michaelrocks)|com/(?:badlogic|scottyab|journeyapps|huawei|microsoft/(?:appcenter|identity)|stripe|datatheorem|tencent|afollestad|jakewharton|amazonaws|onesignal|mopub|unity|epicgames|applovin|ironsource|google|android|facebook|squareup|bumptech|airbnb|unity3d|fasterxml|crashlytics))/|/R(?:\$\w+)?;$|/BuildConfig;$")
 
 
 class Dex:

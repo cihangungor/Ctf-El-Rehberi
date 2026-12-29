@@ -139,11 +139,14 @@ class JavaVm(Vm):
             try:
                 n = self.giris if basla is None else basla >> 20
                 if n is not None:
-                    k = self.yukle(n)
+                    k = self.Y[n]
                     p = [] if k[1][0] & 8 else [self.ornek(k[0].ad)]
-                    for t in k[5][0]:
+                    ver = basla_arg[0] if basla is not None and basla_arg and isinstance(basla_arg[0], str) else None
+                    for t in tanim(k[1][2])[0]:
                         if t == "[Ljava/lang/String;":
                             p.append(dz(self.arg_, "Ljava/lang/String;"))
+                        elif ver is not None and t in ("Ljava/lang/String;", "Ljava/lang/CharSequence;", "[B", "[C"):
+                            p.append(ver if t[0] == "L" else dz([x - 256 if x > 127 else x for x in ver.encode()] if t == "[B" else [ord(x) for x in ver], t[1:]))
                         elif t == "Ljava/lang/String;":
                             p.append("Qw7zKx1" if basla is not None and basla_arg[0] else "")
                         else:
@@ -171,6 +174,16 @@ class JavaVm(Vm):
     def baslat(self, n, p):
         """Programın başlangıcı (Android'de: ekranı aç, düğmelere bas)"""
         return self.cagir(n, p)
+
+    def yazi_isteyen(self):
+        """Kendi sınıflarında yazı alan, ekran olayı olmayan yöntemler (native olanlar önce)"""
+        c = []
+        for n, (s, y) in enumerate(self.Y):
+            if y[1][0] != "<" and any(t in ("Ljava/lang/String;", "[B", "[C") for t in tanim(y[2])[0]) and (not hasattr(self, "oz") or self.oz(s.ad)):
+                nat = bool(y[0] & 0x100)
+                if nat or self.yukle(n):
+                    c.append((not nat, n, f"{s.ad.replace('/', '.')}.{y[1]}"))
+        return [x[1:] for x in sorted(c)]
 
     def don(self, r, yer):
         if isinstance(r, str):

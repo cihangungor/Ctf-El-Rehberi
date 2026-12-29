@@ -11,7 +11,7 @@ from reverselens.netvm import I8, Dizi, Kutu, Nesne
 
 YOK = object()
 YANIT = '{"SUNUCU_YANITI": 1}'                          # jbek: bu JSON'da olmayan her alan <ad> olarak döner
-DIS = re.compile(r"^(?:okhttp3/|com/squareup/okhttp/|retrofit2/|com/android/volley/|org/apache/http/|com/loopj/android/http/|com/google/gson/|kotlinx/coroutines/|java/net/(?:URL|URI|URLEncoder|URLDecoder|HttpURLConnection|URLConnection|Socket|InetSocketAddress)$|javax/net/ssl/(?:HttpsURLConnection|SSLSocket|SSLSocketFactory)$|javax/net/SocketFactory$|android/net/Uri(?:\$Builder)?$)")
+DIS = re.compile(r"^(?:okhttp3/|com/squareup/okhttp/|retrofit2/|com/android/volley/|org/apache/http/|com/loopj/android/http/|com/google/gson/|com/google/firebase/|com/google/android/gms/tasks/|kotlinx/coroutines/|java/net/(?:URL|URI|URLEncoder|URLDecoder|HttpURLConnection|URLConnection|Socket|InetSocketAddress)$|javax/net/ssl/(?:HttpsURLConnection|SSLSocket|SSLSocketFactory)$|javax/net/SocketFactory$|android/net/Uri(?:\$Builder)?$)")
 ISARET = {b.decode() for b in (b"Qw7zKx1", b"Jd4pVn2", b"Hm9tRb3", b"Gs6fLc5")}
 VOLLEY = ("GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "TRACE", "PATCH")
 FORM = "application/x-www-form-urlencoded"
@@ -71,6 +71,38 @@ class Ag:
         return n
 
     # ------------------------------------------------------------ kayıt
+    def ham_istek(self, o):
+        """Adları karıştırılmış (R8) OkHttp: Request nesnesinin alanlarından adresi, başlıkları, gövdeyi topla"""
+        gor, yzl, dizi, bayt = set(), [], [], []
+
+        def gez(x, der):
+            if id(x) in gor or der > 4:
+                return
+            gor.add(id(x))
+            if isinstance(x, str):
+                yzl.append(x)
+            elif isinstance(x, Dizi):
+                if x.tip == "B":
+                    bayt.append(bytes(z & 255 for z in x))
+                elif x.tip == "Ljava/lang/String;" and len(x) % 2 == 0:
+                    dizi.append([str(z) for z in x])
+            elif isinstance(x, Nesne):
+                for z in x.d.values():
+                    gez(z, der + 1)
+                if isinstance(x.x, list):
+                    for z in x.x[:20]:
+                        gez(z, der + 1)
+        gez(o, 0)
+        u = next((y for y in yzl if re.match(r"https?://", y)), None)
+        if not u:
+            return
+        i = Istek(u, next((y for y in yzl if y in VOLLEY), "GET"), "OkHttp, adları karıştırılmış")
+        i.baslik = [(a, b) for h in dizi for a, b in zip(h[::2], h[1::2]) if re.fullmatch(r"[\w-]+", a)]
+        if bayt and i.yontem != "GET":
+            i.govde = max(bayt, key=len).decode("utf-8", "replace")
+            i.tur = next((y for y in yzl if re.match(r"[\w-]+/[\w.+-]+(?:;|$)", y)), "") or ("application/json" if re.match(r"\{\s*\"|\[", i.govde) else "")
+        self.kaydet(i)
+
     def kaydet(self, i):
         if i in self.bu or len(self.bu) > 200:
             return
@@ -388,6 +420,8 @@ class Ag:
             return self.apache(k, u, o, d, a, x, dn)
         if c.startswith("com/loopj/"):
             return self.loopj(k, u, o, d, a, x, dn)
+        if c.startswith(("com/google/firebase/", "com/google/android/gms/tasks/")):
+            return self.firebase(c, k, u, o, d, a, x, dn)
         if c.startswith("com/google/gson/"):
             if u == "toJson":
                 y = self.jyaz(x)
@@ -835,6 +869,149 @@ class Ag:
                 return nesne("retrofit2/Response", govdesi=k[4])
             return self.govde_uret(k[4])
         return nesne(dn.strip("L;"), yanit=1)
+
+    # ------------------------------------------------------------ Firebase: aynı işin düz HTTP (REST) karşılığı
+    def kaynak(self, ad):
+        """google-services ayarları strings.xml içinde durur"""
+        R = self.vm.apk.res
+        y = R.al(R.ad.get(("string", ad), 0)) if R else None
+        return y if isinstance(y, str) else ""
+
+    def gorev(self, sonuc, hata=False):
+        return nesne("com/google/android/gms/tasks/Task", sonuc=sonuc)
+
+    def firebase(self, c, k, u, o, d, a, x, dn):
+        P = "com/google/firebase/"
+        if "gms/tasks" in c:
+            if u == "getResult":
+                return d.get("sonuc")
+            if u in ("isSuccessful", "isComplete"):
+                return 1
+            if u == "await":
+                return x.d.get("sonuc") if isinstance(x, Nesne) else None
+            if u.startswith("add") and a:
+                if "Failure" not in u and "Cancel" not in u:
+                    self.geri_cagir(a[-1], ("onSuccess", "onComplete"), [o if "Complete" in u else d.get("sonuc")])
+                return o
+            return YOK
+        if c.startswith(P + "database/"):
+            if k == "FirebaseDatabase":
+                if u == "getInstance":
+                    y = next((z for z in a if isinstance(z, str)), "") or self.kaynak("firebase_database_url") or f"https://{self.kaynak('project_id') or '<proje>'}-default-rtdb.firebaseio.com"
+                    return nesne(P + "database/FirebaseDatabase", adres=y.rstrip("/"))
+                if u in ("getReference", "getReferenceFromUrl"):
+                    y = d.get("adres", "")
+                    return nesne(P + "database/DatabaseReference", adres=self.yazi(x) if "Url" in u else y + ("/" + self.yazi(x).strip("/") if a else ""), kok=y)
+                return YOK
+            if "adres" in d:
+                def yolla(m, g=None):
+                    i = Istek(d["adres"] + ("" if d["adres"] != d.get("kok") else "/") + ".json", m, "Firebase Realtime Database")
+                    if g is not None:
+                        i.govde, i.tur = self.jyaz(g), "application/json"
+                    self.kaydet(i)
+                if u == "child":
+                    return nesne(P + "database/DatabaseReference", adres=d["adres"] + "/" + self.yazi(x).strip("/"), kok=d.get("kok"))
+                if u == "push":
+                    return nesne(P + "database/DatabaseReference", adres=d["adres"], kok=d.get("kok"), ekle=True)
+                if u == "getKey":
+                    return "<yeni_kayit>" if d.get("ekle") else d["adres"].rsplit("/", 1)[-1]
+                s = nesne(P + "database/DataSnapshot", ad=d["adres"].rsplit("/", 1)[-1])
+                if u in ("addValueEventListener", "addListenerForSingleValueEvent", "addChildEventListener"):
+                    yolla("GET")
+                    self.geri_cagir(x, ("onDataChange", "onChildAdded"), [s])
+                    return x if dn != "V" else None
+                if u == "get":
+                    yolla("GET")
+                    return self.gorev(s)
+                if u in ("setValue", "updateChildren", "removeValue"):
+                    yolla({"setValue": "POST" if d.get("ekle") else "PUT", "updateChildren": "PATCH"}.get(u, "DELETE"), x if u != "removeValue" else None)
+                    return self.gorev(None)
+                if dn.endswith("Query;"):               # orderByChild, equalTo, limitToFirst
+                    return o
+            if k in ("DataSnapshot", "MutableData"):
+                ad = d.get("ad", "deger")
+                if u == "getValue":
+                    t = x.d.get("sinif", "") if isinstance(x, Nesne) else ""
+                    self.alan(ad)
+                    return self.doldur(Nesne(t), t) if t in self.vm.S and not DIS.match(t) else Kutu("int", self.sayi(ad)) if t in ("java/lang/Integer", "java/lang/Long") else f"<{ad}>"
+                if u == "child":
+                    return nesne(c, ad=self.yazi(x))
+                if u == "getChildren":
+                    return jbcl._liste([nesne(c, ad=ad)])
+                if u in ("exists", "hasChildren", "hasChild"):
+                    return 1
+                if u == "getKey":
+                    return ad
+            return YOK
+        if c.startswith(P + "firestore/"):
+            if k == "FirebaseFirestore" and u == "getInstance":
+                return nesne(P + "firestore/FirebaseFirestore", yol="")
+            if u in ("collection", "document", "collectionGroup") and "yol" in d:
+                return nesne(P + "firestore/" + ("CollectionReference" if u[0] == "c" else "DocumentReference"), yol=d["yol"] + "/" + (self.yazi(x) if a else "<yeni_belge>"), belge=u == "document")
+            if "yol" in d:
+                def yolla(m, g=None):
+                    y = f"https://firestore.googleapis.com/v1/projects/{self.kaynak('project_id') or '<proje>'}/databases/(default)/documents{d['yol']}"
+                    i = Istek(y + (f"?key={self.kaynak('google_api_key')}" if self.kaynak("google_api_key") else ""), m, "Firebase Firestore")
+                    if g is not None:
+                        g = self.json(g)
+                        i.govde, i.tur = json.dumps({"fields": {q: {"booleanValue": v} if isinstance(v, bool) else {"integerValue": str(v)} if isinstance(v, int) else {"stringValue": str(v)} for q, v in g.items()}} if isinstance(g, dict) else g, ensure_ascii=False), "application/json"
+                    self.kaydet(i)
+                b = nesne(P + "firestore/QueryDocumentSnapshot", belge_=True)
+                s = b if d.get("belge") else nesne(P + "firestore/QuerySnapshot", liste=[b])
+                if u == "get":
+                    yolla("GET")
+                    return self.gorev(s)
+                if u == "addSnapshotListener":
+                    yolla("GET")
+                    self.geri_cagir(a[-1], ("onEvent",), [s, None])
+                    return Nesne(dn.strip("L;"))
+                if u in ("set", "add", "update", "delete"):
+                    yolla({"add": "POST", "delete": "DELETE"}.get(u, "PATCH"), x if u != "delete" else None)
+                    return self.gorev(o)
+                if u == "getId":
+                    return d["yol"].rsplit("/", 1)[-1]
+                if dn.endswith("Query;"):
+                    if u.startswith("where") and len(a) > 1:
+                        d["yol"] += ""
+                    return o
+            if "liste" in d:
+                if u in ("iterator", "getDocuments", "toObjects"):
+                    y = jbcl._liste(d["liste"])
+                    return y if u != "iterator" else jbcl.cagir(self.vm, "java/util/List", "iterator", y, [], [], dn)
+                return {"isEmpty": 0, "size": 1}.get(u, YOK)
+            if "belge_" in d:
+                if u in ("getString", "get", "getLong", "getBoolean", "getDouble") and a:
+                    self.alan(self.yazi(x))
+                    return f"<{self.yazi(x)}>" if u in ("getString", "get") else Kutu("long", self.sayi(x)) if u == "getLong" else Kutu("bool", 1) if u == "getBoolean" else Kutu("double", 1.0)
+                if u == "toObject" and isinstance(x, Nesne):
+                    return self.doldur(Nesne(x.d.get("sinif", "")), x.d.get("sinif", ""))
+                if u == "exists":
+                    return 1
+                if u == "getId":
+                    return "<belge>"
+            return YOK
+        if c.startswith(P + "storage/"):
+            if u == "getInstance":
+                return nesne(P + "storage/FirebaseStorage", yol="")
+            if u in ("getReference", "child", "getReferenceFromUrl"):
+                return nesne(P + "storage/StorageReference", yol=(d.get("yol", "") + "/" + self.yazi(x)).strip("/") if a else d.get("yol", ""))
+            if u in ("getDownloadUrl", "getBytes", "getFile", "getStream", "listAll"):
+                y = f"https://firebasestorage.googleapis.com/v0/b/{self.kaynak('google_storage_bucket') or '<depo>'}/o"
+                self.kaydet(Istek(y if u == "listAll" else y + "/" + quote(d.get("yol", ""), safe="") + "?alt=media", nasil="Firebase Storage"))
+                return self.gorev(nesne("android/net/Uri", adres=y) if u == "getDownloadUrl" else None)
+            return YOK
+        if c.startswith(P + "auth/"):
+            m = {"signInWithEmailAndPassword": "signInWithPassword", "createUserWithEmailAndPassword": "signUp", "signInAnonymously": "signUp"}.get(u)
+            if m:
+                i = Istek(f"https://identitytoolkit.googleapis.com/v1/accounts:{m}?key={self.kaynak('google_api_key') or '<api_key>'}", "POST", "Firebase Auth")
+                g = {"email": self.yazi(x), "password": self.yazi(a[1])} if len(a) > 1 else {}
+                i.govde, i.tur = json.dumps({**g, "returnSecureToken": True}), "application/json"
+                i.not_.append("Yanıttaki idToken değerini Firebase isteklerine ekle: Firestore için -H 'Authorization: Bearer idToken', Realtime Database için adresin sonuna ?auth=idToken")
+                self.kaydet(i)
+                return self.gorev(Nesne(P + "auth/AuthResult"))
+            if u in ("getUid", "getEmail"):
+                return f"<{u[3:].lower()}>"
+        return YOK
 
     # ------------------------------------------------------------ diğer kitaplıklar
     def volley(self, k, u, o, d, a, x, dn):

@@ -22,6 +22,9 @@ class AndroidVm(DalvikVm):
     def __init__(self, dexler, apk):
         super().__init__(dexler)
         self.apk = apk                              # .res (Arsc), .layout(kimlik), .oku(ad), .manifest, .paket, .ekranlar, .jni
+        p = {"/".join(x.split("/")[:3 if len(x.split("/")) > 3 else -1 or None]) for x in [apk.paket.replace(".", "/") + "/x", *apk.ekranlar] if x and self.kendi(x)}
+        p = tuple(x + "/" for x in p if x.count("/"))
+        self.oz_paket = p if any(a.startswith(p) for a in self.S) else ()
         self.ana_ekran = next((e for e in apk.ekranlar if e in self.S), None) or next((s.ad for s in self.S.values() if self.kendi(s.ad) and self.koku(s.ad) in EKRAN and "Activity" in self.koku(s.ad)), None)
         n = self.yon.get((self.ana_ekran, "onCreate", "(Landroid/os/Bundle;)V")) if self.ana_ekran else None
         self.giris = n
@@ -29,20 +32,29 @@ class AndroidVm(DalvikVm):
         self.koku_ = {}
         self.dogrudan, self.yigin = False, []
         self.ag = ag.Ag(self)
+        self.istek_kur = self._istek_bul()
+        self.arg_iz, self.ekranda = {}, {}
 
     def koku(self, c):
         """Uygulamanın dışındaki ilk üst sınıf"""
         n = 0
-        while c in self.S and not CERCEVE.match(c) and not ag.DIS.match(c) and n < 40:
+        while c in self.S and c not in EKRAN and not ag.DIS.match(c) and n < 40:
             c, n = self.S[c].ust, n + 1
         return c
+
+    def ekran_ustu(self, c):
+        """AppCompatActivity'nin adı karıştırılmış hali: yürütülmez, Activity gibi taklit edilir"""
+        y = self.koku_.get(c)
+        if y is None:
+            y = self.koku_[c] = c in self.S and not CERCEVE.match(c) and bool(self.oz_paket) and not self.oz(c) and self.koku(c) in EKRAN
+        return y
 
     def bul(self, c, u, t):
         """androidx / material APK içinde de olsa yürütülmez, taklit edilir"""
         gor = [c]
         while gor:
             c = gor.pop(0)
-            if CERCEVE.match(c) or ag.DIS.match(c):
+            if CERCEVE.match(c) or ag.DIS.match(c) or self.ekran_ustu(c):
                 continue
             n = self.yon.get((c, u, t))
             if n is not None and (self.yukle(n) or self.Y[n][1][0] & 0x100):
@@ -51,14 +63,42 @@ class AndroidVm(DalvikVm):
                 gor += [self.S[c].ust, *self.S[c].arayuz]
         return None
 
+    def _istek_bul(self):
+        """Adları karıştırılmış OkHttp'nin Request sınıfı: toString() içinde "Request{method=" yazar"""
+        c = set()
+        for D in {id(s.D): s.D for s in self.S.values()}.values():
+            i = next((i for i in range(D.sn) if D.s(i) == "Request{method="), None)
+            if i is None:
+                continue
+            for s in self.S.values():
+                if s.D is D and not s.ad.startswith(("okhttp3/", "com/squareup/")):
+                    for y in s.yontem:
+                        o = y[3].get("kod")
+                        if o and y[2].endswith(")Ljava/lang/String;"):
+                            n = int.from_bytes(D.v[o + 12:o + 16], "little")
+                            if n < 2000 and any(ad == "const-string" and d[1] == "Request{method=" for _, ad, d, _ in D.komutlar(o)[2]):
+                                c |= {n for (a, b, t), n in self.yon.items() if a == s.ad and b == "<init>"}
+        return c
+
+    arg_yama = None                                     # (yöntem, eski yazı, yeni yazı): çağrıdaki yazıyı değiştir
+
     def cagir(self, n, p):
         s, y = self.Y[n]
+        if self.oz_paket and (y[0] & 0x100 or n in self.arg_iz):
+            for z in p:
+                if isinstance(z, str) and 3 <= len(z) <= 200:
+                    self.arg_iz.setdefault(n, {})[z] = 1
+        if self.arg_yama and self.arg_yama[0] == n:
+            p = [self.arg_yama[2] if isinstance(z, str) and z == self.arg_yama[1] else z for z in p]
         if y[0] & 0x100 and not y[3].get("kod"):    # native: .so içindeki kod
             from .jni import cagir
             return cagir(self, s.ad, y, p)
         self.yigin.append(n)
         try:
-            return super().cagir(n, p)
+            y = super().cagir(n, p)
+            if n in self.istek_kur and p:
+                self.ag.ham_istek(p[0])
+            return y
         finally:
             self.yigin.pop()
 
@@ -177,7 +217,7 @@ class AndroidVm(DalvikVm):
                 if n is not None:
                     t = self.yukle(n)
                     if t:
-                        self.dene(n, [f] + [v if x.startswith("L") and "View" in x or "Button" in x else 0 if x in "IZJ" else v if x.startswith("Landroid/content/DialogInterface") else None for x in t[5][0]])
+                        self.dene(n, [f] + [v if x.startswith("L") and "View" in x or "Button" in x else 0 if x in "IZJ" else Nesne(x.strip("L;")) if x.startswith("Landroid/") else None for x in t[5][0]])
                         return
             c = self.S[c].ust
 
@@ -198,14 +238,15 @@ class AndroidVm(DalvikVm):
         if c == "kotlin/io/TextStreamsKt" and u in ("readBytes", "readText") and ar and isinstance(ar[0], Nesne) and "adres" in ar[0].d:
             self.ag.kaydet(ag.Istek(ar[0].d["adres"], nasil="URL.readText"))
             return ag.YANIT if u == "readText" else dz(ag.YANIT.encode())
-        if ad == "invokespecial" and u in YASAM and self.koku(c) in EKRAN and (CERCEVE.match(c) or c not in self.S or not self.kendi(c)):
+        if ad == "invokespecial" and u in YASAM and self.koku(c) in EKRAN and (CERCEVE.match(c) or c not in self.S or not self.oz(c)):
             return 1 if dn == "Z" else None
         n = self.bul(o.tip if isinstance(o, Nesne) and ad not in ("invokespecial", "invokestatic") and o.tip in self.S else c, u, t)
         if n is not None:
             return self.cagir(n, ([] if ad == "invokestatic" else [o]) + ar)
         k = c
-        while k in self.S and self.S[k].ust and not CERCEVE.match(k) and not ag.DIS.match(k):
+        while k in self.S and self.S[k].ust and not CERCEVE.match(k) and not ag.DIS.match(k) and not self.ekran_ustu(k):
             k = self.S[k].ust
+        k = "android/app/Activity" if self.ekran_ustu(k) else k
         if k != c and ag.DIS.match(k):
             y = self.ag.cagir(k, u, t, o, ar, dn)
             if y is not ag.YOK:
@@ -374,6 +415,8 @@ class AndroidVm(DalvikVm):
             return o if dn[0] == "L" else None
         if u in ("setContentView", "inflate") or k == "LayoutInflater":
             if isinstance(x, int):
+                if getattr(self, "aktif", None) is not None:
+                    self.ekranda.setdefault(self.aktif.tip, {})[int(x)] = 1
                 return self.yerlesim(int(x))
             return Nesne("android/view/LayoutInflater") if k == "LayoutInflater" and u in ("from", "getLayoutInflater") else self.gor(-1) if dn[0] == "L" else None
         if u in ("findViewById", "requireViewById", "findChildViewById", "findViewWithTag"):
@@ -468,6 +511,8 @@ class AndroidVm(DalvikVm):
             return 0
         if k in ("Handler", "Looper") and dn[0] == "L":
             return Nesne(dn.strip("L;"))
+        if u in ("isConnected", "isConnectedOrConnecting", "isAvailable", "hasCapability", "hasTransport"):
+            return 1                                    # internet var
         if k == "PackageManager":
             if u in ("getPackageInfo", "getApplicationInfo", "getPackageUid") and isinstance(x, str) and x != self.apk.paket:     # root uygulaması aranıyor: kurulu değil
                 self.hata("android/content/pm/PackageManager$NameNotFoundException", x)

@@ -1,4 +1,4 @@
-# MobilLens 1.1
+# MobilLens 1.2
 
 Android uygulaması (APK) verilen soruları çözer.
 
@@ -59,6 +59,8 @@ Bu sorularda flag uygulamanın içinde değil, **sunucudadır**. MobilLens sunuc
 | `<MD5(parola)>` | Uygulama parolayı MD5'e çevirip gönderiyor. Nasıl hesaplayacağın altında yazar |
 | `<... hesaplanıyor>` | Uygulama bu değeri şifreliyor veya imzalıyor. Yazdığı yöntemi `jadx-gui` ile oku |
 | `Yanıt: ... şunları okuyor` | Sunucudan gelecek cevapta hangi alanlar var (`token`, `flag` gibi) |
+| `firebaseio.com/....json` | Firebase veritabanı. Adresin sonuna `.json` yazınca tarayıcıda veya `curl` ile okunur |
+| `firestore.googleapis.com` | Firebase'in diğer veritabanı. Yanıttaki `fields` bölümünü oku |
 | `-k` | Uygulama kendi sertifikasını kullanıyor, `curl` onu kabul etsin diye eklendi |
 | `Ne zaman: ... kodda duruyor` | Hiç kullanılmayan, belki de gizli istek. **Önce bunu dene** |
 
@@ -70,7 +72,7 @@ Alıştırma: `examples/api_sorusu.apk`. Sunucusu da yanında. Bir terminalde su
 python3 examples/api_sunucu.py
 ```
 
-Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient, WebSocket, Socket, WebView, sayfadaki `fetch`, axios, jQuery ve HTML formları.
+Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient, Firebase, WebSocket, Socket, WebView, sayfadaki `fetch`, axios, jQuery ve HTML formları.
 
 ## Soru flag değil bir bilgi istiyorsa
 
@@ -81,6 +83,7 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 | Paket adı, sürüm, imza, hash | UYGULAMA |
 | Hangi izinleri istiyor? | İZİNLER |
 | Gizli ekranın adı ne? | EKRANLAR |
+| Gizli ekranda ne yazıyor, hangi renkler var? | EKRANLARDA GÖRÜNENLER |
 | Nereye bağlanıyor? | API İSTEKLERİ |
 | Neyi kaydediyor? | UYGULAMANIN YAPTIKLARI |
 | API anahtarı, sunucu adresi | ADRESLER VE ANAHTARLAR |
@@ -96,6 +99,9 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 | Resim numaralı parçalara bölünmüş (`part0.png`, `part1.png`...) | Birleştirir, üzerindeki yazıyı okur |
 | Uygulama parola veya PIN soruyor | Doğru parolayı bulur, yazar, çıkan flag'i gösterir |
 | Parola AES gibi bir şifreyle karşılaştırılıyor | Uygulamanın kendi anahtarıyla geri çözer |
+| Şifre çözme anahtarı parçalanmış, kodda yanlış anahtar duruyor | Parçaları birleştirir, şifreli yazıyı çözer |
+| Uygulama bir fonksiyona sahte yazı veriyor (`fakekey`) | Yerine uygulamadaki diğer yazıları dener |
+| Araya sahte flag konmuş (`flag{fake_flag}`) | `OLABİLİR` bölümüne ayırır, asıl flag'i aramayı sürdürür |
 | Kontrol `.so` dosyasında (`native`) | x86 veya x86_64 sürümünü sanal işlemcide yürütür |
 | Root, emülatör, debugger kontrolü | Sorun çıkarmaz, geçer |
 | Açılmayan gizli ekran, hiç çağrılmayan fonksiyon | Açar, çağırır |
@@ -114,7 +120,7 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 - Yalnızca ARM işlemci için derlenmiş `.so` dosyasını yürütemez. Rapor bunu söyler → [Ghidra](../../Reverse.md#6-ghidra-windows-ve-linux)
 - Flutter ve Unity (IL2CPP) uygulamalarının kodunu yürütemez, yalnızca yazılarına bakar
 - Sunucudaki flag'i kendisi alamaz. İstekleri verir, denemesi sende → [Web.md](../../Web.md)
-- Adları karıştırılmış (R8, ProGuard) uygulamalarda Retrofit ve OkHttp istekleri tanınmayabilir. O zaman yalnızca kodda geçen adresleri ve yolları listeler
+- Adları karıştırılmış (R8, ProGuard) uygulamalarda Retrofit istekleri tanınmayabilir. O zaman yalnızca kodda geçen adresleri ve yolları listeler
 - iPhone uygulaması (`.ipa`)
 
 ## Bulamadıysa
@@ -125,7 +131,7 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 
 ## Denemen için
 
-`examples/` klasöründe denenmiş 14 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+`examples/` klasöründe denenmiş 17 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 
 ```bash
 mobillens quick examples/strings_acik.apk stmctf

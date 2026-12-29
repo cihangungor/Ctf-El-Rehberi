@@ -33,7 +33,7 @@ class Motor(rm.Motor):
                 ad = z.namelist()
             except (zipfile.BadZipFile, ValueError, NotImplementedError):
                 ad = []
-            if "AndroidManifest.xml" in ad or "classes.dex" in ad:
+            if any(x.count("/") < 2 and x.rsplit("/", 1)[-1] in ("AndroidManifest.xml", "classes.dex") for x in ad):
                 return self.uygulama(i)
             if any(x.endswith(".apk") for x in ad):  # .xapk, .apks, içinde APK olan ZIP
                 for x in sorted((x for x in ad if x.endswith(".apk")), key=lambda x: (not re.search(r"base|universal", x), -z.getinfo(x).file_size))[:4]:
@@ -209,11 +209,33 @@ class Motor(rm.Motor):
             self.durum(f"{i.kisa()}: uygulama sanal olarak açılıyor, {vm.ana_ekran.replace('/', '.')} (telefonunda çalıştırılmaz)")
         c = pykod.vm_coz(self, i, vm)
         vm.ag.hesaplananlar()
+        self.ekranlar(vm, p)
         for x in getattr(p, "jni", None) or []:
             self.r.ekle("KİTAPLIKLAR (.so)", f"lib{x.ad}.so: " + ", ".join([a for a in x.sembol if a.startswith("Java_")][:20] + [f"{k[1]} (0x{a:x})" for k, a in x.kayitli.items()][:20]))
-        if [a for a in p.adlar if a.endswith(".so")] and not getattr(p, "jni", None) and any(y[0] & 0x100 for s in vm.S.values() if vm.kendi(s.ad) for y in s.yontem):
+        if [a for a in p.adlar if a.endswith(".so")] and not any(a.startswith("lib/x86") for a in p.adlar) and any(y[0] & 0x100 for s in vm.S.values() if vm.kendi(s.ad) for y in s.yontem):
             self.not_al(f"{i.kisa()}: native kitaplık yalnızca ARM işlemci için derlenmiş, yürütülemez. Ghidra ile aç: lib/arm64-v8a/")
         return c
+
+    def ekranlar(self, vm, p):
+        """Her ekranda ne görünüyor: yazılar, resimler, renkler (flag bazen yalnızca ekranda çizilidir)"""
+        for e, k in vm.ekranda.items():
+            if not vm.oz(e):
+                continue
+            c = []
+            for kim in k:
+                y = p.layout(kim)
+                for d in y.hepsi() if y else ():
+                    s = []
+                    for q, on in (("text", ""), ("hint", "ipucu "), ("contentDescription", "açıklama "), ("src", "resim "), ("srcCompat", "resim "), ("background", "arka plan ")):
+                        z = p.coz(d.al(q)) if d.al(q) is not None else None
+                        if isinstance(z, str) and z and not z.startswith("@") and not (q == "background" and z.endswith(".xml")):
+                            s.append(on + z)
+                    if str(d.al("visibility")) in ("1", "2", "invisible", "gone") and s:
+                        s.append("GİZLİ")
+                    if s and d.ad not in ("include",) and (len(s) > 1 or not s[0].startswith("arka plan") or "Image" in d.ad or d.ad == "View"):
+                        c.append(f"[{d.ad.rsplit('.', 1)[-1]}: {', '.join(s)}]" if not (len(s) == 1 and d.al("text") is not None) else s[0])
+            if c:
+                self.r.ekle("EKRANLARDA GÖRÜNENLER", f"{e.replace('/', '.')}{'' if e == vm.ana_ekran else '   (ilk ekran değil)'}: " + "  ".join(c[:60])[:3000])
 
     def teknoloji(self, i, p):
         """Kodu DEX dışında duran uygulamalar"""

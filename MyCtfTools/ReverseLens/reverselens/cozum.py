@@ -2,6 +2,8 @@
 import re
 import time
 
+from flaglens.bicim import sahte
+
 BOS_GOVDE = re.compile(rb"(?i)\{(?:.{0,2}|null|none|true|false|nan|undefined|-?\d{0,3}(?:\.0)?|.*(?:Qw7zKx1|Jd4pVn2|Hm9tRb3|Gs6fLc5).*)\}$")    # "flag{" + değişken + "}": değişken henüz boş
 ISARET = [b"Qw7zKx1", b"Jd4pVn2", b"Hm9tRb3", b"Gs6fLc5"]           # programa yazılan, birbirinden farklı deneme satırları
 SAYI = [73519462, 61840297, 58276134, 49317582]
@@ -81,6 +83,10 @@ class Cozucu:
                 f = x.group(0)
                 if b"  " in f or f in giren or self.statik(f) and "karşılaştırılan" not in yer or BOS_GOVDE.search(f):
                     continue
+                f = re.sub(rb"(?i)^\d(?=(?:flag|[a-z]{0,8}ctf)\{)", b"", f)      # "1" + satır sonu + "flag{...}"
+                if sahte(f.decode("utf-8", "replace")):     # yem: göster ama aramayı sürdür
+                    self.m.flag_bul(f, self.i, nasil, yer)
+                    continue
                 y = True
                 if (f, nasil) in self.gorulen:
                     continue
@@ -159,6 +165,13 @@ class Cozucu:
             self.sifre_dene()
         if (not self.bulunan or self.uzun) and self.vakit():
             self.fonksiyonlar()
+        if not self.bulunan and self.vakit() and hasattr(self.t, "yazi_isteyen"):
+            from . import yaziver
+            yaziver.anahtar_ara(self)
+            if not self.bulunan and not self.kabul:
+                yaziver.yazi_degistir(self)
+            if not self.bulunan and not self.kabul:
+                yaziver.yazi_ver(self)
         if not self.bulunan and self.vakit() and not sonsuz:
             self.deger_yaz()
         if not self.bulunan and self.vakit():
@@ -749,6 +762,8 @@ class Cozucu:
         if not self.vm:
             self.t.kesir_bul([(f.adres, f.son) for f in self.st.kullanici()[:400]])
 
+        oz = getattr(self.t, "oz", None)
+
         def adaylar(s, yeni=None):
             g = {}
             for a, x, y, n in s.cmp + [(*q, 0) for q in s.kesir]:
@@ -757,6 +772,8 @@ class Cozucu:
                 k = bisect.bisect_left(jcc, a)
                 if not self.vm and (k == len(jcc) or jcc[k] - a > 40):
                     continue
+                if oz and a >> 20 < len(self.t.Y) and not oz(self.t.Y[a >> 20][0].ad):
+                    continue                            # uygulamanın içine gömülü kitaplığın değişkeni
                 v = g.setdefault(a, [set(), set(), n])
                 v[0].add(x)
                 v[1].add(y)

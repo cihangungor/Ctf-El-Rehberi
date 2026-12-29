@@ -12,7 +12,8 @@ from concurrent.futures import ProcessPoolExecutor
 B = os.path.dirname(os.path.abspath(__file__))
 K = os.path.join(B, "..")
 sys.path[:0] = [K] + [os.path.join(K, "..", a) for a in ("ReverseLens", "StegoLens", "FlagLens")]
-RAPOR = {"bilgi_sorusu": ["com.casus.uygulama", "http://toplama.example:8443/gonder.php", "Kd9-anahtar-77", "AIzaSyA1234567890abcdefghijklmnopqrstuv", "android.permission.READ_SMS"],
+RAPOR = {"firebase_sorusu": ["curl -i 'https://kedi-skor-default-rtdb.firebaseio.com/ayarlar/duyuru.json'", "-X PUT 'https://kedi-skor-default-rtdb.firebaseio.com/skorlar/kedi.json'", "curl -s 'https://kedi-skor-default-rtdb.firebaseio.com/.json'"],
+         "bilgi_sorusu": ["com.casus.uygulama", "http://toplama.example:8443/gonder.php", "Kd9-anahtar-77", "AIzaSyA1234567890abcdefghijklmnopqrstuv", "android.permission.READ_SMS"],
          "api_sorusu": ["curl -i 'http://10.0.2.2:5000/api/giris'", "X-Uygulama-Anahtari: kedi-mobil-2026", '{"kullanici":"<kullanici>","parola":"<parola>"}', "/api/notlar/<not_no>", "Authorization: Bearer <token>"]}
 
 

@@ -64,6 +64,20 @@ def dil_puani(yazi):
 KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[gğ]un(?:uz)?)[ _-]?)*(?:(?:the|your)[ _-]?(?:answer|input|text|here)|input|pass(?:word|phrase|code)?|pwd|key|serial|pin|licen[sc]e(?:[ _-]?key)?|secret[ _-]?key|parola(?:n[ıi]?z?)?|[sş]ifre(?:n[ıi]?z?)?|anahtar|cevap)(?:[ _-]?(?:here|buraya))?")
 
 
+# flag{fake_flag}, flag{bu_bir_yem}: yanıltmak için konmuş sahte flag
+SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
+
+
+def sahte(flag):
+    return SAHTE.search(flag[flag.find("{") + 1:].rstrip("}").strip()) is not None if "{" in flag else False
+
+
+def tekrar(ad, govde):
+    """bayraksende{rayraksende}: resim gürültüsünden zorla üretilmiş, gövdesi önekin kopyası"""
+    a, g = re.sub(r"[^a-z]", "", ad.lower()), re.sub(r"[^a-z]", "", govde.lower())
+    return len(a) >= 4 and len(g) >= 4 and len(g) >= len(govde) - 1 and (g in a or a in g and len(g) < len(a) + 3 or len(a) == len(g) and sum(p != r for p, r in zip(a, g)) <= 2)
+
+
 class Bicim:
     def __init__(self, formatlar=()):
         temiz = []
@@ -116,6 +130,12 @@ class Bicim:
         yazi = flag.decode("utf-8", "replace")
         i = yazi.find("{")
         ad, govde = yazi[:i], yazi[i + 1:-1]
+        if tekrar(ad, govde) or len(zincir) >= 2 and "XOR" in " ".join(zincir) and re.fullmatch(r"[A-Z]{1,5}|[a-z]{1,5}", govde):
+            return None                         # gürültü
+        if any(z.startswith("Yalnızca") for z in zincir) and "__" in yazi:
+            return None                         # asıl flag'in ayıklanmış artığı
+        if not self.verildi and len(ad.strip()) <= 5 and ad.strip().lower() not in BILINEN and any(z.startswith("Affine") for z in zincir):
+            return None                         # QCTF{u34os...}: 312 anahtardan biri "ctf" tutturmuş
         if ad.strip().encode() + b"{" not in self.ipler and not (not self.verildi and (ad.strip() in (ad.strip().upper(), ad.strip().lower()) or re.fullmatch(r"(?:[a-z0-9]+|[A-Z][a-z0-9]+)CTF", ad.strip()))):
             return None                         # "PicoCtF": yanlış anahtarın bozduğu harfler
         temiz = re.fullmatch(r"[\w!?@$.\-çğıöşüÇĞİÖŞÜ' ]+", govde) is not None

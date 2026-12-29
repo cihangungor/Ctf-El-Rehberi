@@ -16,6 +16,10 @@ class Apk:
     def __init__(self, v):
         self.z = zipfile.ZipFile(io.BytesIO(v))
         self.adlar = list(dict.fromkeys(self.z.namelist()))
+        k = [a[:-19] for a in self.adlar if a.endswith("/AndroidManifest.xml") and a.count("/") == 1]
+        self.kok = k[0] if k and "AndroidManifest.xml" not in self.adlar else ""       # klasör olarak yeniden ZIP'lenmiş APK
+        if self.kok:
+            self.adlar = [a[len(self.kok):] for a in self.adlar if a.startswith(self.kok) and len(a) > len(self.kok)]
         self.hata = []
         self.res = None
         r = self.oku("resources.arsc")
@@ -39,7 +43,7 @@ class Apk:
 
     def oku(self, ad):
         try:
-            return self.z.read(ad)
+            return self.z.read(self.kok + ad)
         except (KeyError, RuntimeError, zipfile.BadZipFile, NotImplementedError, OSError, ValueError, EOFError):
             return None
         except Exception:                           # bozuk sıkıştırma başlığı

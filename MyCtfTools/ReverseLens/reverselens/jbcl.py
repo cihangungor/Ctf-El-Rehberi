@@ -172,6 +172,16 @@ def hep(vm, x):
             return list(x.x)
         if isinstance(x.x, Gezgin):
             return x.x.l[x.x.k + 1:]
+        b = getattr(vm, "bul", None)                    # programın kendi yazdığı koleksiyon sınıfı
+        if b and (n := b(x.tip, "toArray", "()[Ljava/lang/Object;")) is not None:
+            return list(vm.cagir(n, [x]) or [])
+        if b and (n := b(x.tip, "iterator", "()Ljava/util/Iterator;")) is not None:
+            g, c = vm.cagir(n, [x]), []
+            if isinstance(g, Nesne) and not isinstance(g.x, Gezgin):
+                while len(c) < 5000 and vm.cagir(b(g.tip, "hasNext", "()Z"), [g]):
+                    c.append(vm.cagir(b(g.tip, "next", "()Ljava/lang/Object;"), [g]))
+                return c
+            return hep(vm, g) if g is not None else []
     return []
 
 
@@ -179,6 +189,16 @@ def _giris(k, v):
     o = Nesne("Giris")
     o.d = {"k": geri(k), "v": v}
     return o
+
+
+def _karsi(vm, a, b):
+    """compareTo: kendi yazdığı Comparable sınıfları da olur"""
+    if isinstance(a, Nesne) and hasattr(vm, "bul"):
+        n = vm.bul(a.tip, "compareTo", "(Ljava/lang/Object;)I")
+        if n is not None:
+            return ac(vm.cagir(n, [a, b]))
+    a, b = ac(a), ac(b)
+    return (a > b) - (a < b)
 
 
 def esit(vm, a, b):
@@ -257,6 +277,8 @@ def _cagir(vm, c, u, o, a, q, dn):
                 vm.hata("ArrayIndexOutOfBoundsException")
             y[j:j + n] = x[i:i + n]
             return None
+        if u == "getenv" and a and a[0] == "PATH" and hasattr(vm, "apk"):
+            return "/system/bin:/system/xbin"
         if u in ("getenv", "getProperty"):
             s.olay.append(("ortam değişkeni okuma", yz(vm, a[0]) if a else ""))
             return {"line.separator": "\n", "os.name": "Linux", "user.name": "kali"}.get(a[0]) if a else None
@@ -378,6 +400,16 @@ def _cagir(vm, c, u, o, a, q, dn):
     if u in ("invokeLater", "invokeAndWait", "runLater"):
         return vm.lam(a[0], [])
     # ---------------- iş parçacığı, dosya, çalışma zamanı
+    if k == "IDN" and a:
+        return a[0]
+    if u == "getProviders" and k == "Security":
+        return dz([Nesne("java/security/Provider")], "Ljava/security/Provider;")
+    if k == "Provider" and u == "getName":
+        return "AndroidOpenSSL"
+    if k == "Thread" and u in ("getId", "threadId"):
+        return I8(1)
+    if k == "Thread" and u in ("getName", "getPriority", "isInterrupted", "interrupted"):
+        return "main" if u == "getName" else 5 if u == "getPriority" else 0
     if k == "Thread":
         if u == "sleep":
             s.olay.append(("bekleme", f"{int(a[0])} ms"))
@@ -551,7 +583,19 @@ def _yazi(vm, u, o, a, q, yer):
             vm.kiyas(o[:len(y)] if u == "startsWith" else o[-len(y):] if u == "endsWith" else o, y, yer, "strncmp" if u == "startsWith" else "strstr")
         return int({"startsWith": lambda: o.startswith(y, *a[1:]), "endsWith": lambda: o.endswith(y), "contains": lambda: y in o}[u]())
     if u in ("indexOf", "lastIndexOf"):
-        return o.find(h(x), *a[1:]) if u == "indexOf" else o.rfind(h(x))
+        return o.find(h(x), *a[1:]) if u == "indexOf" else o.rfind(h(x), 0, *([max(0, a[1] + len(h(x)))] if len(a) > 1 else []))
+    if u == "regionMatches":
+        kh, x1, y, x2, n = a if len(a) == 5 else (0, *a)
+        if x1 < 0 or x2 < 0 or x1 + n > len(o) or x2 + n > len(y):
+            return 0
+        p, r = o[x1:x1 + n], y[x2:x2 + n]
+        vm.kiyas(p, r, yer)
+        return int(p.lower() == r.lower() if kh else p == r)
+    if u == "getChars":
+        a[2][a[3]:a[3] + a[1] - x] = [ord(z) for z in o[x:a[1]]]
+        return None
+    if u == "codePointCount":
+        return a[1] - x
     if u == "chars":
         n = Nesne("akis")
         n.x = [Kutu("int", ord(z)) for z in o]
@@ -564,8 +608,9 @@ def _yazi(vm, u, o, a, q, yer):
     if u == "matches":
         return int(_re(vm, x, lambda: re.fullmatch(x, o)) is not None)
     if u == "split":
-        y = _re(vm, x, lambda: re.split(x, o)) if x else list(o)
-        while y and not y[-1]:
+        n = a[1] if len(a) > 1 and isinstance(a[1], int) else 0
+        y = _re(vm, x, lambda: re.split(x, o, maxsplit=max(0, n - 1))) if x and n != 1 else [o] if n == 1 else list(o)
+        while y and not y[-1] and n == 0:
             y.pop()
         return dz(y, "Ljava/lang/String;")
     f = {"toUpperCase": o.upper, "toLowerCase": o.lower, "trim": o.strip, "strip": o.strip, "concat": lambda: o + (x or ""), "replace": lambda: o.replace(h(x), h(a[1])), "replaceAll": lambda: _re(vm, x, lambda: re.sub(x, re.sub(r"\$(\d)", r"\\\1", a[1]), o)), "replaceFirst": lambda: _re(vm, x, lambda: re.sub(x, a[1], o, count=1)), "repeat": lambda: o * x if len(o) * x < 5_000_000 else vm.hata("OutOfMemoryError"), "intern": lambda: o, "toString": lambda: o, "formatted": lambda: bicim(vm, o, a[0])}.get(u)
@@ -694,7 +739,7 @@ def _kutu(vm, k, u, o, a, q, dn):
             return dz([x], "C")
     b = 64 if t == "long" else 32
     m = (1 << b) - 1
-    f = {"compare": lambda: (a[0] > a[1]) - (a[0] < a[1]), "sum": lambda: a[0] + a[1], "max": lambda: max(a), "min": lambda: min(a), "bitCount": lambda: bin(x & m).count("1"), "reverse": lambda: int(format(x & m, f"0{b}b")[::-1], 2), "rotateLeft": lambda: (x & m) << (a[1] & b - 1) | (x & m) >> (-a[1] & b - 1), "rotateRight": lambda: (x & m) >> (a[1] & b - 1) | (x & m) << (-a[1] & b - 1), "reverseBytes": lambda: int.from_bytes((x & m).to_bytes(b // 8, "little"), "big"), "toUnsignedInt": lambda: x & 255 if t == "byte" else x & 0xFFFF, "signum": lambda: (x > 0) - (x < 0), "hashCode": lambda: x, "logicalXor": lambda: a[0] ^ a[1], "isNaN": lambda: int(x != x)}.get(u)
+    f = {"compare": lambda: (a[0] > a[1]) - (a[0] < a[1]), "sum": lambda: a[0] + a[1], "max": lambda: max(a), "min": lambda: min(a), "bitCount": lambda: bin(x & m).count("1"), "highestOneBit": lambda: 1 << (x & m).bit_length() - 1 if x & m else 0, "lowestOneBit": lambda: (x & m) & -(x & m), "numberOfLeadingZeros": lambda: b - (x & m).bit_length(), "numberOfTrailingZeros": lambda: ((x & m) & -(x & m)).bit_length() - 1 if x & m else b, "reverse": lambda: int(format(x & m, f"0{b}b")[::-1], 2), "rotateLeft": lambda: (x & m) << (a[1] & b - 1) | (x & m) >> (-a[1] & b - 1), "rotateRight": lambda: (x & m) >> (a[1] & b - 1) | (x & m) << (-a[1] & b - 1), "reverseBytes": lambda: int.from_bytes((x & m).to_bytes(b // 8, "little"), "big"), "toUnsignedInt": lambda: x & 255 if t == "byte" else x & 0xFFFF, "signum": lambda: (x > 0) - (x < 0), "charCount": lambda: 1 + (x > 0xFFFF), "hashCode": lambda: x, "logicalXor": lambda: a[0] ^ a[1], "isNaN": lambda: int(x != x)}.get(u)
     y = f() if f else 0
     return w64(y) if dn == "J" else w32(y) if isinstance(y, int) else y
 
@@ -737,7 +782,7 @@ def _yardimci(vm, k, u, a, q, dn):
     if u in ("sort", "parallelSort"):
         l_ = x if isinstance(x, Dizi) else x.x
         f = a[1] if len(a) > 1 else None
-        l_.sort(key=functools.cmp_to_key(lambda p, r: ac(vm.lam(f, [p, r])) or 0) if f is not None else ac)
+        l_.sort(key=functools.cmp_to_key(lambda p, r: ac(vm.lam(f, [p, r])) or 0) if f is not None else functools.cmp_to_key(lambda p, r: _karsi(vm, p, r)))
         return None
     if u in ("asList", "of", "copyOf", "ofEntries") or u.startswith(("unmodifiable", "empty", "singleton", "synchronized")):
         if k == "Map" or u == "emptyMap":

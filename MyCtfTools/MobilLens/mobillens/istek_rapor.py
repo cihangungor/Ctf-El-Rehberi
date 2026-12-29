@@ -23,7 +23,7 @@ KOD = """YANIT NE DEMEK?
 404          böyle bir adres yok
 405          yöntem yanlış: GET yerine POST dene (veya tersi)
 500          sunucu hata verdi: gönderdiğin değer kontrol edilmiyor olabilir, Web.md rehberine bak"""
-SIKICI = re.compile(r"(?i)^https?://(?:[\w.-]+\.)?(?:android\.com|w3\.org|adobe\.com|apache\.org|xmlpull\.org|google\.com|gstatic\.com|googleapis\.com|googlesyndication\.com|google-analytics\.com|googletagmanager\.com|doubleclick\.net|crashlytics\.com|github\.com|github\.io|githubusercontent\.com|jetbrains\.(?:com|org)|kotlinlang\.org|java\.sun\.com|oracle\.com|mozilla\.org|facebook\.com|reactjs\.org|reactnative\.dev|fb\.me|npmjs\.com|unpkg\.com|cloudflare\.com|jsdelivr\.net|jquery\.com|angularjs\.org|bit\.ly|goo\.gl|schema\.org|openid\.net|ietf\.org|iana\.org|whatwg\.org|stackoverflow\.com|wikipedia\.org|bouncycastle\.org|slf4j\.org|eclipse\.org|flutter\.dev|dart\.dev|microsoft\.com|squareup\.com|youtube\.com|twitter\.com|t\.co|gnu\.org|opensource\.org|creativecommons\.org|mopub\.com|unity3d\.com)(?::\d+)?(?:/|$)")
+SIKICI = re.compile(r"(?i)^https?://(?:[\w.-]+\.)?(?:android\.com|w3\.org|adobe\.com|apache\.org|xmlpull\.org|google\.com|googlesource\.com|zetetic\.net|sqlite\.org|openssl\.org|llvm\.org|gstatic\.com|googlesyndication\.com|google-analytics\.com|googletagmanager\.com|doubleclick\.net|crashlytics\.com|github\.com|github\.io|githubusercontent\.com|jetbrains\.(?:com|org)|kotlinlang\.org|java\.sun\.com|oracle\.com|mozilla\.org|facebook\.com|reactjs\.org|reactnative\.dev|fb\.me|npmjs\.com|unpkg\.com|cloudflare\.com|jsdelivr\.net|jquery\.com|angularjs\.org|bit\.ly|goo\.gl|schema\.org|openid\.net|ietf\.org|iana\.org|whatwg\.org|stackoverflow\.com|wikipedia\.org|bouncycastle\.org|slf4j\.org|eclipse\.org|flutter\.dev|dart\.dev|microsoft\.com|squareup\.com|youtube\.com|twitter\.com|t\.co|gnu\.org|opensource\.org|creativecommons\.org|mopub\.com|unity3d\.com)(?::\d+)?(?:/|$)")
 URL = re.compile(r"\b(?:[Hh][Tt][Tt][Pp][Ss]?|[Ww][Ss][Ss]?)://[^\s\"'`<>\\\x00-\x1f|^\x7f-\uffff]{3,300}")
 YOL = re.compile(r"^/?(?:api|rest|v\d|auth|login|giris|register|kayit|user|users|kullanici|admin|yonetim|flag|bayrak|secret|gizli|token|graphql|account|profile|profil|debug|internal|upload|download|note|notes|not|message|mesaj|order|siparis|product|urun|hidden|backup|config)(?:[/?.][\w\-./{}?=&%:$]*)?$", re.I)
 SABIT_BASLIK = re.compile(r"(?i)key|token|auth|secret|sign|imza|anahtar|session|cookie|admin|role")
@@ -103,6 +103,16 @@ def dene(i):
     """Bu istekte ne denenebilir?"""
     c, u = [], urlsplit(i.url)
     if not i.url.startswith(("http", "<")):
+        return c
+    if "Firebase" in i.nasil:
+        if "Realtime" in i.nasil:
+            k = i.url[:i.url.find("/", 9)]
+            c.append(f"Veritabanı herkese açık bırakılmış olabilir, tamamını iste:\n  curl -s '{k}/.json'")
+            if i.yontem in ("PUT", "DELETE", "PATCH"):
+                c.append("Bu istek kaydı DEĞİŞTİRİR veya siler. Önce aynı adresi yalnızca curl -s ile oku.")
+        elif "Firestore" in i.nasil:
+            c.append("Yanıttaki fields bölümünü oku, değerler stringValue içinde yazar.")
+        c.append('"Permission denied" (403) gelirse okuma kapalıdır: önce uygulamadaki giriş isteğini at, gelen idToken ile tekrar dene.')
         return c
     if re.search(r"(?i)admin|yonet|flag|bayrak|secret|gizli|debug|internal|test|backup|hidden", u.path):
         c.append("Adı dikkat çekici, mutlaka dene. Yetki isterse önce kayıt veya giriş isteğini at.")

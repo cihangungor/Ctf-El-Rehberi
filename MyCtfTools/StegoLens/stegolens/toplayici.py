@@ -5,7 +5,7 @@ import sys
 import time
 
 from flaglens import rapor as fr
-from flaglens.bicim import KALIP, govde_puani, yazdirilabilir
+from flaglens.bicim import KALIP, govde_puani, sahte, yazdirilabilir
 from flaglens.motor import IPUCU, SOZCUK, Motor
 
 boya = fr.boya
@@ -138,8 +138,12 @@ class Toplayici:
 
     # ------------------------------------------------------------ flag
     def flag(self, flag, guven, yer, zincir=(), sifreli=b"", dosya="", kontrol="", parcalar=()):
+        if zincir and "{" in flag and re.search(r"\{\W{0,3}\}$|\{\w+=[^{}]*, ?\w+=[^{}]*\}$", flag):
+            return                                      # CTF{|]}, ActivityResult{resultCode=1, data=null}: gürültü
         if guven == "kesin" and "{" in flag and KALIP.fullmatch(flag[flag.find("{") + 1:-1].strip()):
             guven = "olasi"                             # flag{password}: "bulduğunu buraya yaz" kalıbı olabilir
+        if guven == "kesin" and sahte(flag):
+            guven, kontrol = "olasi", kontrol or "Yanıltmak için konmuş sahte flag'e benziyor, asıl flag başka yerde olabilir"
         y = Bulunan(flag, guven, yer, zincir, sifreli, dosya, kontrol, parcalar)
         e = self.flagler.get(flag)
         sira = {"kesin": 0, "olasi": 1}
