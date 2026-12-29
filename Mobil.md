@@ -4,6 +4,14 @@ Sana `.apk` dosyası verilir. Kolay soruların çoğu uygulamayı hiç çalışt
 
 > Örnek dosya adı `challenge.apk`. Çalıştırman gerekirse kendi telefonunda değil, emülatörde aç.
 
+> **Kolay yol:** Önce [MobilLens](MyCtfTools/MobilLens/README.md) dene, bulamazsa aşağıdaki sırayla elle ilerle:
+>
+> ```bash
+> mobillens quick challenge.apk stmctf
+> ```
+>
+> Soru paket adı, izin, sunucu adresi, API anahtarı gibi bir bilgi istiyorsa `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku.
+
 ## Sırayla yap
 
 1. [JADX ile aç](#1-jadx-ile-aç), `flag` ara
@@ -157,6 +165,7 @@ Veritabanlarını [Forensics rehberindeki](Forensics.md#6-veritabanı-ve-tarayı
 
 ## Takıldım
 
+- [ ] MobilLens denedim, `uygulama_raporu.txt` dosyasını okudum.
 - [ ] `strings.xml` ve `AndroidManifest.xml` dosyalarını baştan sona okudum.
 - [ ] `assets` ve `res/raw` içindeki her dosyaya `file` uyguladım.
 - [ ] Flag parçalara bölünmüş olabilir: kod, `strings.xml` ve `.so` dosyasına ayrı ayrı baktım.
