@@ -174,7 +174,7 @@ class Taklit:
                 if s.tur == "fonk" and s.ad in ("__main", "___main", "_pei386_runtime_relocator", "__security_init_cookie", "___chkstk_ms", "__chkstk_ms"):
                     if "chkstk" not in s.ad:
                         self._yerine(s.adres, "_bos")
-                elif s.tur == "fonk" and s.ad in kitaplik.STATIK_WIN:
+                elif s.tur == "fonk" and s.ad in kitaplik.STATIK_WIN and self.bellek(s.adres, 2) != b"\xff\x25":      # jmp [ithal tablosu] zaten sahteye gider
                     self._yerine(s.adres, s.ad)
 
     def _isaretci(self, ad):

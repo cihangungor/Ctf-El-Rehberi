@@ -1053,6 +1053,11 @@ class Motor:
                     return
                 if sum(h.isascii() and h.isalpha() for h in x) < len(x) * 0.6 or dil.anlam(x) >= 0.35:
                     continue
+                if len(re.findall(r"[a-z][A-Z]|_", re.sub(r"\{[^{}]*\}", "", x))) > len(x) * 0.02 + 1:
+                    continue                            # DeğişkenAdları, işlev_adları
+                s_ = x.split()                          # program içindeki yazılar, işlev adları: şifreli metin değil
+                if len(s_) > 3 and (sum(re.fullmatch(r"[\"'(\[]?[A-Za-zçğıöşüÇĞİÖŞÜ]+(?:['’-][A-Za-z]+)?[.,;:!?)\]\"']*|\d+[.,]?|\S*\{\S*\}\S*", q) is not None for q in s_) < len(s_) * 0.8 or sum(re.search(r"[a-z][A-Z]", q) is not None for q in s_) > len(s_) * 0.2):
+                    continue
                 r = dil.vigenere_kir(x) or dil.yerine_kir(x, sure=max(1, min(6 if not self.derin else 25, son - time.time())))
                 if r:
                     ad, c, _ = r

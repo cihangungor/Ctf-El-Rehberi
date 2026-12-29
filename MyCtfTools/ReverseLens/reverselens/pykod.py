@@ -762,9 +762,13 @@ class PyVm(Vm):
                 elif ad == "LOAD_ASSERTION_ERROR":
                     push(AssertionError)
                 elif ad == "IMPORT_NAME":
+                    liste_ = pop()
                     pop()
-                    pop()
-                    push(self.ice_al(adlar[a]))
+                    o = self.ice_al(adlar[a])
+                    for x in adlar[a].split(".")[1:] if liste_ else ():     # from a.b import c → a.b
+                        if isinstance(o, Modul) and x in o.d or isinstance(o, Bos):
+                            o = self.nitelik(o, x)
+                    push(o)
                 elif ad == "IMPORT_FROM":
                     push(self.nitelik(S[-1], adlar[a]))
                 elif ad == "IMPORT_STAR" or ad == "CALL_INTRINSIC_1" and a == 2:

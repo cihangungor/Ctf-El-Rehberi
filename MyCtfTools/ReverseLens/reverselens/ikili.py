@@ -444,3 +444,38 @@ def tani(k):
     if not dil:
         dil = "C" if k.tur in ("ELF", "PE") else ""
     return dil, der, paket
+
+
+def go_sembol(k):
+    """Sembolleri silinmiş Go programı: fonksiyon adları .gopclntab tablosunda durur → [Sembol]"""
+    c = []
+    for b in k.bolum:
+        if b.calis or not b.veri or len(b.veri) > 80_000_000:
+            continue
+        v = bytes(b.veri)
+        for mag, yeni in ((b"\xf1\xff\xff\xff\0\0\1", 1), (b"\xf0\xff\xff\xff\0\0\1", 1), (b"\xfa\xff\xff\xff\0\0\1", 0)):
+            o = v.find(mag)
+            while o >= 0:
+                n = v[o + 7] if o + 7 < len(v) else 0
+                if n not in (4, 8):
+                    o = v.find(mag, o + 1)
+                    continue
+                q = [int.from_bytes(v[o + 8 + i * n:o + 8 + i * n + n], "little") for i in range(8)]
+                nf = q[0]
+                taban, ad, tab = (q[2], q[3], q[7]) if yeni else (0, q[2], q[6])
+                if not 0 < nf < 500_000 or o + tab + 8 > len(v):
+                    o = v.find(mag, o + 1)
+                    continue
+                if yeni and not taban:
+                    taban = next((x.adres for x in k.bolum if x.ad in (".text", "__text")), 0)
+                g = 4 if yeni else n
+                e = [int.from_bytes(v[o + tab + i * g:o + tab + i * g + g], "little") for i in range(2 * nf + 1)]
+                for i in range(nf):
+                    f = o + tab + e[2 * i + 1]
+                    ny = int.from_bytes(v[f + g:f + g + 4], "little")
+                    s = o + ad + ny
+                    y = v[s:s + 300].split(b"\0")[0]
+                    if y:
+                        c.append(Sembol(y.decode("utf-8", "replace"), taban + e[2 * i], e[2 * i + 2] - e[2 * i], "fonk"))
+                return c
+    return c

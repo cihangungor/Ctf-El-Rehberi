@@ -97,7 +97,7 @@ def makrolar(v):
     """vbaProject.bin veya .doc/.xls → [(modül adı, kod)]"""
     c = []
     for ad, d in akislar(v).items():
-        for m in re.finditer(rb"\x01.\xb0.{0,2}Attribut", d, re.S):
+        for m in re.finditer(rb"\x01.[\xb0-\xbf].{0,2}Attribut", d, re.S):
             try:
                 y = vba_ac(d[m.start():])
             except (IndexError, struct.error):

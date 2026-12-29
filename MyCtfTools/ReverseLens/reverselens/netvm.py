@@ -186,6 +186,13 @@ class NetVm(Vm):
             elif all(isinstance(x, str) for x in r):
                 self.uret("".join(r), yer)
 
+    @staticmethod
+    def _kok(ad):
+        """Registry.CurrentUser gibi hazır anahtarlar"""
+        o = Nesne("Microsoft.Win32.RegistryKey")
+        o.d["yol"] = {"CurrentUser": "HKCU", "LocalMachine": "HKLM", "ClassesRoot": "HKCR", "Users": "HKU"}.get(ad, ad)
+        return o
+
     def ornek(self, tip):
         """Sınıftan nesne: argümansız kurucusu varsa çağırılır"""
         o = Nesne(tip)
@@ -396,7 +403,7 @@ class NetVm(Vm):
                         self.st[f] = daralt(pop(), M.sig_tip(u_[4], 1)[0])
                     else:
                         if f not in self.st:
-                            self.st[f] = {"System.String": ""}.get(u_[2]) if u_[3] == "Empty" else self.sifir(M.sig_tip(u_[4], 1)[0])
+                            self.st[f] = self._kok(u_[3]) if u_[2] == "Microsoft.Win32.Registry" else {"System.String": ""}.get(u_[2]) if u_[3] == "Empty" else self.sifir(M.sig_tip(u_[4], 1)[0])
                         push(self.st[f] if ad == "ldsfld" else Ref(lambda f=f: self.st[f], lambda x, f=f: self.st.__setitem__(f, x)))
                 elif ad == "newarr":
                     x = pop()

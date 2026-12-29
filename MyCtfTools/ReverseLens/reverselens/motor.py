@@ -112,6 +112,9 @@ class Motor(sm.Motor):
         if k.tur == "PE":
             self.kaynaklar(i, k)
         self.kod(i, k, dil, paket)
+        al = {x.split("@")[0].rstrip("AW") for x in k.ithal.values()}
+        if al & {"WriteProcessMemory", "URLDownloadToFile", "CryptEncrypt", "BCryptEncrypt", "CreateRemoteThread", "NtUnmapViewOfSection", "SetWindowsHookEx", "InternetOpenUrl"} or re.search(rb"(?i)your files have been encrypted|dosyalar\S{0,4}n\S{0,4}z \S{0,3}ifrelen", v):
+            r.ekle("ELLE DEVAM ET", f"Zararlı yazılım gibi görünüyor. C2 adresi, indirdiği dosya veya şifrelenmiş dosyayı geri açma soruluyorsa: zararlilens quick {i.yer} stmctf")
 
     def ham(self, i, k):
         """Açık yazılmış flag'ler. Dosyanın tamamı FlagLens'e verilmez: kod baytları yanıltır."""
@@ -273,6 +276,8 @@ class Motor(sm.Motor):
         if statik.cs is None:
             self.not_al("python3-capstone kurulu değil: makine kodu okunamadı. Kurmak için: sudo apt install -y python3-capstone")
             return
+        if "Go" in dil and not any(x.ad.startswith("main.") for x in k.sembol):
+            k.sembol = list(k.sembol) + ikili.go_sembol(k)
         buyuk = "Go" in dil or "Rust" in dil or "Haskell" in dil
         st = statik.Statik(k, 1_500_000 if self.derin or not buyuk else 600_000)
         self._veri_dizileri(i, k, st)
@@ -311,7 +316,7 @@ class Motor(sm.Motor):
                                     self.r.ekle("KODA GÖMÜLÜ YAZILAR", f"{f.ad}: {r_}")
                     n += self.diziler(v, i, f"{f.ad} fonksiyonunda", "koda gömülü diziyi al")
         for b in k.bolum:
-            if b.calis or b.ad.startswith((".eh_", ".dyn", ".gnu", ".rel", ".hash", ".idata", ".edata", ".pdata", ".xdata", ".symtab", ".strtab", ".rsrc", ".gopclntab", ".note", ".interp", ".debug")) or not b.veri or len(b.veri) > 3_000_000:
+            if b.calis or b.ad.startswith((".eh_", ".dyn", ".gnu", ".rel", ".hash", ".idata", ".edata", ".pdata", ".xdata", ".symtab", ".strtab", ".rsrc", ".gopclntab", ".note", ".interp", ".debug", "/", ".zdebug", ".comment")) or not b.veri or len(b.veri) > 3_000_000:
                 continue
             if self.vakit() and n < 5:
                 n += self.diziler(bytes(b.veri), i, f"{b.ad} bölümünde", f"{b.ad} bölümündeki veriyi al")
