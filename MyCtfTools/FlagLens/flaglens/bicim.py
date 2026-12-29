@@ -60,6 +60,10 @@ def dil_puani(yazi):
     return sum(c in IKILILER for c in ciftler) / len(ciftler)
 
 
+# flag{password}, flag{bulduğunşifre}: flag değil, "bulduğunu buraya yaz" kalıbı
+KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[gğ]un(?:uz)?)[ _-]?)*(?:(?:the|your)[ _-]?(?:answer|input|text|here)|input|pass(?:word|phrase|code)?|pwd|key|serial|pin|licen[sc]e(?:[ _-]?key)?|secret[ _-]?key|parola(?:n[ıi]?z?)?|[sş]ifre(?:n[ıi]?z?)?|anahtar|cevap)(?:[ _-]?(?:here|buraya))?")
+
+
 class Bicim:
     def __init__(self, formatlar=()):
         temiz = []
@@ -112,12 +116,14 @@ class Bicim:
         yazi = flag.decode("utf-8", "replace")
         i = yazi.find("{")
         ad, govde = yazi[:i], yazi[i + 1:-1]
-        if ad.strip().encode() + b"{" not in self.ipler and not (not self.verildi and ad.strip() in (ad.strip().upper(), ad.strip().lower())):
+        if ad.strip().encode() + b"{" not in self.ipler and not (not self.verildi and (ad.strip() in (ad.strip().upper(), ad.strip().lower()) or re.fullmatch(r"(?:[a-z0-9]+|[A-Z][a-z0-9]+)CTF", ad.strip()))):
             return None                         # "PicoCtF": yanlış anahtarın bozduğu harfler
         temiz = re.fullmatch(r"[\w!?@$.\-çğıöşüÇĞİÖŞÜ' ]+", govde) is not None
         p = govde_puani(govde)
         if len(re.sub(r"\W", "", ad)) >= 6 and not ad.endswith(" ") and len(govde) >= (3 if len(zincir) <= 2 else 5) and (self.verildi or temiz and p >= 0.35 and ad.strip().lower() in BILINEN):
             return "kesin"
+        if self.verildi and temiz and len(ad) >= 4 and len(govde) >= 4 and all(z.startswith(("Sezar", "ROT13", "Atbash")) or not z.startswith(self.TAHMIN) for z in zincir):
+            return "kesin"                      # yalnızca 26 anahtar var, verilen formatın tutması rastlantı olamaz
         if temiz and not ad.endswith(" ") and len(govde) >= 4 and (p >= 0.45 or "_" in govde and p >= 0.35):
             return "kesin"
         return "olasi" if temiz and len(govde) >= 4 and p >= 0.3 else None
@@ -133,7 +139,7 @@ class Bicim:
             return None                         # hex dökümünün adres sütunu araya karışmış
         if cozuldu and govde.count("_") > len(govde) * 0.5:
             return None                         # harfleri ayıklanmış artık
-        if re.fullmatch(r"[.\s*xX_?…-]*|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I):
+        if re.fullmatch(r"[.\s*xX_?…-]*|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
             return "ornek"                      # STMCTF{...} gibi format anlatımı
         if i >= 0 and self.verildi and ad in {a.lower() for a in self.parantezli}:
             return "kesin"

@@ -38,3 +38,12 @@
 | Kayıt defterinde hangi anahtarı oluşturuyor? | `Software\KEDI\Ayarlar` | PROGRAMIN YAPTIKLARI |
 | Lisans anahtarı nedir? | `MEBI-1923-CTF` | PROGRAMIN KABUL ETTİĞİ GİRDİ |
 | Debugger'ı hangi fonksiyonla anlıyor? | `IsDebuggerPresent` | HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ |
+
+## İngilizce örnekler (`yabanci/`)
+
+Bunlarda format `flag`. Programın içinde flag yok, bulduğun parola flag'in kendisi.
+
+| Dosya | Program ne diyor? | Flag |
+|---|---|---|
+| `english_password` | `Access granted` | `flag{r3v3rs1ng_1s_fun}` (parolayı `flag{...}` içine sen yazarsın) |
+| `english_license` | `Correct! Submit the key as flag{key}` | `flag{n0_m0re_tr1als}` (araç kendisi yazar, çünkü program kalıbı söylüyor) |

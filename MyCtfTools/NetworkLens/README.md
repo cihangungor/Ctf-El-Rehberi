@@ -1,4 +1,4 @@
-# NetworkLens 1.2
+# NetworkLens 1.3
 
 Ağ kayıtlarında (`.pcap`, `.pcapng`, `.cap`) ve sunucu loglarında flag arar. Trafikten çıkan dosyaları da kendisi inceler. Bulunca **hangi konuşmada** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -32,7 +32,7 @@ networklens deep challenge.pcap stmctf
 networklens identify challenge.pcap
 ```
 
-> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yazmazsan sorar.
+> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yabancı yarışmalarda da çalışır: `picoCTF`, `HTB`, `THM`. Yazmazsan sorar.
 
 | Elindeki | Yap |
 |---|---|

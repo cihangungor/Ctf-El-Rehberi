@@ -5,6 +5,7 @@ import re
 import struct
 import time
 
+from flaglens.bicim import KALIP
 from stegolens import motor as sm
 from stegolens import yapi
 from stegolens.araclar import ARACLAR, calistir, var
@@ -365,12 +366,20 @@ class Motor(sm.Motor):
             if kesin:
                 self.kabul.append((i.kisa(), s, yanit.decode("utf-8", "replace")[:120]))
                 print(f"  Programın kabul ettiği girdi: {s}", flush=True)
+                self._kaliba_yaz(i, s, yanit.decode("utf-8", "replace") + "\n" + y)
             for x in g:
                 self.t.sozcukler.setdefault(x.decode("utf-8", "replace"), 0)
         for s in c.not_:
             r.ekle("KARŞILAŞTIRILAN DEĞERLER" if "girdi" in s else "ELLE DEVAM ET", s[0].upper() + s[1:])
         if not c.bulunan and not c.kabul:
             self._ghidra(i, st, c)
+
+    def _kaliba_yaz(self, i, parola, yazi):
+        """Program "flag{password} biçiminde gönder" diyorsa bulunan parolayı oraya yaz"""
+        for m in re.finditer(r"(\w{2,20})\{([^{}\n]{1,40})\}", yazi):
+            if (KALIP.fullmatch(m.group(2).strip()) or re.fullmatch(r"\.{2,}|<.*>|x{3,}|…", m.group(2).strip(), re.I)) and parola and not parola.startswith(m.group(1) + "{"):
+                self.t.flag(f"{m.group(1)}{{{parola}}}", "kesin", f"{i.kisa()}, programın kabul ettiği girdi", i.zincir + ("doğru parolayı bul", f"programın söylediği gibi {m.group(0)} kalıbına yaz"), dosya=i.yol if i.zincir else "")
+                return
 
     def _ghidra(self, i, st=None, c=None):
         """Çözülemedi: öğrenciye hazır sonraki adım"""

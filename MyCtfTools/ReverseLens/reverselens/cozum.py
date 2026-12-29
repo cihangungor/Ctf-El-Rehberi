@@ -6,8 +6,8 @@ ISARET = [b"Qw7zKx1", b"Jd4pVn2", b"Hm9tRb3", b"Gs6fLc5"]           # programa y
 SAYI = [73519462, 61840297, 58276134, 49317582]
 HARF = bytes(b"_{}abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?@-+=.,:;#$%&*()/ <>[]^~|'\"\\`")
 AYRI = HARF[6:65] + HARF[3:6] + b"!?@-+=.,:;#$&*()/<>[]^~|"
-OLUMLU = re.compile(rb"(?i)congrat|correct|tebrik|do[gG\xc4][\x9f\xf0r]?r?u|success|ba[sS\xc5][\x9f\xfe]?ar|granted|welcome|well done|good job|nice|you (?:win|got)|kazand|accept|valid|unlocked|a[cC\xc3][\xa7]?ild|aferin|bravo|helal")
-OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekrar|try again|yeniden|nope|olmad|ba[sS\xc5][\x9f\xfe]?ar[iI\xc4][\xb1]?s|bad |error|de[gG\xc4][\x9f]?il|reddedil|not |sorry|maalesef|ge[cC\xc3][\xa7]?ersiz")
+OLUMLU = re.compile(rb"(?i)congrat|correct|tebrik|do[gG\xc4][\x9f\xf0r]?r?u|success|ba[sS\xc5][\x9f\xfe]?ar|granted|welcome|well done|good job|nice|you (?:win|got|did|made|solved)|kazand|accept|valid|unlock|perfect|bravo|w00t|woohoo|hooray|nailed|solved|authenticated|(?:that's|is) (?:right|it)|here'?s? (?:is |are )?(?:your|the) (?:flag|prize|reward)|a[cC\xc3][\xa7]?ild|aferin|bravo|helal")
+OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekrar|try again|yeniden|nope|olmad|ba[sS\xc5][\x9f\xfe]?ar[iI\xc4][\xb1]?s|bad |error|de[gG\xc4][\x9f]?il|reddedil|not |sorry|maalesef|denied|reject|\blocked|try harder|lose\b|lost\b|nah\b|\bno[!.]|who are you|go away|too (?:short|long|bad)|falsch|mauvais|errado|ge[cC\xc3][\xa7]?ersiz")
 
 
 class Cozucu:
@@ -32,6 +32,7 @@ class Cozucu:
     # ------------------------------------------------------------ tek yürütme
     def kos(self, satir=(), arg=None, izle=False, **ek):
         self.kosu += 1
+        self.son_is = (tuple(satir), list(arg or []))
         g = b"\n".join(satir) + b"\n" if satir else b""
         if self.agir and "basla" not in ek:
             ek["kip"], ek["sure"] = "hizli", max(self.agir * 3, 0.5)
@@ -197,10 +198,15 @@ class Cozucu:
         iyi = {x.group(0).lower() for x in OLUMLU.finditer(yeni)} - eski | {x.group(0) for x in self.m.b.desen.finditer(yeni) if x.group(0) not in self.cikti0}
         if not yeni.strip() or kotu and not iyi or kotu & eski and not self.m.b.desen.search(yeni):
             return False
+        if not iyi and self._tek_dogru(s, girdi):
+            iyi = {yeni}
         if not iyi:                     # farklı yanıt verdi ama "doğru" demedi
             if (tur, girdi) not in [x[:2] for x in self.zayif]:
                 self.zayif.append((tur, girdi, list(self.on), yeni.strip()[:300]))
             return False
+        k = c.rfind(yeni)                                # "granted" değil "Access granted": satırın başından göster
+        if k > 0:
+            yeni = c[c.rfind(b"\n", 0, k) + 1:]
         self.kabul.append((tur, list(self.on) + girdi, yeni.strip()[:300]))
         for g in girdi:
             g = g.strip()
@@ -208,6 +214,29 @@ class Cozucu:
                 self.bulunan.add(g)
                 self.m.flag_bul(g, self.i, nasil, "programın kabul ettiği girdi")
         return True
+
+    def _tek_dogru(self, s, girdi):
+        """Mesajın dilini bilmeden: girdinin tek harfi değişince program hep aynı "yanlış" yanıtına dönüyor mu?"""
+        satir, arg = self.son_is
+        g = girdi[-1] if girdi else b""
+        c = bytes(s.cikti)
+        if len(g) < 3 or not (g in satir or g in arg):
+            return False
+        if g.isdigit():
+            d = [b"%d" % (int(g) + k) for k in (1, -1, 11)]
+        else:
+            d = [g[:k] + (b"Q" if g[k:k + 1] != b"Q" else b"W") + g[k + 1:] for k in (0, len(g) // 2, len(g) - 1)]
+        e = set()
+        for x in d:
+            y = self.kos(tuple(x if z == g else z for z in satir), [x if z == g else z for z in arg])
+            e.add(bytes(y.cikti))
+            if y.neden not in ("bitti", s.neden) and "çıkış" not in y.neden:
+                return False
+        self.son_is = (satir, arg)
+        if c in e or len({z.strip()[-12:] for z in e}) != 1:
+            return False
+        yanlis = next(iter(e)).strip().split(b"\n")[-1]
+        return not c.strip().endswith(yanlis[-12:]) if yanlis else True
 
     # ------------------------------------------------------------ 1) strcmp ile karşılaştırılan yazı
     def _girdi(self, l_):

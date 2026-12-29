@@ -380,7 +380,7 @@ class Kayit:
                 for z in km:
                     self.komut.append((no, x.ist, x.sun, "web üzerinden", unquote_plus(z)))
                 yetki = http._al(bas, "authorization")
-                parola = govde if yon == "POST" and re.search(rb"(?i)pass|pwd|parola|sifre", govde[:3000]) and len(govde) < 3000 else yetki if yetki.lower().startswith(b"basic") else None
+                parola = govde if yon == "POST" and re.search(rb"(?i)pass|pwd|parola|sifre|contrase|clave|senha|kennwort|motdepasse|mdp", govde[:3000]) and len(govde) < 3000 else yetki if yetki.lower().startswith(b"basic") else None
                 if parola:
                     deneme.setdefault((x.ist[0], x.sun, link.split("?")[0]), []).append((no, parola, (ce[0], len(ce[2]) // 8) if ce else None, y8(http._al(ce[1], "location"), 100) if ce else ""))
                 ct = http._al(bas, "content-type").lower()

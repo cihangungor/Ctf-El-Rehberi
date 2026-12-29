@@ -210,3 +210,16 @@
 | `204_etiketli_zincir.txt` | `STMCTF{etiketli_zincir}` | Başında yazan işlemi yap (41 kez: base64, bz2_codec, base16, zlib_codec, base32, xor_k, rot_13) |
 | `205_kaydirilmis_unicode.txt` | `STMCTF{kaydirilmis_unicode}` | Unicode kaydırma: her karakterin kodundan 11968 çıkar |
 | `206_iki_metin_farki.zip` | `STMCTF{iki_metin_farki}` | İki metni karşılaştır: ikincideki farklı harfler |
+
+## İngilizce örnekler (`yabanci/`)
+
+İlk beşinde format yazmana gerek yok: sorduğunda Enter'a bas.
+
+| Dosya | Flag | Nasıl bulundu? |
+|---|---|---|
+| `01_base64.txt` | `picoCTF{read_between_the_lines}` | Base64 |
+| `02_caesar.txt` | `SEKAI{old_roman_letters}` | Sezar (kaydırma 9) |
+| `03_xor_hex.txt` | `crypto{single_byte_key}` | Hex → XOR (tek bayt, anahtar 0x5a) |
+| `04_vigenere_text.txt` | `HTB{letters_from_the_sea}` | Anahtar verilmemiş Vigenere, harf sıklığıyla çözüldü (anahtar `harbor`) |
+| `05_substitution.txt` | `htb{every_letter_moved}` | Harf değiştirme (substitution), harf sıklığıyla çözüldü |
+| `06_vigenere_short.txt` | `DUCTF{magic_words_work}` | Vigenere (anahtar `dragon`). Çözülmesi için formatı yaz: `DUCTF` |

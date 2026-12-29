@@ -142,7 +142,7 @@ def web(m, i, a):
                     else:
                         m.metin(govde, i, f"Siteye gönderilen veri ({yer})")
                     for ad, d in re.findall(rb"(?:^|&)([\w\[\]]+)=([^&]*)", govde[:5000]):
-                        if re.search(rb"(?i)pass|pwd|parola|sifre", ad):
+                        if re.search(rb"(?i)pass|pwd|parola|sifre|contrase|clave|senha|kennwort|motdepasse|mdp\b", ad):
                             from urllib.parse import unquote_plus
                             z = unquote_plus(d.decode("utf-8", "replace"))
                             parola.append(f"{unquote_plus(yazi(govde))}   (web formu, {ev})")

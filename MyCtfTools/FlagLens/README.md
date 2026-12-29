@@ -1,4 +1,4 @@
-# FlagLens 1.1
+# FlagLens 1.3
 
 CTF dosyalarının ve araç çıktılarının içinde flag arar. Şifreli, kodlanmış, parçalanmış veya gizlenmiş olsa da dener, bulunca **nerede** ve **hangi işlemle** bulduğunu yazar.
 
@@ -40,6 +40,19 @@ flaglens identify 'SYNT{EBG13}'
 | Bütün klasör (alt klasörleriyle) | `flaglens quick klasor stmctf` |
 | Bir yazı | `flaglens quick 'U1RNQ1RGe21lcmhhYmF9' stmctf` |
 | Başka aracın çıktısı | `tshark -r challenge.pcap -V \| flaglens quick - stmctf` |
+
+## Yabancı (İngilizce) yarışmalar
+
+Aynı komutları kullan, sona o yarışmanın formatını yaz:
+
+| Yarışma | Flag böyleyse | Komut |
+|---|---|---|
+| picoCTF | `picoCTF{...}` | `flaglens quick challenge.txt picoCTF` |
+| Hack The Box | `HTB{...}` | `flaglens quick challenge.txt HTB` |
+| TryHackMe | `THM{...}` | `flaglens quick challenge.txt THM` |
+| Başka | `crypto{...}`, `SEKAI{...}` | `{` işaretinden önceki kısmı yaz |
+
+Formatı hiç bilmiyorsan sorduğunda Enter'a bas. Araç `SEKAI{...}` gibi tanımadığı adları da, içindeki kelimeler İngilizce veya Türkçe ise bulur. Yine de formatı biliyorsan yaz: kısa Vigenere ve XOR sorularının bir kısmı ancak öyle çözülür.
 
 ## Sonuç
 
@@ -113,6 +126,7 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 |---|---|
 | Kodlama (üst üste de olabilir) | Base16, 32, 36, 45, 58, 62, 64, 85, 91, binary, ondalık, sekizlik, URL, HTML, Unicode, UUEncode, Mors, Bacon, A1Z26, Braille, Brainfuck, Ook |
 | Harf şifreleri | ROT13, Sezar, **29 harfli Türkçe Sezar**, Atbash, Affine, ROT47, Vigenere, Beaufort |
+| Anahtarsız uzun metin | Harf sıklığına bakıp Vigenere, Beaufort ve harf değiştirme (substitution) şifresini kırar. Metin İngilizce veya Türkçe olabilir |
 | Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
 | XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
@@ -134,9 +148,11 @@ Hiçbir araç her flag'i bulamaz. Şunlar için ilgili kategorinin rehberine ge�
 - Zor RSA: RSA olduğunu söyler, `flaglens_sonuc/rsactftool.sh` dosyasına hazır RsaCtfTool komutunu yazar. Çalıştır: `bash flaglens_sonuc/rsactftool.sh`
 - Üzerinde numara veya `stmctf{` / `}` gibi bir işaret olmayan **orta** parçalar, uzun bir raporun içindeyse
 - Uzun ve hiçbir listede geçmeyen anahtarla yapılmış Vigenere veya XOR. Bazen anahtarın başını bulup yazar
-- Harfleri rastgele eşleştirilmiş şifre (substitution). `identify` türünü söyler, quipqiup.com çözer
+- Harfleri rastgele eşleştirilmiş şifre (substitution), metin **kısaysa**. `identify` türünü söyler, quipqiup.com çözer
 
 ## Denemen için
+
+İngilizce örnekler `examples/yabanci/` klasöründe.
 
 `examples/` klasöründe denenmiş örnekler var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 

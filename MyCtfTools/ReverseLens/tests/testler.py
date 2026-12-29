@@ -40,7 +40,7 @@ def dene(is_):
 if __name__ == "__main__":
     mod = sys.argv[1] if len(sys.argv) > 1 else "quick"
     kl = os.environ.get("ORNEK") or os.path.join(K, "examples")
-    ds = [os.path.join(kl, a) for a in sorted(os.listdir(kl)) if not a.endswith(".md") and (len(sys.argv) < 3 or re.search(sys.argv[2], a))]
+    ds = [os.path.join(kl, a) for a in sorted(os.listdir(kl)) if not a.endswith(".md") and a != "yabanci" and (len(sys.argv) < 3 or re.search(sys.argv[2], a))]
     ok = 0
     with ProcessPoolExecutor(2) as p:
         for ad, sn, k, h, r in p.map(dene, [(y, mod) for y in ds]):

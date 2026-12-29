@@ -68,8 +68,10 @@ def tara(mod, arg):
 
     def devam(k):
         c = []
+        if m.kabul:
+            c = ["\n" + "=" * 60, "DOĞRU PAROLA BULUNDU"] + [f"  {g}   ({ad}, program şunu yazıyor: {y})" for ad, g, y in dict.fromkeys(m.kabul)] + ([] if k else ["  Program içinde flag yok. Soruda 'bulduğun parolayı flag{...} içine yaz' deniyorsa cevap bu paroladır.", "  Yarışmanın formatına kendin yaz."])
         if ozet:
-            c = ["\n" + "=" * 60, "İNCELEME RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
+            c += ["\n" + "=" * 60, "İNCELEME RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
         if not k and mod == "quick":
             c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Yetmezse: reverselens deep {tek}")
         elif not k:

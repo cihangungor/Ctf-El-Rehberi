@@ -7,17 +7,19 @@ import os
 import re
 import tarfile
 import time
+import unicodedata
 import zipfile
 import zlib
 from pathlib import Path
 
 from . import cozuculer as C
 from . import dagitik as D
+from . import dil
 from . import ilave as E
 from . import parcalar as P
 from . import rsa
 from . import sifreler as S
-from .bicim import dil_puani, govde_puani, metin_mi, yazdirilabilir
+from .bicim import KALIP, dil_puani, govde_puani, metin_mi, yazdirilabilir
 from .konum import Yer, konumla
 
 ATLA = {".git", ".hg", ".svn", "node_modules", "__pycache__", "site-packages"}
@@ -31,7 +33,7 @@ SEMBOL45 = re.compile(rb"[0-9A-Z $%*+\-./:]{12,}")
 SAYILAR = re.compile(rb"(?<![\w.])\d{1,6}(?:[\s,;:|/_+\-\[\]()]{1,4}\d{1,6}){4,}(?![\w.])")
 HEXLER = re.compile(rb"(?<![0-9A-Za-z])(?:(?:0x|\\x|%|=|:|#)?[0-9A-Fa-f]{2}[\s,;:_|\-]{0,3}(?=(?:0x|\\x|%|=|:|#)?[0-9A-Fa-f]{2}(?![0-9A-Za-z]))){4,}(?:0x|\\x|%|=|:|#)?[0-9A-Fa-f]{2}(?![0-9A-Za-z])")
 SOZCUK = re.compile(r"[^\W\d_]{3,16}|[A-Za-z0-9_!@.\-]{3,20}")
-IPUCU = re.compile(r"(?i)(?:parola|[sş]ifre|password|passwd|pass|pwd|key|anahtar|secret|gizli|ipucu|hint|clue|token|pin|kelime)[\w ]{0,20}\s*(?:=|:|->|=>|\bis\b)\s*(\S.{0,120})")
+IPUCU = re.compile(r"(?i)(?:parola|[sş]ifre|password|passwd|passphrase|passcode|pass|pwd|key|keyword|codeword|anahtar|secret|gizli|ipucu|hint|clue|token|pin|kelime|passwort|kennwort|schl[uü]ssel|contrase[nñ]a|clave|senha|chave|mot de passe|cl[eé]|пароль|ключ)[\w ]{0,20}\s*(?:=|:|->|=>|\bis\b)\s*(\S.{0,120})")
 HASHLER = [("bcrypt", r"\$2[abxy]\$\d\d\$[./A-Za-z0-9]{53}"), ("Linux SHA-512", r"\$6\$(?:rounds=\d+\$)?[./0-9A-Za-z]{1,16}\$[./0-9A-Za-z]{86}"), ("Linux SHA-256", r"\$5\$(?:rounds=\d+\$)?[./0-9A-Za-z]{1,16}\$[./0-9A-Za-z]{43}"),
            ("Linux MD5", r"\$1\$[./0-9A-Za-z]{1,8}\$[./0-9A-Za-z]{22}"), ("yescrypt", r"\$y\$[^\s:]{20,}"), ("SHA-512", r"\b[a-fA-F0-9]{128}\b"), ("SHA-256", r"\b[a-fA-F0-9]{64}\b"),
            ("SHA-1", r"\b[a-fA-F0-9]{40}\b"), ("MD5 veya NTLM", r"\b[a-fA-F0-9]{32}\b")]
@@ -83,7 +85,7 @@ class Motor:
         self.dosyalar, self.boyut, self.atlanan, self.incelenen = [], 0, 0, 0
         self.kes = False
         self.doldu, self.hedef = False, None        # hedef: yalnızca bu flag aranıyor (satır daraltma)
-        self.kucukler, self.veriler, self.boylar = [], {}, []
+        self.kucukler, self.veriler, self.boylar, self.yazilar, self.kisalar = [], {}, [], {}, {}
         self.dagitik = D.Dagitik(bicim)
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
         self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
@@ -100,9 +102,11 @@ class Motor:
         if i.satir is None and i.dosya in self.tek_satir:
             i = Is(b"", i.zincir, i.dosya, 1, i.girdi)
         g = self.b.guven(flag, bool(zincir))
-        if g is None:
+        if guven in ("yabanci", "yabanci?"):
+            g, guven = "kesin" if guven == "yabanci" else "olasi", None
+        elif g is None:
             return False
-        if zincir and g != "ornek":
+        elif zincir and g != "ornek":
             t = self.b.tahmini(flag, zincir)
             if t is None:
                 return False
@@ -112,6 +116,8 @@ class Motor:
         if guven == "olasi" and g == "kesin":
             g = "olasi"
         yazi = flag.decode("utf-8", "replace")
+        if not [z for z in zincir if not z.startswith(("Boşluk", "Satır"))] and "{" in yazi and KALIP.fullmatch(yazi[yazi.find("{") + 1:-1].strip()):
+            g = "ornek"
         if g == "kesin" and zincir:
             self.cozulen.add((i.dosya, girdi or i.girdi))
         sira = {"kesin": 0, "olasi": 1, "ornek": 2}
@@ -135,7 +141,7 @@ class Motor:
 
     def duyur(self, b):
         """Anahtar denenerek bulunanlar elemeden geçsin diye sona bırakılır, diğerleri hemen yazılır."""
-        if not self.b.tahminli(b.zincir):
+        if not self.b.tahminli(b.zincir) and (self.b.verildi or not b.zincir):
             self.duyurulan.add(b.flag)
             self.konumla(b)
             self.haber(b)
@@ -156,6 +162,27 @@ class Motor:
                 for b in g:
                     if b.zincir != en.zincir:
                         b.guven = "olasi"
+        ks = [b for b in self.flagler.values() if b.guven == "kesin"]
+        sade = lambda f: "".join(h for h in unicodedata.normalize("NFKD", f) if not unicodedata.combining(h))
+        for b in ks:
+            for g in ks:
+                if b is g or "sil" in (b.guven, g.guven):
+                    continue
+                if len(g.flag) > len(b.flag) and (g.flag.endswith(b.flag) or g.zincir and sade(g.flag).endswith(sade(b.flag))):      # "uiuctf{..}" / "ctf{..}" veya "bunagoreflag{..}"
+                    fazla = len(g.flag) - len(b.flag)
+                    (b if fazla <= 8 and len(g.zincir) <= len(b.zincir) and b.zincir else g).guven = "sil"
+                elif g.zincir and not g.flag.isascii() and sade(g.flag) == sade(b.flag) and len(g.zincir) > len(b.zincir):
+                    g.guven = "sil"             # aksanı düşmüş kopya: cafe / café
+        self.flagler = {a: b for a, b in self.flagler.items() if b.guven != "sil"}
+        grup = {}
+        for b in ks:
+            if b.guven == "kesin" and self.b.tahminli(b.zincir) or b.zincir and b.zincir[-1].startswith("Harf sıklığı"):
+                grup.setdefault((str(b.dosya), re.sub("[A-Za-z]", "a", b.flag)), []).append(b)
+        for g in grup.values():                 # aynı şifreli yazının farklı anahtarlarla çözülmüş halleri
+            en = max(dil.govde(b.flag[b.flag.find("{"):]) for b in g)
+            for b in g:
+                if dil.govde(b.flag[b.flag.find("{"):]) < en - 0.25:
+                    b.guven = "olasi"
         for b in self.flagler.values():
             if b.guven == "kesin" and b.flag not in self.duyurulan:
                 self.duyurulan.add(b.flag)
@@ -258,6 +285,10 @@ class Motor:
         z = i.zincir + (ad,)
         yeni = Is(c, z, i.dosya, satir if satir is not None else i.satir, girdi or i.girdi, i.tahmin + tahmin)
         o = yazdirilabilir(c)
+        if 8 <= len(c) <= 120 and o >= 0.8 and b" " not in c and len(self.kisalar) < 1000 and not i.tahmin:
+            self.kisalar.setdefault(c, yeni)
+        if o >= 0.93 and len(self.yazilar) < 5000 and (b"{" in c or b"}" in c or 100 <= len(c) <= 20000) and not i.tahmin:
+            self.yazilar.setdefault(c, yeni)
         if o >= 0.93 and (len(c) >= 6 or b"{" in c):
             self.ekle(yeni)
             self.okunani_sakla(c, yeni, ad)
@@ -766,7 +797,7 @@ class Motor:
         for ip in self.b.kucuk_ipler:
             if len(ip) < 5:
                 continue
-            d = rb"(?i)" + re.escape(ip[:1]) + rb"([^A-Za-z0-9{}]{1,3})" + rb"\1".join(re.escape(ip[k:k + 1]) for k in range(1, len(ip)))
+            d = rb"(?i)" + re.escape(ip[:1]) + rb"([^A-Za-z0-9{}]{1,3})" + rb"(?:\1)".join(re.escape(ip[k:k + 1]) for k in range(1, len(ip)))
             for m in re.finditer(d, v):
                 a = m.group(1)
                 self.bak(v[m.start():m.start() + 3000].replace(a, b""), i, i.zincir + (f"Aradaki {a.decode('utf-8', 'replace')!r} işaretlerini sil",), self.sozcuk_al(v, m.start(), "}"))
@@ -1003,6 +1034,75 @@ class Motor:
             k.setdefault(x, 1)
         return list(k)
 
+    # ------------------------------------------------------------ dil bilgisiyle çözülenler
+    def cozuldu_mu(self):
+        return any(b.guven == "kesin" for b in self.flagler.values())
+
+    def dil_kir(self):
+        """Anahtarsız: uzun şifreli metin (Vigenere, Beaufort, harf değiştirme). İngilizce ve Türkçe."""
+        son = time.time() + (40 if self.derin else 12)
+        d = [(v, Is(b"", (), Yer(str(a)), None, v[:120])) for a, v in list(self.veriler.items())[:300] if 80 <= len(v) <= 200_000 and metin_mi(v)]
+        d += [(v, Is(b"", j.zincir, j.dosya, j.satir, j.girdi)) for v, j in list(self.yazilar.items())[:200] if len(v) >= 80]
+        for v, j in d:
+            y = v.decode("utf-8", "replace")
+            if (j.dosya, j.girdi) in self.cozulen or not j.zincir and any(b.guven == "kesin" and b.dosya == j.dosya for b in self.flagler.values()):
+                continue
+            parca = [y] + [x for x in re.split(r"\n\s*\n|\n", y) if len(x) >= 80 and len(x) < len(y) * 0.95][:6]
+            for x in parca:
+                if time.time() > son or not self.vakit():
+                    return
+                if sum(h.isascii() and h.isalpha() for h in x) < len(x) * 0.6 or dil.anlam(x) >= 0.35:
+                    continue
+                r = dil.vigenere_kir(x) or dil.yerine_kir(x, sure=max(1, min(6 if not self.derin else 25, son - time.time())))
+                if r:
+                    ad, c, _ = r
+                    ad = "Harf sıklığıyla çözüldü: " + ad
+                    self.bak(c.encode(), j, j.zincir + (ad,), x.encode()[:120])
+                    self.ekle(Is(c.encode(), j.zincir + (ad,), j.dosya, j.satir, x.encode()[:120], 1))
+                    self.okunanlar.setdefault(c.strip()[:3000], (j.dosya, j.satir, j.zincir + (ad,)))
+                    break
+
+    YABANCI = re.compile(rb"(?<![\w\\$])([A-Za-z0-9_]{2,16})\{([\w!?@.$+\-*&#%',]{4,100})\}")
+    KOD = {"begin", "end", "ref", "cite", "label", "textbf", "textit", "usepackage", "documentclass", "section", "subsection", "caption", "class", "struct", "enum", "return", "function", "body", "html", "style", "div", "span", "url", "href", "mathrm", "frac", "sqrt", "input", "include", "item"}
+
+    def yabanci(self):
+        """Format verilmedi ve bilinen adlarla bulunamadı: SEKAI{...}, crypto{...} gibi bilinmeyen adları anlamlı içerikten tanır"""
+        d = [(v, Is(b"", (), Yer(str(a)), None, b"")) for a, v in list(self.veriler.items())[:300] if len(v) <= 1_000_000]
+        d += list(self.yazilar.items())[:2000] + list(self.kisalar.items())[:400] + [(c, j) for c, j in list(self.copler.items())[:400] if len(c) <= 200]
+        say = 0
+        for v, j in d:
+            if not self.vakit():
+                return
+            for w, on in ((v, ()), (v[::-1], ("Ters çevir",))):
+                t = list(self.YABANCI.finditer(w))
+                if len(t) > 5:
+                    continue                            # kaynak kod, stil dosyası
+                for m in t:
+                    if m.group(1).lower() in {k.encode() for k in self.KOD} or KALIP.fullmatch(m.group(2).decode("latin-1").strip()):
+                        continue
+                    en = []
+                    for ad, tb in [("", None)] + S.HARF_T[:26]:
+                        x = m.group(0).translate(tb) if tb else m.group(0)
+                        g = x[x.find(b"{") + 1:-1].decode("latin-1")
+                        en.append((dil.govde(g), ad, x, g))
+                    p, ad, x, g = max(en, key=lambda k: k[0] + (0.15 if not k[1] else 0))
+                    tek = p - max(k[0] for k in en if k[1] != ad) >= 0.3
+                    if p < (0.5 if "_" in g else 0.6) or sum(h.isalpha() for h in g) < 6:
+                        continue
+                    z = j.zincir + on + ((ad,) if ad else ())
+                    i = Is(b"", j.zincir, j.dosya, self.satir_no(v, m.start(), j) if not on else j.satir, j.girdi)
+                    say += self.kaydet(x, i, z, (j.girdi or m.group(0))[:120], "yabanci" if p >= 0.8 or p >= 0.6 and tek or not ad and ("_" in g or re.search(r"\d", g)) else "yabanci?")
+            if len(v) <= 200 and len(set(v)) >= 5:
+                en = []
+                for k in range(1, 256):
+                    x = v.translate(bytes(b ^ k for b in range(256)))
+                    m = self.YABANCI.fullmatch(x.strip())
+                    if m:
+                        en.append((dil.govde(m.group(2).decode("latin-1")), k, x.strip()))
+                if en and max(en)[0] >= (0.5 if b"_" in max(en)[2] else 0.7):
+                    _, k, x = max(en)
+                    self.kaydet(x, j, j.zincir + (f"XOR (tek bayt, anahtar 0x{k:02x}" + (f" = '{chr(k)}'" if 32 < k < 127 else "") + ")",), j.girdi, "yabanci" if max(en)[0] >= 0.7 else "yabanci?")
+
     @staticmethod
     def rockyou(n):
         for yol in ("/usr/share/wordlists/rockyou.txt", "/usr/share/wordlists/rockyou.txt.gz"):
@@ -1052,6 +1152,10 @@ class Motor:
         if not self.hedef:
             self.benzerler()
             self.kuyrugu_bitir()
+            self.dil_kir()
+            self.kuyrugu_bitir()
+            if not self.b.verildi and not self.cozuldu_mu():
+                self.yabanci()
         k = self.kelimeler()
         onemli = [x for x in list(self.onemli) + k[:len(self.onemli) + 80]]
         onemli = [x for x in dict.fromkeys(onemli) if 2 <= len(x) <= 24]
@@ -1060,11 +1164,14 @@ class Motor:
             harfli += [x.lower() for x in self.rockyou(300_000) if x.isascii() and x.isalpha() and 3 <= len(x) <= 16]
             harfli = list(dict.fromkeys(harfli))
         ipucu = []
-        for t, j in list(self.parantezli.items()):
+        sozluk_v = harfli
+        if self.parantezli:                             # Vigenere: anahtar sık kullanılan bir İngilizce / Türkçe kelime olabilir
+            sozluk_v = list(dict.fromkeys(harfli + dil.kelimeler()))
+        for no, (t, j) in enumerate(list(self.parantezli.items())):
             if not self.vakit():
                 break
             buldu = False
-            for ad, d, kesin in S.vigenere_bul(t, self.b, harfli):
+            for ad, d, kesin in S.vigenere_bul(t, self.b, sozluk_v if no < 200 else harfli):
                 m = self.b.desen.search(d.encode())
                 if m:
                     self.kaydet(m.group(0), j, j.zincir + (ad,), t.encode()[:120], None if kesin else "olasi")

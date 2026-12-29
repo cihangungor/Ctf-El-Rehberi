@@ -299,7 +299,7 @@ def mors(yazi):
         s = ""
         for p in k.split():
             hep += 1
-            h = MORS.get(p)
+            h = MORS.get(p) or (p if p in ("{", "}", "(", ")", "?", "!") else None)
             tamam += h is not None
             s += h or "?"
         cikti.append(s)

@@ -1,4 +1,4 @@
-# StegoLens 1.0
+# StegoLens 1.1
 
 Resim, ses, video, PDF, Office ve arşiv dosyalarına gizlenmiş flag'i arar. Bulunca **nerede** ve **hangi yöntemle** gizlendiğini yazar. Bulamazsa gözle bakman gereken resimleri hazırlar.
 
@@ -30,7 +30,7 @@ stegolens deep challenge.png stmctf
 stegolens identify challenge.png
 ```
 
-> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yazmazsan sorar.
+> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yabancı yarışmalarda da çalışır: `picoCTF`, `HTB`, `THM`. Yazmazsan sorar.
 
 Dosya yerine klasör de verebilirsin: `stegolens quick klasor stmctf`. **İki resim verildiyse ikisini aynı klasöre koy**, aralarındaki farka da bakar.
 

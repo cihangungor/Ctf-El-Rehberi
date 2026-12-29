@@ -5,6 +5,7 @@ import re
 import time
 
 from .bicim import dil_puani, govde_puani, yazdirilabilir
+from .dil import govde
 
 ALT = b"abcdefghijklmnopqrstuvwxyz"
 UST = ALT.upper()
@@ -327,8 +328,7 @@ def _kelime_uyar(k, parca):
 def vigenere_bul(yazi, bicim, kelimeler):
     """(işlem, çözülmüş yazı, kesin mi) — yazi: küçük bir metin parçası"""
     for m in re.finditer(r"(?<![A-Za-z])([A-Za-z]{3,16})\s?\{[^{}\n]{2,200}\}", yazi):
-        if bicim.verildi:
-            yield from _kisa_onek(m, bicim, kelimeler)
+        yield from _kisa_onek(m, bicim, kelimeler)
         for ad in bicim.harfler:
             sifreli = m.group(1).lower()
             if len(sifreli) != len(ad) or sifreli == ad:
@@ -345,10 +345,10 @@ def vigenere_bul(yazi, bicim, kelimeler):
                     f = _kelime_uyar(k, pa) if len(k) > 2 else -1
                     if f >= 0:
                         d = vigenere_coz(token, k, tur, f)
-                        en.append((govde_puani(re.sub("[^A-Za-z0-9]", "", d[d.find("{"):])) + (f == 0) * 0.1 + (sira < 60) * 0.15, k, d))
+                        en.append((govde_puani(re.sub("[^A-Za-z0-9]", "", d[d.find("{"):])) + govde(d[d.find("{"):]) * 0.6 + (f == 0) * 0.1 + (sira < 60) * 0.15, k, d))
                 if en:
                     en.sort(key=lambda x: -x[0])
-                    yield f"{TURLER[tur]} (anahtar '{en[0][1]}')", en[0][2], en[0][0] >= 0.5 or len(ad) >= 6
+                    yield f"{TURLER[tur]} (anahtar '{en[0][1]}')", en[0][2], en[0][0] >= 0.8 or len(ad) >= 6
                     break
                 L = len(pa)
                 for n in range(2, L + 1):
@@ -373,10 +373,10 @@ def _kisa_onek(m, bicim, kelimeler):
             for sira, k in enumerate(kelimeler):
                 if len(k) >= 3 and k.startswith(pa):
                     d = vigenere_coz(m.group(0), k, tur)
-                    en.append((govde_puani(re.sub(r"[^A-Za-z0-9]", "", d[4:])) - (sira > 40) * 0.05, f"{TURLER[tur]} (anahtar '{k}')", d, sira))
+                    en.append((govde_puani(re.sub(r"[^A-Za-z0-9]", "", d[4:])) * 0.5 + govde(d[4:]) * 0.5 - (sira > 40) * 0.05, f"{TURLER[tur]} (anahtar '{k}')", d, sira))
         for p, ad2, d, sira in sorted(en, key=lambda x: -x[0])[:3]:
             if p >= 0.3:
-                yield ad2, d, sira < 40 and p >= 0.4 or p >= 0.6
+                yield ad2, d, sira < 40 and p >= 0.4 or p >= 0.65
 
 
 def vigenere_ipucu(yazi, bicim):

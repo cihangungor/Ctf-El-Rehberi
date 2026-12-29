@@ -1,4 +1,4 @@
-# ReverseLens 1.0
+# ReverseLens 1.1
 
 Programların (EXE, ELF, C#, Python, Java, APK, betik) içinde flag arar. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -48,10 +48,25 @@ reverselens identify challenge.exe
 | Yazan | Anlamı |
 |---|---|
 | `[+] FLAG: ...` | Flag bulundu. Altında yeri ve yöntemi yazar |
-| `Programın kabul ettiği girdi: 57472599` | Doğru parola veya PIN bulundu. Soru bunu flag olarak istiyor olabilir. Formatına **sen** yazarsın |
+| `DOĞRU PAROLA BULUNDU` | Doğru parola veya PIN bulundu. Aşağıya bak |
 | `Flag bulunamadı` | İnceleme raporunu aç, **ELLE DEVAM ET** bölümünü yap |
 
 Program içinde bilerek konmuş **sahte flag** olabilir. Birden fazla flag çıkarsa zincirlerine bak: açık yazılmış olan genelde sahtedir.
+
+## Parola flag'in kendisiyse
+
+Bazı sorularda programın içinde hiç flag yoktur. Soru şöyle der: "Doğru parolayı bul, `flag{parola}` biçiminde gönder."
+
+O zaman ekranda şunu görürsün:
+
+```text
+DOĞRU PAROLA BULUNDU
+  r3v3rs1ng_1s_fun   (challenge, program şunu yazıyor: Access granted)
+```
+
+Göndereceğin cevap: `flag{r3v3rs1ng_1s_fun}`. `flag` yerine yarışmanın formatını yaz.
+
+Programın mesajları İngilizce, Türkçe veya başka dilde olabilir. Denemek için: `examples/yabanci/english_password`
 
 ## Soru flag değil, bilgi istiyorsa
 

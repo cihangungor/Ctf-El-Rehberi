@@ -128,6 +128,8 @@ def coz(v, onekler, derin=False):
                     for ad, g in SIRALI:
                         for p in onekler:
                             for y in range(len(u) - len(p)):
+                                if u[y] == u[y + 1] == u[y + 2] == u[y + 3]:
+                                    continue                # boşluk, dolgu
                                 for bas in (0, 1):
                                     k = _anahtar(g, u[y], bas, p[0])
                                     if k is not None and g(u[y + 1], bas + 1, k) == p[1] and all(g(u[y + i], bas + i, k) == p[i] for i in range(2, len(p))):

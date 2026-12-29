@@ -288,8 +288,8 @@ def sembol_dizileri(yazi, satirlar):
         if len(kume) <= 5 and len(set(sik)) == 2 and len(sik) >= 21:
             for ad, b in iki_sembol(sik):
                 yield ad, b, yer
-        if len(kume) <= 7 and len(sik) >= 5:
-            if not sik.strip(".-/|_•·*–—−"):
+        if len(kume - {"{", "}"}) <= 7 and len(sik) >= 5:
+            if not sik.strip(".-/|_•·*–—−{}") or not sik.replace("{", "").replace("}", "").strip(".-/|_•·*–—−"):
                 for ad, b in mors(d):
                     yield ad, b, yer
             elif len(set(sik.replace("/", "").replace("|", ""))) == 2 and re.search(r"\s", d):

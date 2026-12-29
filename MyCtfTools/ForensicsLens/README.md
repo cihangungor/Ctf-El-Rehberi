@@ -1,4 +1,4 @@
-# ForensicsLens 1.0
+# ForensicsLens 1.3
 
 Disk imajı, RAM imajı ve adli dosyalarda (kayıt defteri, olay kaydı, tarayıcı geçmişi...) flag arar. **Silinmiş dosyalara** ve diskin boş alanına da bakar. Çıkan her dosyayı kendisi inceler. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -32,7 +32,7 @@ forensicslens deep challenge.img stmctf
 forensicslens identify challenge.raw
 ```
 
-> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yazmazsan sorar.
+> **⚠️ `stmctf` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `bayraksende`, `mebrobot`. Yabancı yarışmalarda da çalışır: `picoCTF`, `HTB`, `THM`. Yazmazsan sorar.
 
 | Elindeki | Yap |
 |---|---|
