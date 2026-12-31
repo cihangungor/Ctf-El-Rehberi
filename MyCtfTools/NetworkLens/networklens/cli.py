@@ -64,17 +64,18 @@ def tara(mod, arg):
 
     def devam(k):
         if not analiz:
-            return ["\nŞimdi: rapordaki notlara bak, sonra: networklens deep " + tek] if not k and mod == "quick" else []
-        c = ["\n" + "=" * 60, "AĞ ANALİZİ", NOT, ""] + ["  " + s[:170] for s in analiz[:18]] + ["", f"Hepsi (IP, port, MAC, link, dosya adı, hash, saat): {klasor}/ag_analizi.txt"]
-        return c + sonraki(k)
-
-    def sonraki(k):
-        if k:
             return []
-        if mod == "quick":
-            return [f"\nŞimdi: {klasor}/ag_analizi.txt dosyasını oku. Soru gizli bir flag istiyorsa: networklens deep {tek}"]
-        return ["\nŞimdi: kaydı Wireshark ile aç. Rapordaki şüpheli konuşmaya sağ tıkla: Follow > TCP Stream."]
-    m.t.kapat("NetworkLens", __version__, mod, f"{len(m.dosyalar)} dosya", ad, devam)
+        c = ["\n" + "=" * 60, "AĞ ANALİZİ", NOT, ""] + ["  " + s[:170] for s in analiz[:18]] + ["", f"Hepsi (IP, port, MAC, link, dosya adı, hash, saat): {klasor}/ag_analizi.txt"]
+        return c
+
+    def durum():
+        from flaglens.sonraki import YOK, YOL, Durum, sec, toplayicidan
+        c = toplayicidan(m.t)
+        if analiz:
+            c.append(Durum(YOL + 0.5, "Ağ kaydını inceledim: konuşmalar, aktarılan dosyalar, saldırı izleri raporda", "Kaydın içinde flag biçiminde bir yazı çıkmadı. Soru bir bilgi istiyor olabilir", f"Soru IP, port, saat, dosya adı, parola gibi bir bilgi soruyorsa cevabı buradan bul: `{klasor}/ag_analizi.txt`", "Gizli bir flag varsa kaydı Wireshark ile aç, rapordaki şüpheli konuşmaya sağ tıkla: Follow > TCP Stream", "Network.md, 'Ne görüyorsun?' tablosu"))
+        c.append(Durum(YOK, "Dosyadaki yazılara ve paketlere baktım", "Kayıttan işe yarar bir şey çıkmadı, bozuk veya boş olabilir", "Aşağıdaki Not satırlarını oku", "Dosyayı Wireshark ile açmayı dene: Network.md, 3. bölüm"))
+        return sec(c, m.t.eksik, f"networklens deep {tek}" if mod == "quick" else "", m.b.verildi)
+    m.t.kapat("NetworkLens", __version__, mod, f"{len(m.dosyalar)} dosya", ad, devam, durum)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

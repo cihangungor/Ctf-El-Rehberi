@@ -109,6 +109,16 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 | Oyun: "1.000.000 skora ulaş" | Skoru bellekte değiştirir |
 | React Native, web tabanlı uygulama, Xamarin | İçindeki JavaScript yazılarını ve DLL dosyalarını inceler |
 
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
+
 ## quick mi, deep mi?
 
 | | quick | deep |
@@ -123,12 +133,6 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 - Sunucudaki flag'i kendisi alamaz. İstekleri verir, denemesi sende → [Web.md](../../Web.md)
 - Adları karıştırılmış (R8, ProGuard) uygulamalarda Retrofit istekleri tanınmayabilir. O zaman yalnızca kodda geçen adresleri ve yolları listeler
 - iPhone uygulaması (`.ipa`)
-
-## Bulamadıysa
-
-1. `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku.
-2. Kaynak kodunu aç: `jadx-gui challenge.apk`
-3. [Mobil.md](../../Mobil.md) rehberindeki adımları izle.
 
 ## Denemen için
 

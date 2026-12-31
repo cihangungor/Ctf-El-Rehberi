@@ -114,6 +114,16 @@ Her şey `networklens_sonuc/` klasörüne yazılır:
 
 Çıkan dosyaları **StegoLens**, yazıları **FlagLens** yöntemleriyle çözer. İkisi de içinde gelir, ayrıca kurman gerekmez.
 
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
+
 ## quick mi, deep mi?
 
 | | quick | deep |

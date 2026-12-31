@@ -234,7 +234,7 @@ class Motor:
             self.t.tara(max(12, min(self.kalan(), 120 if self.derin else 20)), self.gruplar())
         for i, t, adlar, ac, _ in self.bekleyen:
             y = i.yol or i.yer
-            self.not_al(f"{y}: {'KeePass parola kasası' if t == 'kdbx' else 'parolalı ' + ('belge' if t in ('odf', 'pdf') else 'arşiv')}{' (' + ', '.join(adlar[:3]) + ')' if adlar else ''}. Dosyalardaki kelimeler parola olarak denendi, açılmadı. Kırmak için: Misc rehberindeki 'Parolalı arşiv' bölümü.")
+            self.not_al(f"{y}: {'KeePass parola kasası' if t == 'kdbx' else 'parolalı ' + ('belge' if t in ('odf', 'pdf') else 'arşiv')}{' (' + ', '.join(adlar[:3]) + ')' if adlar else ''}. Dosyalardaki kelimeler parola olarak denendi, açılmadı. Kırmak için: Misc.md, 2. bölüm (Parolalı dosyalar)")
         if not self.vakit():
             self.not_al(f"Süre doldu ({self.sure} sn), bazı adımlar yapılmadı." + ("" if self.derin else " deep daha uzun dener."))
 

@@ -5,6 +5,7 @@ import sys
 import time
 
 from flaglens import rapor as fr
+from flaglens import sonraki
 from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, yazdirilabilir
 from flaglens.motor import IPUCU, SOZCUK, Motor
 
@@ -17,7 +18,7 @@ def guvenli(ad):
 
 
 LINK = re.compile(r"https?://[^\s\"'<>\\]{4,300}")
-BILDIK = re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:w3|adobe|microsoft|purl|openxmlformats|iptc|inkscape|apache|mozilla|gnu|digicert|verisign|symantec|xmlsoap|android|googleapis|gstatic|videolan|ffmpeg|useplus|gimp|canva|cipa)\.\w+(?:[/:]|$)")
+BILDIK = re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:w3|adobe|microsoft|purl|openxmlformats|iptc|inkscape|apache|mozilla|gnu|digicert|verisign|symantec|xmlsoap|android|googleapis|gstatic|videolan|ffmpeg|useplus|attribution|gimp|canva|cipa)\.\w+(?:[/:]|$)")
 GIZLI = re.compile(r"exiftool|DTMF|QR|barkod|parçası|yorum|Mors|steghide|bitini|bitlerini|spektrogram|OCR")
 
 
@@ -320,9 +321,12 @@ class Toplayici:
         o = [b for b in self.flagler.values() if b.guven == "olasi"]
         return sorted(k, key=lambda b: len(b.zincir)), sorted(o, key=lambda b: (not b.kontrol, len(b.zincir)))
 
-    def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam):
-        """rapor.txt yazar, ekrana özet basar."""
+    def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam, durum=None):
+        """rapor.txt yazar, ekrana özet basar. durum(): flag yoksa nerede kalındığı ve sıradaki adım"""
         k, o = self.ayir()
+        dr = durum() if durum and not k else None
+        ocr = [b for b in o if b.kontrol] if not k else []
+        o = [b for b in o if b not in ocr]
         self.yazilari_kaydet()
         eksik = [] if k else list(self.parcalar)
         gz = [x[1:] for x in sorted(self.gozle, key=lambda x: -x[0])]
@@ -332,6 +336,12 @@ class Toplayici:
         for n, b in enumerate(k, 1):
             c += [f"{n}) {b.flag}"] + self.satirlar(b, hepsi=True) + [""]
         c += [] if k else ["Yok.", ""]
+        if dr:
+            c += baslik(dr.baslik()) + [s[2:] for s in dr.satirlar()] + [""]
+        if ocr:
+            c += baslik("RESİMDEN OKUYABİLDİĞİM KADARI (harfler yanlış veya eksik olabilir, resme bakıp düzelt)")
+            for b in ocr[:20]:
+                c += [f"- {b.flag}"] + self.satirlar(b, hepsi=True) + [""]
         if o:
             c += baslik(f"OLABİLİR, GÖZLE KONTROL ET ({len(o)})")
             for b in o[:100]:
@@ -358,8 +368,15 @@ class Toplayici:
             print(boya("1;32", f"{len(k)} FLAG BULUNDU"))
             for b in k[:20]:
                 print(boya("1;32", f"  {b.flag}") + f"   <- {b.yer}")
+        elif dr:
+            print(boya("1;36" if dr.seviye < 3 else "1;33", ("Flag'e yaklaştım. " if dr.seviye == 1 else "Flag bulunamadı. ") + dr.baslik()))
+            print("\n".join(dr.satirlar()))
         else:
             print(boya("1;33", "Flag bulunamadı."))
+        if ocr:
+            print("\nRESİMDEN OKUYABİLDİĞİM KADARI (harfler yanlış veya eksik olabilir, resme bakıp düzelt):")
+            for b in ocr[:3]:
+                print(f"  {b.flag}   <- {b.dosya or b.yer}")
         if o and (not k or any(b.kontrol for b in o)):
             print(f"\nOLABİLİR, gözle kontrol et ({len(o)}):")
             for b in o[:4 if k else 8]:
@@ -405,4 +422,6 @@ class Toplayici:
             print(f"\nKurulu olmayan araçlar: {', '.join(self.eksik)}. Kurmak için: bash kur.sh")
         for s in devam(k):
             print(s)
+        if dr and dr.simdi:                             # uzun raporda üstteki kutu yukarıda kalır: ilk adımı sonda da yaz
+            print(boya("1;36", f"\nŞimdi: {sonraki.duz(dr.simdi[0])}") + ("   (diğer adımlar yukarıda)" if len(dr.simdi) > 1 else ""))
         print(f"\nRapor: {self.klasor}/rapor.txt")

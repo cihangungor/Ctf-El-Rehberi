@@ -90,8 +90,9 @@ def tara(mod, arg):
         m.sure_gecen = time.time() - m.bas
         m.notlar.append("Taramayı sen durdurdun, bitmedi.")
         print("\nDurduruldu.")
-    rapor.yaz(m, klasor, mod, ad)
-    rapor.ozet(m, klasor, mod, " ".join([f"'{h}'" if " " in h else h for h in hedef] + bicim))
+    tek = " ".join([f"'{h}'" if " " in h else h for h in hedef] + bicim)
+    rapor.yaz(m, klasor, mod, ad, tek)
+    rapor.ozet(m, klasor, mod, tek)
 
 
 def identify(arg):

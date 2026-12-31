@@ -60,13 +60,20 @@ def tara(mod, arg):
     m.calis()
     tek = " ".join([f"'{h}'" if " " in h else h for h in hedef] + bicim)
 
-    def devam(k):
-        if k:
-            return []
-        if mod == "quick":
-            return [f"\nŞimdi: önce {klasor}/gozle_bak/ içindeki resimlere bak, sonra: stegolens deep {tek}"]
-        return [f"\nŞimdi: {klasor}/gozle_bak/ içindeki resimlere tek tek bak. İpucu olabilecek kelimeleri steghide parolası olarak dene."]
-    m.t.kapat("StegoLens", __version__, mod, f"{len(m.dosyalar)} dosya", ad, devam)
+    def durum():
+        from flaglens.sonraki import YOK, Durum, sec, toplayicidan
+
+        from . import yapi
+        t = {yapi.tur(v[:4096]) or "" for _, v in m.dosyalar}
+        gz = [x[1] for x in sorted(m.t.gozle, key=lambda x: -x[0])]
+        if t & yapi.SES or any("spektrogram" in x[2] for x in m.t.gozle):
+            d = Durum(YOK, "Sesin spektrogramını çıkardım, Mors, telefon tuşu, telsiz ve alt bitleri denedim", "Hiçbirinde okunur bir yazı çıkmadı", f"Spektrogram resmine gözünle bak: {gz[0]}" if gz else "", "Sesi kulakla dinle: ritim, bip, ters konuşma var mı?", "Stego.md, 9. bölüm (Ses analizi)")
+        elif gz or t & yapi.RESIM:
+            d = Durum(YOK, "Alt bitlere, renk kanallarına, dosyanın sonuna ve bilgilerine baktım", "Hiçbirinde okunur bir yazı çıkmadı", f"En şüpheli resme gözünle bak: `{gz[0]}`" if gz else "Resmi aç ve büyüterek bak: köşelerde küçük veya soluk yazı var mı?", f"Sonra diğerlerine: {klasor}/gozle_bak/" if gz else "", "Soruda geçen kelimeleri steghide parolası olarak dene: Stego.md, 4. bölüm")
+        else:
+            d = Durum(YOK, "Dosyanın türüne, içine gömülü dosyalara ve bütün yazılarına baktım", "Flag'e benzeyen bir şey çıkmadı", "Aşağıdaki İŞE YARAYABİLİR ve Not satırlarını oku", "Stego.md, 'Ne görüyorsun?' tablosundan devam et")
+        return sec(toplayicidan(m.t) + [d], m.t.eksik, f"stegolens deep {tek}" if mod == "quick" else "", m.b.verildi)
+    m.t.kapat("StegoLens", __version__, mod, f"{len(m.dosyalar)} dosya", ad, lambda k: [], durum)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

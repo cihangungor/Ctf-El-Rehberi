@@ -117,6 +117,16 @@ Programı sanal işlemcide, içi bilinen sahte bir dosyayla yürütür. Çıkan 
 | Bilinen bir fidye yazılımı | Eski Jigsaw örneklerinin anahtarını bilir. Uzantıdan tanıdıklarında nomoreransom.org sayfasında aranacak adı söyler |
 | Program hiç yok | Dosya türünün bilinen ilk baytlarından XOR anahtarını hesaplar |
 
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
+
 ## quick mi, deep mi?
 
 | | quick | deep |

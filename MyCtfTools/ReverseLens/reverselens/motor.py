@@ -28,6 +28,7 @@ class Motor(sm.Motor):
         super().__init__(*a)
         self.r = Rapor()
         self.apk = []                                   # Android uygulamaları: MobilLens'in işi
+        self.gecit = None                               # 32 → 64 bit geçişi (dosya, konum)
         self.kabul = []                                 # programın kabul ettiği girdiler
         self.elle = {}
 
@@ -161,7 +162,8 @@ class Motor(sm.Motor):
             r.ekle("PROGRAM", f"  korumalar: ASLR {ev(b.get('aslr'))}, DEP {ev(b.get('dep'))}")
             gk = re.search(rb"(?s)\x6a\x33\xe8\0\0\0\0.{4,8}\xcb|[\x9a\xea].{4}\x33\0", v) if k.bit == 32 else None
             if gk and (gk.group(0)[0] == 0x6A):
-                r.ekle("PROGRAM", f"  Heaven's Gate: 32 bit program bir yerde 64 bit koda geçiyor (dosyada bayt {gk.start()}). Araç o kısmı yürütemez. Ghidra o bölümü yanlış gösterir: dosyayı x86:LE:64 olarak bir kez daha açıp oraya bak")
+                r.ekle("PROGRAM", f"  Heaven's Gate: 32 bit program bir yerde 64 bit koda geçiyor (dosyada bayt {gk.start()}). Araç o kısmı yürütemez, Ghidra da yanlış gösterir")
+                self.gecit = (i.yol or i.yer, gk.end())
         r.ekle("PROGRAM", f"  giriş adresi: 0x{k.giris:x}   bölümler: " + ", ".join(x.ad for x in k.bolum[:14]))
         for x in k.bolum:
             if len(x.veri) > 2048 and ikili.entropi(bytes(x.veri[:200_000])) > 7.4 and x.ad != ".rsrc":

@@ -74,6 +74,16 @@ Düzeltilmiş kod: `codinglens_sonuc/duzeltilen_kod.py` (veya `.c`, `.java`). Ha
 | Flag ikiye bölünüp iki sayı çarpılmış (`bas * son`) | Sayıyı çarpanlarına ayırıp iki parçayı bulur |
 | Anahtar verilmemiş veya rastgele üretilmiş (en fazla 16 bayt) | Flag'in bilinen başından (`stmctf{`) anahtarı da çözer |
 
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
+
 ## quick mi, deep mi?
 
 | | quick | deep |

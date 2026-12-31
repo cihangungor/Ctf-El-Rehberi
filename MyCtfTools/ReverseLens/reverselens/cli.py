@@ -72,14 +72,9 @@ def tara(mod, arg):
             c = ["\n" + "=" * 60, "DOĞRU PAROLA BULUNDU"] + [f"  {g}   ({ad}, program şunu yazıyor: {y})" for ad, g, y in dict.fromkeys(m.kabul)] + ([] if k else ["  Program içinde flag yok. Soruda 'bulduğun parolayı flag{...} içine yaz' deniyorsa cevap bu paroladır.", "  Yarışmanın formatına kendin yaz."])
         if ozet:
             c += ["\n" + "=" * 60, "İNCELEME RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
-        if not k and m.apk:
-            c.append(f"\nBu bir Android uygulaması. Şimdi: mobillens quick {tek}")
-        elif not k and mod == "quick":
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Yetmezse: reverselens deep {tek}")
-        elif not k:
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasındaki 'ELLE DEVAM ET' bölümünü yap.")
         return c
-    m.t.kapat("ReverseLens", __version__, mod, f"{n} dosya", ad, devam)
+    from .takildi import durum
+    m.t.kapat("ReverseLens", __version__, mod, f"{n} dosya", ad, devam, lambda: durum(m, klasor, DOSYA, tek, mod))
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

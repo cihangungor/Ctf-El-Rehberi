@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 
 K = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path[:0] = [K, os.path.join(K, "..", "StegoLens"), os.path.join(K, "..", "FlagLens"), os.path.dirname(os.path.abspath(__file__))]
+sys.path[:0] = [K, os.path.dirname(os.path.abspath(__file__))]
 BEKLE = {"ses_ters_mors": "SES_TERS_MORS"}
 
 

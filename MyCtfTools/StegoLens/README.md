@@ -56,6 +56,16 @@ Her şey `stegolens_sonuc/` klasörüne yazılır:
 
 > "OCR harfleri karıştırabilir" yazıyorsa flag'i resimden kendin oku. Araç `0` ile `O` harfini, `_` ile boşluğu karıştırabilir.
 
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
+
 ## quick mi, deep mi?
 
 | | quick | deep |

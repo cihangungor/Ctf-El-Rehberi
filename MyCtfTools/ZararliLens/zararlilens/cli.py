@@ -101,10 +101,27 @@ def tara(mod, arg):
             c += ["\n" + "=" * 60, "ŞİFRELİ DOSYA AÇILAMADI"] + [f"  {s}" for s in dict.fromkeys(m.kilit_not)]
         if ozet:
             c += ["\n" + "=" * 60, "ZARARLI İNCELEMESİ", NOT, ""] + ["  " + s[:180] for s in ozet[:60]] + (["  ..."] if len(ozet) > 60 else []) + ["", f"Hepsi: {klasor}/{DOSYA}"]
-        if not k and not m.acilan and mod == "quick":
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Yetmezse: zararlilens deep {tek}")
         return c
-    m.t.kapat("ZararliLens", __version__, mod, f"{n} dosya", ad, devam)
+
+    def durum():
+        from flaglens.sonraki import RESIM, SON, YOK, YOL, Durum, sec, toplayicidan
+        from reverselens.takildi import adaylar
+        c = toplayicidan(m.t) + [x for x in adaylar(m, f"{klasor}/inceleme.txt") if "ZararliLens ile incele" not in "".join(x.simdi)]
+        if m.acilan:
+            h, y, yo, _ = next((x for x in m.acilan if RESIM.search(x[1])), m.acilan[0])
+            ad = os.path.basename(h)
+            if RESIM.search(y):
+                c.append(Durum(SON - 0.1, f"{ad} dosyasının şifresini çözdüm, içinden resim çıktı", "Resimdeki yazıyı kesin okuyamadım", f"Resmi aç, flag'i gözünle oku ve kendin yaz: `{y}`", f"Yazı net değilse aynı resmin diğer hallerine bak: {klasor}/gozle_bak/"))
+            else:
+                c.append(Durum(SON - 0.1, f"{ad} dosyasının şifresini çözdüm", "Açılan dosyada flag biçiminde bir yazı çıkmadı", f"Dosyayı aç ve oku: `{y}`", f"Açılan dosyaların hepsi: {klasor}/kurtarilan_dosyalar/"))
+        elif m.sifreli:
+            n = [x for x in dict.fromkeys(m.kilit_not) if "nomoreransom" in x]
+            c.append(Durum(YOL if n else YOL + 0.3, "Şifreli dosyayı " + ("ve şifreleyen programı inceledim" if m.programlar else "inceledim, bilinen fidye yazılımı anahtarlarını denedim"), "Dosyayı açamadım" + ("" if m.programlar else ", şifreleyen program elimde yok"), n[0] if n else "", "" if m.programlar else "Şifreleyen program soruda verildiyse onu da aynı klasöre koy, klasörü ver", f"FİDYE YAZILIMI bölümünü oku: {klasor}/{DOSYA}"))
+        if ozet:
+            c.append(Durum(YOL + 0.5, "Zararlıyı inceledim: C2 adresi, indirdikleri, çalıştırdığı komutlar raporda", "İçinde flag biçiminde bir yazı yok. Bu sorularda çoğu zaman bir bilgi sorulur", f"Soru adres, port, dosya adı, hash gibi bir bilgi istiyorsa cevabı buradan bul: `{klasor}/{DOSYA}`", "Raporda bir bağlantı varsa sorunun devamı orada olabilir. Bağlantıyı yalnızca sanal makinede aç"))
+        c.append(Durum(YOK, "Dosyanın yazılarına ve davranışına baktım", "Zararlı bir iz bulamadım", "Program ise: `reverselens quick " + tek + "`", "Belge veya resim ise StegoLens ile dene"))
+        return sec(c, m.t.eksik, f"zararlilens deep {tek}" if mod == "quick" and not m.acilan else "", m.b.verildi)
+    m.t.kapat("ZararliLens", __version__, mod, f"{n} dosya", ad, devam, durum)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

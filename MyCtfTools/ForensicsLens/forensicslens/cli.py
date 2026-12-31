@@ -81,12 +81,16 @@ def tara(mod, arg):
             c = ["\n" + "=" * 60, "İNCELEME RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
             if m.r.olaylar:
                 c.append(f"Zaman çizelgesi: {klasor}/zaman_cizelgesi.csv")
-        if not k and mod == "quick":
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Soru gizli bir flag istiyorsa: forensicslens deep {tek}")
-        elif not k:
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını ve {klasor}/cikan_dosyalar/ klasörünü elle incele. Diski gözle gezmek için: Autopsy.")
         return c
-    m.t.kapat("ForensicsLens", __version__, mod, f"{n} dosya", ad, devam)
+
+    def durum():
+        from flaglens.sonraki import YOK, YOL, Durum, sec, toplayicidan
+        c = toplayicidan(m.t)
+        if ozet:
+            c.append(Durum(YOL + 0.5, "Delili inceledim: kullanıcılar, dosyalar, komutlar, saatler raporda", "Flag biçiminde bir yazı çıkmadı. Soru bir bilgi istiyor olabilir", f"Soru kullanıcı, program, saat, adres gibi bir bilgi soruyorsa cevabı buradan bul: `{klasor}/{DOSYA}`", f"Çıkan dosyalara gözünle bak: {klasor}/cikan_dosyalar/", "Forensics.md, 'Soru ne soruyor?' tablosu"))
+        c.append(Durum(YOK, "Dosyanın türüne, içindekilere ve yazılarına baktım", "İşe yarar bir iz çıkmadı", f"Çıkan dosya varsa gözünle bak: {klasor}/cikan_dosyalar/", "Forensics.md, 'Takıldım' bölümü"))
+        return sec(c, m.t.eksik, f"forensicslens deep {tek}" if mod == "quick" else "", m.b.verildi)
+    m.t.kapat("ForensicsLens", __version__, mod, f"{n} dosya", ad, devam, durum)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

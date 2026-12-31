@@ -94,10 +94,30 @@ def tara(mod, arg):
         c = []
         if ozet:
             c += ["\n" + "=" * 60, "KOD RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + (["  ..."] if len(ozet) > 45 else []) + ["", f"Hepsi: {klasor}/{DOSYA}"]
-        if not k and mod == "quick" and not ca:
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Kodun ürettiği şifreli çıktı ayrı dosyadaysa onu da komuta ekle. Yetmezse: codinglens deep {tek}")
         return c
-    m.t.kapat("CodingLens", __version__, mod, f"{n} dosya", ad, devam)
+
+    def durum():
+        from flaglens.sonraki import SON, YOK, YOL, Durum, sec, toplayicidan
+        from reverselens.takildi import adaylar
+        b, r = m.kr.b, f"{klasor}/{DOSYA}"
+        c = toplayicidan(m.t) + [x for x in adaylar(m, f"{klasor}/inceleme.txt") if x.sira < YOL + 0.6]
+        son, cik, elle = (list(b.get(x, {})) for x in ("FONKSİYONUN SONUCU", "PROGRAMIN ÇIKTISI", "ELLE DEVAM ET"))
+        sifre = "Kodun ürettiği şifreli çıktı ayrı bir dosyada verildiyse kodla aynı klasöre koy, klasörü ver"
+        if ca and son and "çağrılamadı" not in son[0]:
+            c.append(Durum(SON - 0.5, "Fonksiyonu verdiğin değerle çalıştırdım: " + son[0], "Soru flag değil bir sonuç istiyor", "Bu sonucu yarışmanın istediği biçimde kendin yaz"))
+        if any(x.startswith("Kod derlenmedi") for x in elle):
+            c.append(Durum(YOL + 0.2, "Kodu derlemeyi ve hatalarını düzeltmeyi denedim", "Kod hâlâ derlenmiyor", f"Derleyicinin hata iletisi ELLE DEVAM ET bölümünde: {r}", "İletide yazan satırdan başlayarak kodu elle düzelt, sonra aracı yeniden çalıştır"))
+        elif any("Program bitmiyor" in x for x in cik):
+            c.append(Durum(YOL + 0.3, "Kodu sanal ortamda çalıştırdım", "Program bitmiyor: sonsuz döngü var, düzeltmesini bulamadım", "Döngünün sayacına bak: artırılıyor mu, bitiş koşulu doğru mu?", "Kodu düzeltip aracı yeniden çalıştır"))
+        elif cik:
+            c.append(Durum(YOL + 0.5, "Kodu sanal ortamda çalıştırdım, çıktısını rapora yazdım", "Çıktıda flag biçiminde bir yazı yok", f"Soru programın çıktısını istiyorsa cevap PROGRAMIN ÇIKTISI bölümünde: {r}", sifre))
+        elif m.kaynaklar and not elle:
+            c.append(Durum(YOK, "Kodu derledim ve sanal ortamda çalıştırdım", "Program ekrana hiçbir şey yazmıyor, sonucu yalnızca bellekte hesaplıyor olabilir", "Kodu satır satır oku: sonuç hangi değişkende veya kutucukta (eax, edx) kalıyor? Oraya bir yazdırma satırı ekle ve çalıştır", sifre))
+        if not m.kaynaklar and not m.t.cikan:
+            c.append(Durum(YOL + 0.7, "Dosyaya baktım", "İçinde kaynak kodu yok", "Derlenmiş program (.exe, ELF, .pyc, .jar) ise: `reverselens quick " + tek + "`", "Yalnızca yazı ise: `flaglens quick " + tek + "`"))
+        c.append(Durum(YOK, "Kodu çalıştırdım, küçük hataları ve şifrelemeyi geri çevirmeyi denedim", "Flag çıkmadı", f"Raporu oku: {r}", sifre))
+        return sec(c, m.t.eksik, f"codinglens deep {tek}" if mod == "quick" and not ca else "", m.b.verildi or bool(ca))
+    m.t.kapat("CodingLens", __version__, mod, f"{n} dosya", ad, devam, durum)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

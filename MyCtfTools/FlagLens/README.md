@@ -110,6 +110,16 @@ Parçaların **hepsini aynı klasöre** koy ve klasörü tarat. FlagLens birleş
 | Parçalar ayrı ayrı kodlanmış | Olduğu gibi koy, önce çözmeyi dener |
 | Ekranda **FLAG PARÇALARI** başlığı çıktı | Flag eksik demektir. Listedeki yerlere bak, kalan parçayı diğer dosyalarda ara |
 
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
+
 ## quick mi, deep mi?
 
 | | quick | deep |

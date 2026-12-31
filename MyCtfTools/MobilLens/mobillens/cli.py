@@ -83,14 +83,21 @@ def tara(mod, arg):
             c += [""] + ([f"  ... {len(api) - 6} istek daha"] if len(api) > 6 else []) + [f"Açıklamalar ve hepsi: {klasor}/{API}"]
         if ozet:
             c += ["\n" + "=" * 60, "UYGULAMA RAPORU", NOT, ""] + ["  " + s[:170] for s in ozet[:45]] + ["", f"Hepsi: {klasor}/{DOSYA}"]
-        if not k and any(not x.startswith("kodda") for x, _ in api):
-            c.append(f"\nŞimdi: Bu uygulama sunucuya bağlanıyor, flag büyük olasılıkla orada. {klasor}/{API} dosyasındaki komutları dene.")
-        elif not k and mod == "quick":
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasını oku. Yetmezse: mobillens deep {tek}")
-        elif not k:
-            c.append(f"\nŞimdi: {klasor}/{DOSYA} dosyasındaki 'ELLE DEVAM ET' bölümünü yap.")
         return c
-    m.t.kapat("MobilLens", __version__, mod, f"{n} dosya", ad, devam)
+
+    def durum():
+        from flaglens.sonraki import SON, YOK, YOL, Durum, sec, toplayicidan
+        r, c = f"{klasor}/{DOSYA}", toplayicidan(m.t)
+        kabul = list(dict.fromkeys(g for _, g, _ in m.kabul))
+        if kabul:
+            c.append(Durum(SON, f"Uygulamanın kabul ettiği parolayı buldum: {kabul[0]}", "Uygulama doğru parolada flag göstermiyor", "Soruda 'bulduğun parolayı flag{...} içine yaz' deniyorsa cevap bu parola. Yarışmanın formatına kendin yaz", "Denmiyorsa uygulamayı emülatörde aç, bu parolayı yaz: Mobil.md, 5. bölüm"))
+        if any(not x.startswith("kodda") for x, _ in api):
+            c.append(Durum(YOL + 0.05, "Uygulamanın sunucuya attığı istekleri çıkardım", "Flag büyük olasılıkla sunucuda, araç sunucuya bağlanmaz", f"Hazır curl komutlarını sırayla dene: `{klasor}/{API}`", "Mobil.md, 8. bölüm (API)", f"Soru flag değil bir bilgi (paket adı, izin, adres) istiyorsa rapordan bul: {r}"))
+        if ozet:
+            c.append(Durum(YOL + 0.5, "Uygulamayı inceledim: ekranlar, izinler, adresler, anahtarlar raporda", "İçinde flag biçiminde bir yazı çıkmadı", f"Soru paket adı, izin, adres gibi bir bilgi istiyorsa cevabı buradan bul: `{r}`", "Kodu JADX ile oku: Mobil.md, 1. ve 2. bölüm", "Gizli ekran veya düğme için uygulamayı emülatörde aç: Mobil.md, 5. bölüm"))
+        c.append(Durum(YOK, "Dosyanın yazılarına baktım", "İçinde bir Android uygulaması bulamadım", f"Dosyanın türüne bak: `file '{hedef[0]}'`", "Program ise: `reverselens quick " + tek + "`"))
+        return sec(c, m.t.eksik, f"mobillens deep {tek}" if mod == "quick" else "", m.b.verildi)
+    m.t.kapat("MobilLens", __version__, mod, f"{n} dosya", ad, devam, durum)
     shutil.rmtree(os.path.join(klasor, ".flaglens"), ignore_errors=True)
 
 

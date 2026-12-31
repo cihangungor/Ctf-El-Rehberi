@@ -4,6 +4,7 @@ import re
 import sys
 import time
 
+from . import sonraki
 from .konum import parca_satiri
 
 RENK = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -115,6 +116,25 @@ def grupla(m):
     return sorted(k, key=s), sorted(o, key=lambda b: (bool(b.zincir) is False, len(b.zincir)))
 
 
+def durum(m, klasor, mod, tek):
+    """Flag yoksa: ne yapıldı, neden kalındı, sıradaki adım"""
+    D, c = sonraki.Durum, []
+    if parca_listesi(m, []):
+        c.append(D(1.2, "Flag'in parçalarını buldum", "Parçalar eksik veya hangi sırayla birleşeceği belli değil", "Aşağıdaki FLAG PARÇALARI bölümündeki parçaları elle birleştir", "Eksik parça varsa sorunun diğer dosyalarında ara, bütün dosyaları tek klasöre koyup klasörü ver"))
+    if m.rsalar:
+        c.append(D(2, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {klasor}/rsactftool.sh`" if any(x for _, x in m.rsalar) else "Aşağıdaki RSA bölümünde yazan RsaCtfTool komutunu çalıştır", "Crypto.md, 6. bölüm (RSA)"))
+    o = [b for b in grupla(m)[1] if b.zincir]
+    if o:
+        c.append(D(2.4, "Flag'e benzeyen yazılar buldum", "Doğru olduklarından emin değilim, rastlantı olabilir", "Aşağıdaki OLABİLİR listesini oku. İçinde anlamlı kelimeler olan varsa onu dene, yoksa geç"))
+    if m.hashler:
+        c.append(D(2.5, "Dosyada parola özeti (hash) buldum", "Hash geri çözülmez, sözlükle kırılır", f"crackstation.net sayfasında dene: {list(m.hashler)[0]}", "Crypto.md, 5. bölüm (Hash)"))
+    if m.okunanlar:
+        c.append(D(2.6, "Şifreli bir yazıyı çözdüm", "Çıkan yazı flag biçiminde değil", "Aşağıdaki ÇÖZÜLEN YAZILAR bölümünü oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))
+    son = "Resim, ses, program veya parolalı dosya ise o kategorinin aracını kullan (StegoLens, ReverseLens...)"
+    c.append(D(3, "Açık yazılmış, kodlanmış, kaydırılmış ve XOR'lanmış flag aradım", "Hiçbiri tutmadı. Anahtar gerekiyor olabilir veya dosya yazı değildir", "Yazının şifresini sor: `flaglens identify 'yazı'`", "Crypto.md, 'Bir şey çıktı ama flag değil' tablosuna bak", son))
+    return sonraki.sec(c, (), f"flaglens deep {tek}" if mod == "quick" else "", m.b.verildi)
+
+
 def ozet(m, klasor, mod, tek):
     k, o = grupla(m)
     print("\n" + "=" * 60)
@@ -128,7 +148,9 @@ def ozet(m, klasor, mod, tek):
         if len(k) > 3:
             print("  Çok sayıda flag var, bazıları sahte olabilir.")
     else:
-        print(boya("1;33", "Flag bulunamadı."))
+        dr = durum(m, klasor, mod, tek)
+        print(boya("1;36" if dr.seviye < 3 else "1;33", "Flag bulunamadı. " + dr.baslik()))
+        print("\n".join(dr.satirlar()))
     if o and (len(k) == 0 or any(b.zincir for b in o)):
         print(f"\nOLABİLİR, gözle kontrol et ({len(o)}):")
         for b in o[:5 if k else 10]:
@@ -167,12 +189,7 @@ def ozet(m, klasor, mod, tek):
             print(f"Bulunan flag sahte çıkarsa: flaglens deep {tek}")
         print("Açık yazılmış ve tek adımla kodlanmış flag'ler bütün dosyalarda arandı.")
     if not k:
-        if m.rsalar:
-            print("\nŞimdi: yukarıdaki RsaCtfTool adımını yap.")
-        elif mod == "quick":
-            print(f"\nŞimdi: flaglens deep {tek}")
-        else:
-            print("\nŞimdi: şüpheli yazıyı  flaglens identify 'yazı'  ile sor. Resim, ses veya parolalı dosya varsa o kategorinin rehberine geç.")
+        print(boya("1;36", f"\nŞimdi: {sonraki.duz(dr.simdi[0])}") + ("   (diğer adımlar yukarıda)" if len(dr.simdi) > 1 else ""))
     print(f"\nRapor: {klasor}/rapor.txt")
 
 
@@ -227,11 +244,14 @@ def parca_listesi(m, k):
     return c
 
 
-def yaz(m, klasor, mod, format_yazi):
+def yaz(m, klasor, mod, format_yazi, tek=""):
     os.makedirs(klasor, exist_ok=True)
     k, o = grupla(m)
     c = ["FLAGLENS RAPORU", "=" * 60, f"Tarih   : {time.strftime('%d.%m.%Y %H:%M')}", f"Mod     : {mod}", f"Format  : {format_yazi}",
          f"Dosya   : {len(m.dosyalar)} dosya, {m.boyut / 1e6:.1f} MB", f"Süre    : {m.sure_gecen:.1f} saniye", ""]
+    if not k:
+        dr = durum(m, klasor, mod, tek)
+        c += [dr.baslik(), "-" * 60] + [s[2:] for s in dr.satirlar()] + [""]
     c += [f"BULUNAN FLAG'LER ({len(k)})", "-" * 60]
     for n, b in enumerate(k, 1):
         m.konumla(b)

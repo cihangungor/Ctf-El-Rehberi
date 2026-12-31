@@ -52,7 +52,7 @@ reverselens identify challenge.exe
 |---|---|
 | `[+] FLAG: ...` | Flag bulundu. Altında yeri ve yöntemi yazar |
 | `Programın kabul ettiği girdi: 57472599` | Doğru parola veya PIN bulundu. Soru bunu flag olarak istiyor olabilir. Formatına **sen** yazarsın |
-| `Flag bulunamadı` | İnceleme raporunu aç, **ELLE DEVAM ET** bölümünü yap |
+| `Flag bulunamadı` | Altındaki kutuyu oku: [Flag çıkmazsa](#flag-çıkmazsa) |
 
 Program içinde bilerek konmuş **sahte flag** olabilir. Birden fazla flag çıkarsa zincirlerine bak: açık yazılmış olan genelde sahtedir.
 
@@ -122,6 +122,16 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür |
 
 Çıkan resim ve belgeleri **StegoLens**, yazıları **FlagLens** yöntemleriyle çözer. İkisi de içinde gelir, ayrıca kurman gerekmez.
+
+## Flag çıkmazsa
+
+Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Şimdi sen` satırındaki **1 numaralı adımı** yap.
+
+| Başlık | Anlamı |
+|---|---|
+| `SON ADIM SENDE` | Resim, dosya veya parola çıktı. Bakıp flag'i kendin yazacaksın |
+| `YOL BULUNDU` | Sorunun ne olduğu belli. Araç bitiremedi, hangi araç veya rehber bölümüyle devam edeceğini yazar |
+| `ÇÖZEMEDİM` | Kesin bir iz yok. Neleri denediğini ve elle nereden başlayacağını yazar |
 
 ## quick mi, deep mi?
 

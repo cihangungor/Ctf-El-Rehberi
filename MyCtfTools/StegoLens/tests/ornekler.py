@@ -185,6 +185,21 @@ def pdf(icerik=b"", govde="Merhaba dunya", ek=b"", gizli=""):
     return c
 
 
+def telsiz(m, hz=8000):
+    """PSK31 telsiz yazısı"""
+    from stegolens.psk import VARI
+    V = {c: b for b, c in VARI.items()}
+    b = "0" * 32 + "00".join(V[c] for c in m) + "00" + "1" * 20
+    n, f, s = hz * 32 // 1000, [1.0], []
+    for x in b:
+        f.append(-f[-1] if x == "0" else f[-1])
+    g = 0.5 - 0.5 * np.cos(np.pi * np.arange(n) / n)
+    for u, w in zip(f, f[1:]):
+        s.append(u * (1 - g) + w * g)
+    s = np.concatenate(s)
+    return ses((s * np.cos(2 * np.pi * 1000 * np.arange(len(s)) / hz) * 0.5 + np.random.default_rng(3).normal(0, 0.03, len(s))) * 20000, hz)
+
+
 def uret():
     """ad → dosya içeriği (veya {ad: içerik} klasörü). Beklenen flag: STMCTF{ad}"""
     T, A = {}, foto()
@@ -209,6 +224,12 @@ def uret():
     b = io.BytesIO()
     Image.fromarray(lsb(A, n("bmp_lsb") + b"\0")).save(b, "BMP")
     ekle("bmp_lsb", "bmp", b.getvalue())
+    b = io.BytesIO()
+    yazi(n("bmp_genislik").decode(), 620, 200, 42, 255, 0).save(b, "BMP")
+    b = bytearray(b.getvalue())
+    b[18:22] = (500).to_bytes(4, "little")
+    ekle("bmp_genislik", "bmp", bytes(b))
+    ekle("ses_telsiz_yazisi", "wav", telsiz(" de TA1CTF  " + n("ses_telsiz_yazisi").decode() + "  k "))
     d = A.copy()
     d[7, 20:20 + len(n("piksel_degeri")), 0] = np.frombuffer(n("piksel_degeri"), np.uint8)
     ekle("piksel_degeri", "png", png(d))
