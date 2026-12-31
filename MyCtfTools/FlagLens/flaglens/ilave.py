@@ -168,3 +168,40 @@ def okunur(yazi):
     if len(s) < 2 or len(c) < 8 or sum(map(len, s)) < len(yazi) * 0.6:
         return 0.0
     return max(sum(x in IKILILER for x in c), sum(x in INGILIZCE for x in c)) / len(c)
+
+
+BITLER = re.compile(rb"(?<![01])[01]{96,40000}(?![01])")
+
+
+def kayan_bitler(t, ipler, adim=4000):
+    """Kayan yazmaç: her turda 1. ve n. bit XOR'lanıp sona eklenir, baştaki bit atılır. Tur sayısı bilinmese de geri sarar.
+    (işlem, çözülmüş yazı)"""
+    L = len(t)
+    # harflerin büyük küçük farkı 3. bittir: orası serbest
+    on = [re.compile(o) for o in {"".join((f"{b:08b}"[:2] + "." + f"{b:08b}"[3:]) if chr(b).isalpha() else f"{b:08b}" for b in ip) for ip in ipler if len(ip) >= 5}]
+
+    def ara(y, ad):
+        for p in on:
+            for k in [m.start() for m in p.finditer(y)][:20]:
+                b = k
+                for bas in range(k, max(-1, k - L), -8):    # yazının başı: okunur kaldıkça geriye git
+                    v = int(y[bas:bas + 8], 2)
+                    if not (32 <= v < 127 or v in (9, 10, 13) or v >= 0x80):
+                        break
+                    b = bas
+                d = bytes(int(y[j:j + 8], 2) for j in range(b, min(b + L, len(y)) - 7, 8))
+                if b"}" in d[(k - b) // 8:]:
+                    return ad(b), d
+    c = ara(t.decode(), lambda b: f"İkilik (binary), {b % 8 + 1}. bitten başlayarak 8'er 8'er oku")
+    if c:
+        yield c
+        return
+    s = [c & 1 for c in t]
+    for n in range(2, min(33, L)):
+        x = s[::-1]                                     # ters sıra: geriye eklemek için
+        for _ in range(adim):
+            x.append(x[-L] ^ x[-n + 1])
+        c = ara("".join(map(str, x[::-1])), lambda b: f"Bit kaydırmayı geri sar (her turda 1. ve {n}. bit XOR'lanıp sona eklenmiş, yaklaşık {adim - b} tur)")
+        if c:
+            yield c
+            return

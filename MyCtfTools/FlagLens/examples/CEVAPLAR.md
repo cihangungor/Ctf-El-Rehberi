@@ -212,6 +212,8 @@
 | `206_iki_metin_farki.zip` | `STMCTF{iki_metin_farki}` | İki metni karşılaştır: ikincideki farklı harfler |
 | `207_rsa_uc_kez_sifreli.txt` | `STMCTF{ortak_carpan_zinciri}` | RSA: n sayılarının ortak çarpanı var (gcd), 3 kez üst üste şifrelenmiş, sırayla geri çöz |
 | `208_shamir_paylari.txt` | `STMCTF{uc_kisi_bir_sir}` | Shamir gizli paylaşımı: 3 payı birleştir (secrets.js) |
+| `209_yapisik_base64.txt` | `STMCTF{yazi_yapismis_base64}` | Base64'ün başına başka yazı yapışmış: onu at → Base64 → Base64 |
+| `210_kayan_bitler.txt` | `STMCTF{geriye_sardim}` | Her turda 1. ve 15. bit XOR'lanıp sona eklenmiş: geri sar |
 
 ## İngilizce örnekler (`yabanci/`)
 

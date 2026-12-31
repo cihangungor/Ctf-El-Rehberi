@@ -55,6 +55,8 @@ def incele(m, i, t):
     if not len(k):
         return
     n = len(k)
+    if siyah_beyaz(m, i, y, w, h, n, k):
+        return
     fark = np.abs(np.diff(k, axis=0)).mean(1) if n > 1 else np.zeros(0)
     # sahne: birbirine benzeyen ardışık kareler. Kısa sahneler (1-5 kare) en şüphelisi.
     kes = [0] + [int(x) + 1 for x in np.flatnonzero(fark > 6)] + [n]
@@ -91,3 +93,54 @@ def incele(m, i, t):
         goruntu_bak(m, i, [(50, "tek kare", np.asarray(Image.fromarray(kare[0][1]).convert("L")))], 1, 1)
     else:
         kare_bak(m, i, [g for _, g in kare], "kare", [x for x, _ in kare])
+
+
+def _ham(y, w, h, m, kare=None):
+    """Kareler, gri tonlu ham baytlar"""
+    for ek in (["-fps_mode", "passthrough"], ["-vsync", "0"]):
+        o = calistir(["ffmpeg", "-loglevel", "error", "-i", y, "-map", "0:v:0", *(["-frames:v", str(kare)] if kare else []), "-pix_fmt", "gray", *ek, "-f", "rawvideo", "-"], max(30, min(m.kalan(), 300)))[0]
+        if o:
+            return np.frombuffer(o[:len(o) // (w * h) * w * h], np.uint8).reshape(-1, h, w)
+    return np.zeros((0, h, w), np.uint8)
+
+
+def siyah_beyaz(m, i, y, w, h, n, k):
+    """Yalnızca siyah ve beyazdan oluşan video: her nokta (veya her kare) bir bit olabilir. Çıkan dosyayı döndürür."""
+    uc = lambda g: ((g < 70) | (g > 185)).mean()
+    # her kare tek renk: kare başına bir bit
+    if n >= 24 and np.abs(k - k.mean(1, keepdims=True)).max() < 25 and uc(k) > 0.97 and 0.1 < (k.mean(1) > 128).mean() < 0.9:
+        b = "".join("1" if x > 128 else "0" for x in k.mean(1))
+        m.metin(b, i, "Her kareyi bir bit say (beyaz 1, siyah 0)")
+        kisa = min(len(x) for x in b.replace("01", "0 1").replace("10", "1 0").split())
+        if kisa > 1:
+            m.metin(b[kisa // 2::kisa], i, f"Her {kisa} kareyi bir bit say (beyaz 1, siyah 0)")
+        return
+    if w * h > 400_000 or w * h * n > 1_500_000_000:
+        return
+    g = _ham(y, w, h, m, 12)
+    if not len(g) or uc(g) < 0.9 or not 0.05 < (g > 128).mean() < 0.95:
+        return
+    from . import yapi
+    from flaglens.bicim import yazdirilabilir
+    boy = [z for z in (20, 16, 10, 8, 5, 4, 2, 1) if w % z == 0 == h % z]
+    for z in boy:                                       # bir bit kaç noktalık kareyle çizilmiş?
+        q = g[:, :h, :w].reshape(len(g), h // z, z, w // z, z) > 128
+        o = q.mean((2, 4))
+        if ((o < 0.1) | (o > 0.9)).mean() > 0.97:
+            break
+    al = lambda g: (g[:, z // 2::z, z // 2::z] > 128).reshape(-1)
+    bas = al(g)
+    if (bas[1:] != bas[:-1]).mean() < 0.12:              # düz siyah beyaz çizgi film: veri değil
+        return
+    for ters, ad in ((True, "siyah 1, beyaz 0"), (False, "beyaz 1, siyah 0")):
+        for sira in ("big", "little"):
+            v = np.packbits(bas != ters, bitorder=sira).tobytes()
+            if yapi.tur(v) or yazdirilabilir(v[:200]) > 0.97:
+                v = np.packbits(al(_ham(y, w, h, m)) != ters, bitorder=sira).tobytes()
+                nasil = f"Videodaki noktaları bit olarak oku ({ad}" + (f", bir bit {z}x{z} nokta" if z > 1 else "") + (", bitler ters sırada" if sira == "little" else "") + ")"
+                if yapi.tur(v):
+                    m.dosya(v, i, nasil, ad="videodan_cikan." + yapi.tur(v), goster=99)
+                else:
+                    m.metin(v.rstrip(b"\0\xff"), i, nasil)
+                return True
+    m.bilgi("VİDEO SİYAH BEYAZ NOKTALARDAN OLUŞUYOR", f"{i.kisa()}: her nokta bir bit olabilir ama tanıdık bir dosya çıkmadı")

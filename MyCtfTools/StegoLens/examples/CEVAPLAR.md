@@ -51,6 +51,7 @@
 | `pdf_ek_dosya.pdf` | `STMCTF{pdf_ek_dosya}` | PDF nesnesinin içi |
 | `pdf_resim.pdf` | `STMCTF{pdf_resim}` | PDF'te saklı dosya  →  QR kodu oku |
 | `piksel_degeri.png` | `STMCTF{piksel_degeri}` | Piksel değerlerini yazı olarak oku: r,xy |
+| `png_boyut_silinmis.png` | `STMCTF{png_boyut_silinmis}` | Bozulmuş dosya başlığını onar  →  PNG'nin silinmiş boyutunu geri getir  →  QR kodu oku |
 | `png_bozuk_baslik.png` | `STMCTF{png_bozuk_baslik}` | Bozulmuş dosya başlığını onar  →  Resimdeki yazıyı oku (OCR) |
 | `png_bozuk_parca.png` | `STMCTF{png_bozuk_parca}` | PNG'nin bozuk parça adlarını düzelt  →  Şuna bak: karşıtlığı artırılmış resim  →  Resimdeki yazıyı oku (OCR) |
 | `png_metin.png` | `STMCTF{png_metin}` | Base64 |
@@ -94,6 +95,7 @@
 | `uzantisiz` | `STMCTF{uzantisiz}` | LSB: b1,rgb,msb,xy |
 | `video_altyazi.mkv` | `STMCTF{video_altyazi}` | açık yazılmış, işlem gerekmedi |
 | `video_tek_kare.mp4` | `STMCTF{video_tek_kare}` | 42. kareye bak  →  QR kodu oku |
+| `video_noktalar.mp4` | `STMCTF{video_noktalar}` | Videodaki noktaları bit olarak oku (siyah 1, beyaz 0, bir bit 8x8 nokta)  →  QR kodu oku |
 | `VIDEOMORS.mp4` | `STMCTF{VIDEOMORS}` | Videonun 1. sesini çıkar  →  Mors sesini çöz |
 | `webp_lsb.webp` | `STMCTF{webp_lsb}` | LSB: b1,rgb,msb,xy |
 | `xor_dosya.bin` | `STMCTF{xor_dosya}` | Dosyayı XOR ile çöz (anahtar 'Z')  →  Resimdeki yazıyı oku (OCR) |

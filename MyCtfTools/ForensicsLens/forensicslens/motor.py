@@ -221,6 +221,13 @@ class Motor(nm.Motor):
             self.durum(f"{ad}: Windows olay kaydı")
             y = olaylar.incele(v, r, ad, lambda x, s: self.t.cikti(x, s))
             self.yazi("\n".join(y), i, "Windows olay kaydını oku")
+            uzun = [s for s in y if len(s) < 200_000 and re.search(r"[A-Za-z0-9+/=]{160,}|(?:(?:0x)?[0-9A-Fa-f]{2}[, ]){40,}", s)][:30]
+            if uzun:                                    # gizlenmiş betikler: binlerce satırın arasında kaybolmasın, ayrıca çözülsün
+                once, self.t.yeni = self.t.yeni, []
+                for s in uzun:
+                    self.metin(s, i, "Windows olay kaydını oku", "Olaydaki gizlenmiş betik")
+                self.t.tara(30)
+                self.t.yeni = once + self.t.yeni
             return True
         if v[:16] == b"SQLite format 3\0":
             return self.sqlite(i, v, yol, kim)

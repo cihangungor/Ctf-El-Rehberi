@@ -111,6 +111,8 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Hepsi | Açık yazı, UTF-16, Türkçe karakterli yazı, koda gömülü yazı, sayı dizileri (XOR, toplama, sıraya bağlı anahtar, bit döndürme) |
 | EXE ve ELF | Sanal işlemcide yürütür. Karşılaştırılan parolayı görür ve yazar, PIN'i hesaplar, flag'i harf harf bulur, skor ve can gibi değişkenleri bellekte değiştirir, JE / JNE kontrollerini ters çevirir, hiç çağrılmayan fonksiyonları çağırır, bellekte oluşan yazıya bakar |
 | Şifreleyip karşılaştıran programlar | TEA, XTEA, Feistel, S-kutusu, XOR ve döndürme: her işlemi kaydeder, sonuçtan geriye doğru çözer. C#, Java ve Python'da AES, DES, RC4: programın kendi anahtarıyla geri çözer |
+| Yazdığını şifreleyen program ve şifreli metin | İkisini aynı klasöre koy (metin `mesaj.txt`), klasörü ver. Programa bütün karakterleri şifreletir, metni geri çözer |
+| Sunucu ve giriş dosyaları (`pam_unix.so`) | Koda elle yazılmış arka kapı parolasını gösterir |
 | Bomba soruları | Program aşama aşama parola soruyorsa her aşamayı sırayla öğrenir |
 | Tuzaklar | Sahte flag, `ud2`, `ptrace`, `fork`, `/proc` ve süre kontrolleri. Programın kabul etmediği flag'leri `OLABİLİR` bölümüne ayırır |
 | Paketlenmiş | UPX (imzası bozulmuşsa onarır), PyInstaller |

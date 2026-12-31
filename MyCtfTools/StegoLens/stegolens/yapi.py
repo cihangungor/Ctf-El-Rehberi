@@ -109,7 +109,12 @@ def png_incele(v):
         except zlib.error:
             ham, artik = b"", b""
         w, h = struct.unpack(">II", ihdr[:8])
-        if ham and ihdr[12] == 0 and 0 < w < 100_000:
+        if ham and ihdr[12] == 0 and not (w and h):         # boyutlar silinmiş
+            crc_yer = next((v[k + 21:k + 25] for t, d, _, k in p if d == ihdr), b"")
+            en = _png_boyut(ham, ihdr, int.from_bytes(crc_yer, "big"), w)
+            if en:
+                onar.append((f"PNG'nin silinmiş boyutunu geri getir ({en[0]}x{en[1]})", png_yaz([(t, struct.pack(">II", *en) + ihdr[8:] if t == b"IHDR" else d) for t, d in yeni])))
+        elif ham and ihdr[12] == 0 and 0 < w < 100_000:
             satir = _png_satir(w, ihdr)
             dogru = len(ham) // satir
             crc_iyi = next((i for t, d, i, _ in p if d == ihdr), True)
@@ -158,6 +163,21 @@ def png_incele(v):
         elif t not in PARCALAR and d:
             metin.append((f"PNG'deki özel {ad!r} parçası", d))
     return onar, metin, v[son:], son
+
+
+def _png_boyut(ham, ihdr, crc, w):
+    """Boyutu sıfırlanmış PNG: önce CRC'ye, uymazsa satır başındaki filtre numaralarına bak."""
+    olur = []
+    for x in [w] if w else range(1, 20_000):
+        satir = _png_satir(x, ihdr)
+        y, kalan = divmod(len(ham), satir)
+        if not y or y > 100_000:
+            continue
+        if zlib.crc32(b"IHDR" + struct.pack(">II", x, y) + ihdr[8:]) == crc:
+            return x, y
+        if not kalan and y > 7 and max(ham[::satir]) <= 4:
+            olur.append((abs(x / y - 1.5), x, y))
+    return min(olur)[1:] if olur else None
 
 
 def itertools_genislik(w):

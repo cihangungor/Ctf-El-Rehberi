@@ -446,3 +446,33 @@ def kaynak(m, i, v):
         ekle_ham(m, f"ÇAĞRILMAYAN FONKSİYON: {f}. Kodda var ama hiçbir yerden çağrılmıyor")
     if any(x[1] in ("tasma", "belki", "format") for x in c):
         ekle_ham(m, "Adresleri ve uzaklıkları görmek için derlenmiş programı da araca ver. Rehber: Pwn.md, 3")
+
+
+KIYAS = {"strcmp": 0, "strcasecmp": 0, "strncmp": 0, "strncasecmp": 0, "memcmp": 0, "bcmp": 0}
+
+
+def sabit_kiyas(m, i, k, st):
+    """Program hiç yürütülemese de (.so, sunucu, PAM modülü) koda yazılmış yazıyla karşılaştırmaları bulur"""
+    if k.tur != "ELF" or k.mimari not in ("x86", "x64") or getattr(k, "statik", False) or len(st.fonk) > 3000:
+        return
+    n = 0
+    for f in st.kullanici()[:400]:
+        if f.adet > 6000 or not any("cmp" in str(x) for x in f.cagri):
+            continue
+        try:
+            q = Kare(st, f)
+        except (ValueError, TypeError, IndexError, KeyError, RecursionError):
+            continue
+        for a, ad, arg, _ in q.cagri:
+            if ad not in KIYAS:
+                continue
+            y = [k.yazi(x[1]) if x and x[0] == "s" and x[1] > 4096 else "" for x in arg[:2]]
+            if bool(y[0]) == bool(y[1]):
+                continue
+            s = y[0] or y[1]
+            pam = f.ad in ("pam_sm_authenticate", "pam_sm_acct_mgmt") and ad == "strcmp"
+            if n < 25 or pam:
+                n += 1
+                m.r.ekle("KARŞILAŞTIRILAN DEĞERLER", f"{f.ad} fonksiyonunda (0x{a:x}) {ad}: {s}" + ("   ← giriş kontrolünün içine elle yazılmış, ARKA KAPI parolası olabilir" if pam else ""))
+            if pam:
+                m.bilgi("ARKA KAPI OLABİLİR", f"{i.kisa()}: giriş yapılırken yazılan parola koddaki şu yazıyla karşılaştırılıyor: {s}   (fonksiyon {f.ad})")

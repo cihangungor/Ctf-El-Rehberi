@@ -81,6 +81,7 @@ class Motor:
         self.gorulen, self.tokenlar = set(), set()
         self.flagler, self.ipuclari, self.hashler, self.cikanlar, self.notlar = {}, {}, {}, [], []
         self.sozcukler, self.onemli = {}, {}
+        self.anahtarlar = {}                        # 'key = "..."' satırlarındaki değerin kendisi: en önce denenir
         self.parantezli, self.copler = {}, {}
         self.dosyalar, self.boyut, self.atlanan, self.incelenen = [], 0, 0, 0
         self.kes = False
@@ -88,6 +89,7 @@ class Motor:
         self.kucukler, self.veriler, self.boylar, self.yazilar, self.kisalar = [], {}, [], {}, {}
         self.dagitik = D.Dagitik(bicim)
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
+        self.bitler = {}                            # uzun 0-1 dizileri
         self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
         self.tek_satir, self.cozulen, self.duyurulan, self.ilk_flag = set(), set(), set(), None
 
@@ -688,6 +690,9 @@ class Motor:
                 self.tersler(v, i, satirlar, kok)
             self.aralikli(v, i)
         self.dur()
+        if not ikili and i.tahmin == 0 and len(self.bitler) < 40:
+            for m in E.BITLER.finditer(v):
+                self.bitler.setdefault(m.group(0), Is(b"", i.zincir, i.dosya, v.count(b"\n", 0, m.start()) + 1 if kok else i.satir, m.group(0)[:120]))
         if not ikili and i.tahmin == 0 and re.search(r"(?i)\b(?:n|c|modulus|cipher(?:text)?|ct)[_ ]?\d{0,2}\s*(?:=|:)\s*(?:0x)?[0-9a-f]{12}", yazi):
             zor = rsa.ozet(yazi) if not self.hedef else None
             if zor and zor not in [x[1] for x in self.rsalar]:
@@ -866,6 +871,9 @@ class Motor:
                         if len(self.ipuclari) < 500:
                             self.ipuclari.setdefault(s.strip()[:160], None)
                         d = m.group(1).strip().strip("\"'`.,;")
+                        for k in re.findall(r"[=:]\s*[\"']([^\"']{2,24})[\"']", s)[:4]:
+                            if len(self.anahtarlar) < 60:
+                                self.anahtarlar.setdefault(k, 1)
                         for k in ([d] if len(d) <= 40 else []) + re.findall(r"[^\s\"',;]{3,40}", d)[:6] + SOZCUK.findall(d)[:8]:
                             self.onemli.setdefault(k.lower(), 1)
                             self.onemli.setdefault(k, 1)
@@ -970,6 +978,13 @@ class Motor:
                 for ad, c in f(t):
                     if yazdirilabilir(c) == 1:
                         self.cocuk(c, ad, i, satir, t[:120])
+        if not temiz and not ikili and 24 <= len(t) <= 20_000:    # "burayiUW1GNW...": başına başka yazı yapışmış Base64
+            for n in (1, 2, 3):
+                c = next((c for _, c in C.b64(t[n:])), b"")
+                p = re.search(rb"[\t\n\r\x20-\x7e]{16,}$", c)
+                k = p.start() + -p.start() % 3 if p else 0
+                if p and k and len(c) - k >= max(16, len(c) // 2):
+                    self.cocuk(c[k:], "Base64 (başındaki yapışık yazıyı at)", i, satir, t[n + k // 3 * 4:][:120])
         if not temiz and len(t) >= 12 and i.tahmin < (3 if self.derin else 2):
             ters = t[::-1].lstrip(b"=") + b"=" * (len(t) - len(t.lstrip(b"=")))
             dene = [("Ters çevir", ters), ("ROT13", t.translate(S.HARF_T[12][1])), ("Atbash", t.translate(S.HARF_T[25][1])),
@@ -1170,8 +1185,14 @@ class Motor:
             self.kuyrugu_bitir()
             if not self.b.verildi and not self.cozuldu_mu():
                 self.yabanci()
+        if self.bitler and self.b.verildi and not self.hedef and not self.cozuldu_mu():
+            for t, j in list(self.bitler.items())[:200 if self.derin else 12]:
+                if not self.vakit():
+                    break
+                for ad, d in E.kayan_bitler(t, self.b.ipler, 40_000 if self.derin else 4000):
+                    self.bak(d, j, j.zincir + (ad,), t[:120])
         k = self.kelimeler()
-        onemli = [x for x in list(self.onemli) + k[:len(self.onemli) + 80]]
+        onemli = [x for x in list(self.anahtarlar) + list(self.onemli) + k[:len(self.onemli) + 80]]
         onemli = [x for x in dict.fromkeys(onemli) if 2 <= len(x) <= 24]
         harfli = list(dict.fromkeys(x.lower() for x in k if x.isascii() and x.isalpha() and 3 <= len(x) <= 16))
         if self.derin:

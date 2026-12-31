@@ -857,5 +857,5 @@ class Analiz:
             f.write("\n".join(c) + "\n")
         for ad, d in t.bilgi:
             o += [f"{ad}: {x}"[:170] for x in d[:2]]
-        t.bilgi = [("AĞ ANALİZİ", [f"IP, port, MAC, link, dosya adı, hash ve saldırı izleri: {t.klasor}/{DOSYA}"])]
+        t.bilgi = [x for x in t.bilgi if x[0].startswith("GİZLİ YER")] + [("AĞ ANALİZİ", [f"IP, port, MAC, link, dosya adı, hash ve saldırı izleri: {t.klasor}/{DOSYA}"])]
         return o

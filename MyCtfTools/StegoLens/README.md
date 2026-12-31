@@ -74,7 +74,7 @@ Her şey `stegolens_sonuc/` klasörüne yazılır:
 | Numaralı resim parçaları (`part0.png`, `part1.png`...) | Yan yana, alt alta veya ızgara olarak birleştirir |
 | İki resim | XOR, fark, toplam (aynı zip içindekiler de) |
 | Ses | Spektrogram, Mors (ters çevrilmiş de olur), telefon tuşları, alt bitler, iki kanalın farkı, SSTV, modem ve telsiz sesi, albüm kapağı, steghide |
-| Video | Tek karelik gizli görüntü, yanıp sönen noktalar (0 ve 1), altyazı, ek dosya, videonun sesi |
+| Video | Tek karelik gizli görüntü, yanıp sönen noktalar (0 ve 1), siyah beyaz noktalardan oluşan videodaki gizli dosya, altyazı, ek dosya, videonun sesi |
 | PDF, Office | Görünmeyen yazı, eski sürüm, ek dosya, içindeki resimler, gizli bilgi |
 | Metin | Görünmez karakterler, stegsnow |
 | Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, sonra rockyou |

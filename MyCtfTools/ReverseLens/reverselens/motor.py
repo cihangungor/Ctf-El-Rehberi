@@ -292,6 +292,7 @@ class Motor(sm.Motor):
         if not buyuk and i.derinlik == 0:
             from . import pwn
             pwn.karne(self, i, k, st)
+            pwn.sabit_kiyas(self, i, k, st)
         try:
             from . import cozum
         except ImportError:
@@ -309,6 +310,8 @@ class Motor(sm.Motor):
             return
         c.coz()
         self._yurutme(i, c, st, paket)
+        from . import sifreleyici
+        sifreleyici.coz(self, i, c)
 
     def _veri_dizileri(self, i, k, st=None):
         n = 0

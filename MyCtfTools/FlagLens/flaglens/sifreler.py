@@ -228,6 +228,8 @@ def xor_bul(v, ipler):
                     if _govde_temiz(d, i - a) and _dogal(d[i - a + L:d.find(b"}", i - a)]) > 0.6:
                         g = d[i - a + L:d.find(b"}", i - a)]
                         kesin = (L - n >= 3 or L - n == 2 and _kelime_gibi(k)) and (n < 3 or _dogal(g) > 0.85)
+                        if kesin and len(v) > 20_000 and L - n < 5 and not _kelime_gibi(k) and govde_puani(g.decode("latin-1")) < 0.45:
+                            kesin = False               # büyük dosyada bu kadar benzerlik rastgele de çıkar
                         yield f"XOR (anahtar {_anahtar_adi(k)})", d, kesin
                 i = fark.find(iz, i + 1)
         if L == 4:                                  # "thm{" gibi kısa önek: anahtar 2-4 bayt, yazının anlamlı olması şart

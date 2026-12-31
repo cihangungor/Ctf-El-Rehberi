@@ -16,6 +16,11 @@ def guvenli(ad):
     return re.sub(r"[^A-Za-z0-9_.\-]+", "_", ad).strip("._")[:80] or "dosya"
 
 
+LINK = re.compile(r"https?://[^\s\"'<>\\]{4,300}")
+BILDIK = re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:w3|adobe|microsoft|purl|openxmlformats|iptc|inkscape|apache|mozilla|gnu|digicert|verisign|symantec|xmlsoap|android|googleapis|gstatic|videolan|ffmpeg|useplus|gimp|canva|cipa)\.\w+(?:[/:]|$)")
+GIZLI = re.compile(r"exiftool|DTMF|QR|barkod|parçası|yorum|Mors|steghide|bitini|bitlerini|spektrogram|OCR")
+
+
 def _eksik(a, b):
     """a, b'nin bazı harfleri silinmiş hali mi? (süslü parantezin içine bakılır)"""
     a, _, x = a.partition("{")
@@ -90,6 +95,8 @@ class Toplayici:
             n += 1
             ad = f"{yer} ▸ {' → '.join(zincir)} ({n})"
         self.belgeler[ad] = (yer, tuple(zincir), v, asil, dosya)
+        if zincir and len(v) < 5000 and b"http" in v and GIZLI.search(zincir[-1]):
+            self.link(v.decode("utf-8", "replace"), yer, zincir)
         self.yeni.append(ad)
         if sozcuk and len(v) < 200_000:
             self.sozcuk_topla(v.decode("utf-8", "replace"))
@@ -99,6 +106,18 @@ class Toplayici:
                 self.flag(m.group(0).decode("utf-8", "replace").strip(), "kesin", self._yer(yer, v, m.start(), asil, zincir, dosya), zincir, dosya=dosya)
                 buldu = True
         return buldu
+
+    def link(self, y, yer, zincir):
+        """Gizlenmiş yerden çıkan link: sorunun devamı orada olabilir"""
+        ad = "GİZLİ YERDEN ÇIKAN LİNKLER (sorunun devamı orada olabilir, tarayıcıda aç)"
+        b = next((d for a, d in self.bilgi if a == ad), None)
+        for x in LINK.findall(y):
+            x = x.rstrip(".,;)")
+            if BILDIK.match(x) or b and (len(b) >= 40 or any(z.startswith(x + "   ") for z in b)):
+                continue
+            if b is None:
+                self.bilgi.insert(0, (ad, b := []))
+            b.append(f"{x}   <- {fr.islem(zincir)[-90:]}")
 
     @staticmethod
     def _yer(yer, v, konum, asil, zincir=(), dosya="", satir=None):
@@ -206,6 +225,10 @@ class Toplayici:
                     self.bilgi.append((fr.RSA_BASLIK, b := []))
                 if s not in b:
                     b.append(s)
+        for y, (ad, _, z) in m.okunanlar.items():
+            if "http" in y:
+                yer, on = self.belgeler.get(str(ad), (str(ad), ()))[:2]
+                self.link(y, yer, tuple(on) + tuple(z))
         for s in m.ipuclari:
             self.ipuclari.setdefault(s, 1)
         for h, t in m.hashler.items():
@@ -355,6 +378,13 @@ class Toplayici:
             print("\nDOSYANIN İÇİNDEN ÇIKANLAR:")
             for d, y, z in self.cikan[:6]:
                 print(f"  {d}   <- {y}")
+                try:
+                    if d.endswith(".txt") and os.path.getsize(d) <= 1500:     # kısa not: hemen göster
+                        with open(d, encoding="utf-8", errors="replace") as f:
+                            for s in [s.strip() for s in f if s.strip()][:8]:
+                                print(f"      | {s[:150]}")
+                except OSError:
+                    pass
             if len(self.cikan) > 6:
                 print(f"  ... {len(self.cikan) - 6} dosya daha, hepsi raporda")
         if not k:

@@ -78,6 +78,19 @@ def tekrar(ad, govde):
     return len(a) >= 4 and len(g) >= 4 and len(g) >= len(govde) - 1 and (g in a or a in g and len(g) < len(a) + 3 or len(a) == len(g) and sum(p != r for p, r in zip(a, g)) <= 2)
 
 
+EKLER = ("ctf", "flag", "bende", "sende", "bayrak", "sec", "hack", "cyber", "siber", "team", "lab", "labs")
+
+
+def _yazilislar(a):
+    """Öğrenci küçük harfle yazsa da: bayrakbende → BayrakBende, picoctf → picoCTF, PicoCTF"""
+    k = a.lower()
+    for e in EKLER:
+        if k.endswith(e) and len(k) - len(e) >= 3:
+            b = k[:-len(e)]
+            return [b.capitalize() + e.capitalize(), b + e.upper(), b.capitalize() + e.upper(), b.upper() + e, b + e.capitalize()]
+    return []
+
+
 class Bicim:
     def __init__(self, formatlar=()):
         temiz = []
@@ -111,7 +124,7 @@ class Bicim:
         self.ipler = []
         for a in self.adlar:
             son = "" if a in self.parantezsiz else "{"
-            for y in (a, a.upper(), a.lower(), a.capitalize()):
+            for y in (a, a.upper(), a.lower(), a.capitalize(), *_yazilislar(a)):
                 ip = (y + son).encode()
                 if ip not in self.ipler and len(ip) >= 3:
                     self.ipler.append(ip)

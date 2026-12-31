@@ -108,6 +108,9 @@ def incele(v, r, ad, yaz=lambda ad, s: None):
             r.olay(z, "Defender", f"{d.get('Threat Name')} {d.get('Path', '')[:200]}")
         elif i in (5001, 5010, 5012) and "Defender" in o.kaynak:
             r.supheli(f"Windows Defender koruması KAPATILMIŞ ({i})   {zaman.tr(z)}")
+        elif re.search(r"(?i)invoke-expression|frombase64string|downloadstring", s):
+            r.supheli(f"Olay {i} ({k}) içinde PowerShell betiği var: {' '.join(s.split())[:400]}   {zaman.tr(z)}")
+            r.komut_bak(s, f"Olay {i}", z)
         elif i == 1149 and "TerminalServices" in o.kaynak:
             r.ekle(G, f"Uzak masaüstü bağlantısı (1149): {d.get('Param2', '')}\\{d.get('Param1', '')}, IP {d.get('Param3', '')}   {zaman.tr(z)}", z, "RDP")
         elif i in (21, 24, 25) and "LocalSessionManager" in o.kaynak:
