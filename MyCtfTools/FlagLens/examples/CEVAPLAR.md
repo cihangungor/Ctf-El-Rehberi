@@ -221,6 +221,11 @@
 | `215_eliptik_tekil.txt` | `STMCTF{tekil_egri}` | Eliptik eğri: eğri zayıf (tekil), gizli sayı bulunur ve yazıya çevrilir |
 | `216_eliptik_ecdh.txt` | `STMCTF{ecdh_kucuk_egri}` | Eliptik eğri: küçük eğride ortak anahtar bulunur, ondan AES anahtarı yapılır |
 | `217_sayi_kurali.json` | `STMCTF{her_dorduncu_sayi}` | Her 4. sayının 131'e bölümünden kalan → URL Decode |
+| `218_aes_web.html` | `STMCTF{sayfadaki_anahtar}` | Web sayfasının JavaScript kodunda AES anahtarı, iv ve şifreli metin var |
+| `219_cryptojs.js` | `STMCTF{salted_ile_baslar}` | `U2FsdGVkX1` ile başlayan metin: CryptoJS / OpenSSL AES, parola aynı dosyada |
+| `220_jwt.txt` | `STMCTF{jeton_sifreli_degildir}` | JWT'nin ortası Base64, içindeki `not` da Base64. İmza anahtarı da zayıf: `sunshine` |
+| `221_git_gecmisi.zip` | `STMCTF{silinen_dosya_gecmiste}` | `.git` klasörü: sonradan silinen `ayar.php` geçmişte duruyor |
+| `222_aes_ctr.txt` | `STMCTF{sayac_kipinde_dolgu_yok}` | AES-CTR, anahtar ve nonce verilmiş |
 
 ## İngilizce örnekler (`yabanci/`)
 

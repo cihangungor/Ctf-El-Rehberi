@@ -66,10 +66,10 @@ def qr_izgara(a, en=16):
                     iyi = sum(x > 0.88 for x in kose)
                     if iyi < 2 and not (n >= 25 and zaman > 0.94) or iyi == 2 and zaman < 0.7 or iyi == 3 and zaman < 0.6:
                         continue
-                    c.append((-(sum(kose) + zaman), n, ters, q.copy(), oy, _ornek(renk, n)[0]))
+                    c.append((-(sum(kose) + zaman), n, ters, q.copy(), oy, _ornek(renk, n)[0], iyi))
     c.sort(key=lambda x: x[0])
     y, gor = [], set()
-    for _, n, ters, q, oy, re in c:
+    for _, n, ters, q, oy, re, iyi in c:
         for yy, xx in ((0, 0), (0, n - 7), (n - 7, 0)):
             y0, y1, x0, x1 = max(0, yy - 1), min(n, yy + 8), max(0, xx - 1), min(n, xx + 8)
             q[y0:y1, x0:x1] = False
@@ -80,7 +80,7 @@ def qr_izgara(a, en=16):
         if k in gor:
             continue
         gor.add(k)
-        y.append((n, ters, q, oy, re))
+        y.append((n, ters, q, oy, re, iyi))
         if len(y) >= en:
             break
     return y
@@ -97,7 +97,7 @@ def temiz(q):
 def qr_kurtar(a):
     """Süslü, boyalı, köşesi silinmiş QR kodu çöz → (açıklama, yazı, temiz resim) veya None"""
     from . import qrcoz
-    for n, ters, q, oy, re in qr_izgara(a):
+    for n, ters, q, oy, re, _ in qr_izgara(a):
         ad = f"QR kodun {n}x{n} kutusunu tek tek oku" + (" (ters renk)" if ters else "")
         r = qrcoz.coz(q)
         if r:

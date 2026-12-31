@@ -11,6 +11,7 @@ import zipfile
 import zlib
 from base64 import b64decode as b64
 
+from flaglens import depo
 from flaglens.parola import YAYGIN
 
 from . import yapi, zipaes
@@ -270,6 +271,11 @@ def zip_ac(m, i, t):
     except Exception:
         return yedi_zip(m, i, t)
     m.durum(f"{i.kisa()}: {t.upper()}, {len(icerik)} dosya")
+    if t == "zip" and any("objects/" in u.filename for u in icerik):
+        for d in depo.zipten(z, i.yer):
+            m.t.depolar.append(d)
+            for ad, v in d.hazir:
+                m.metin(v, i, ad) if b"\0" not in v[:4000] else m.dosya(v, i, ad)
     if z.comment:
         m.metin(z.comment, i, "ZIP'in notu (comment)")
     m.metin("\n".join(u.filename + ("  " + u.comment.decode("utf-8", "replace") if u.comment else "") for u in icerik), i, "Arşivdeki dosya adları")
@@ -559,7 +565,7 @@ def steghide(m, i, t):
                     m.not_al("rockyou.txt bulunamadı, steghide parolası yalnızca dosyadaki kelimelerle denendi.")
                 continue
             c = os.path.join(d, "cikan")
-            o, h, kod = calistir(["stegseek", "-q", "-f", y, dosya, c], min(sure, m.kalan() + 5))
+            o, h, kod = calistir(["stegseek", "-f", y, dosya, c], min(sure, m.kalan() + 5))
             if os.path.exists(c):
                 g = re.search(rb'passphrase: "(.*?)"', o + h)
                 a = re.search(rb'original filename: "(.*?)"', (o + h).lower())

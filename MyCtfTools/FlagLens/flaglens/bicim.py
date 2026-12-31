@@ -91,6 +91,10 @@ def _yazilislar(a):
     return []
 
 
+
+KODDAN = re.compile(r"[\"'`]\s*\)\s*(?:&&|\|\||[;,)?:{])|[\"'`]\s*\+\s*\w|=>\s*[{(\w]|console\.log")
+
+
 class Bicim:
     def __init__(self, formatlar=()):
         temiz = []
@@ -182,8 +186,12 @@ class Bicim:
             return None                         # hex dökümünün adres sütunu araya karışmış
         if cozuldu and govde.count("_") > len(govde) * 0.5:
             return None                         # harfleri ayıklanmış artık
+        if KODDAN.search(govde):
+            return None                         # "ctf{")&&x.includes("...": koddaki karşılaştırma, flag değil
         if re.fullmatch(r"[.\s*xX_?…-]*|%[-\d.]*(?:l|ll|z)?[sdxXcu]|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
             return "ornek"                      # STMCTF{...} gibi format anlatımı
+        if cozuldu and len(govde) > 90 and govde.count(" ") > 5:
+            return "olasi"                      # koddaki ayrı yazılar uç uca eklenmiş
         if i >= 0 and self.verildi and ad in {a.lower() for a in self.parantezli}:
             return "kesin"
         if i < 0:

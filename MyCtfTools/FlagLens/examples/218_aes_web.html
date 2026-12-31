@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Okul Kapisi</title></head>
+<body><h1>Okul Kapisi</h1>
+<input id="kod" type="password"><button onclick="ac()">Ac</button><p id="s"></p>
+<script>
+const ANAHTAR = "okul-kapisi-2026-gizli";
+const IV = "1234567890abcdef";
+const VERI = "Zvf/XB+B0rDyYaXvUWqhgx4qRwiSQuEGzmzKmLXnKfM=";
+async function coz() {
+  const ham = new Uint8Array(32);
+  ham.set(new TextEncoder().encode(ANAHTAR));
+  const a = await crypto.subtle.importKey("raw", ham, "AES-CBC", false, ["decrypt"]);
+  const v = Uint8Array.from(atob(VERI), x => x.charCodeAt(0));
+  const m = await crypto.subtle.decrypt({ name: "AES-CBC", iv: new TextEncoder().encode(IV) }, a, v);
+  return new TextDecoder().decode(m);
+}
+function ac() {
+  if (document.getElementById("kod").value.length > 40) coz().then(m => document.getElementById("s").innerText = m);
+  else document.getElementById("s").innerText = "Yanlis kod";
+}
+</script></body></html>

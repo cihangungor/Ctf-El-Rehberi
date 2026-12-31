@@ -78,7 +78,7 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 | Tür | Yöntemler |
 |---|---|
 | PNG, BMP, TIFF, WEBP | Alt bitler (bütün kanal, bit ve yönler), asal numaralı pikseller, gizli QR ve yazı, belirli aralıktaki piksellere gizlenmiş resim, saydam bölge, palet, değiştirilmiş yükseklik/genişlik, bozuk başlık ve parçalar, metin parçaları |
-| JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler, rockyou), outguess, jsteg |
+| JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler ve onların Base64 / Hex çözülmüş hali, rockyou), outguess, jsteg |
 | Renkli kutucuklar | Her karenin renk değerlerini yazıya veya dosyaya çevirir |
 | GIF | Tek karelik gizli görüntü, kare süreleri, kareleri yan yana ve üst üste koyma, yorum |
 | Numaralı resim parçaları (`part0.png`, `part1.png`...) | Yan yana, alt alta veya ızgara olarak birleştirir |

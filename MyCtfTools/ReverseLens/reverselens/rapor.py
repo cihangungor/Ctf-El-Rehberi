@@ -6,7 +6,7 @@ NOT = """NOT: Bu tür sorularda programın içinde hazır flag olmayabilir. Flag
 aşağıdaki bilgilerden biri istenebilir: doğru parola, PIN, kayıt defteri yolu, mutex adı,
 IP adresi, derleyici, fonksiyon adı, hash... Soruyu dikkatle oku, istenen bilgiyi buradan
 bul, flag'i yarışmanın istediği biçimde KENDİN yaz. Bu bölüm flag önermez."""
-SIRA = ["PROGRAM", "PWN KARNESİ", "PROGRAMIN KABUL ETTİĞİ GİRDİ", "KARŞILAŞTIRILAN DEĞERLER", "PROGRAMIN YAZDIKLARI", "PROGRAMIN YAPTIKLARI", "HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ", "ÖNEMLİ FONKSİYONLAR", "HİÇ ÇAĞRILMAYAN FONKSİYONLAR", "KODA GÖMÜLÜ YAZILAR", "KAYNAK KOD", "DİKKAT ÇEKEN YAZILAR", "ÖNEMLİ HAZIR FONKSİYONLAR", "ELLE DEVAM ET"]
+SIRA = ["PROGRAM", "PWN KARNESİ", "BEKLENEN BİLGİSAYAR", "PROGRAMIN KABUL ETTİĞİ GİRDİ", "KARŞILAŞTIRILAN DEĞERLER", "PROGRAMIN YAZDIKLARI", "PROGRAMIN YAPTIKLARI", "HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ", "ÖNEMLİ FONKSİYONLAR", "HİÇ ÇAĞRILMAYAN FONKSİYONLAR", "KODA GÖMÜLÜ YAZILAR", "KAYNAK KOD", "DİKKAT ÇEKEN YAZILAR", "ÖNEMLİ HAZIR FONKSİYONLAR", "ELLE DEVAM ET"]
 SINIR = 60
 
 YAZILAR = [(re.compile(p), ad) for p, ad in (

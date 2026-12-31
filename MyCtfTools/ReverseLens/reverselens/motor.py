@@ -10,7 +10,7 @@ from stegolens import motor as sm
 from stegolens import yapi
 from stegolens.araclar import ARACLAR, calistir, var
 
-from . import dizi, ikili
+from . import dizi, ikili, tekdosya
 from .rapor import ONEMLI, Rapor
 
 ARACLAR.setdefault("upx", ("upx-ucl", "UPX ile paketlenmiş programı açma"))
@@ -36,6 +36,8 @@ class Motor(sm.Motor):
     def flag_bul(self, f, i, nasil, yer, kesin=True, zorla=False):
         s = f.decode("utf-8", "replace").strip() if isinstance(f, bytes) else f.strip()
         guven = "kesin" if zorla or kesin and self.b.guven(s.encode(), True) == "kesin" else "olasi"
+        if ("değerini değiştir" in nasil or "ters çevir" in nasil) and "{" in s and not re.fullmatch(r"[\w!?@$.\-' çğıöşüÇĞİÖŞÜ]+", s[s.index("{") + 1:].rstrip("}")):
+            guven = "olasi"                             # koşul zorla sağlandı: girdiden veya bilgisayardan üretilen flag bozuk çıkmış
         self.t.flag(s, guven, f"{i.kisa()}, {yer}", i.zincir + (nasil,), dosya=i.yol if i.zincir else "")
 
     def onekler(self):
@@ -95,6 +97,8 @@ class Motor(sm.Motor):
         dil, der, paket = ikili.tani(k)
         self.durum(f"{i.kisa()}: {ad_ver(k)}{', ' + dil if dil else ''}{', ' + paket + ' ile paketlenmiş' if paket else ''}")
         self.kunye(i, k, dil, der, paket)
+        if not getattr(k, "net", None) and tekdosya.ac(self, i):
+            return
         self.ham(i, k)
         r.yazilar(v, i.ad)
         yazi = yazilar(v)
@@ -171,7 +175,7 @@ class Motor(sm.Motor):
         for x in b.get("kaynak", [])[:12]:
             if not re.match(r"(?:[Sg]?crt|cyg|gcc|tls|mingw|pseudo|xtxt|natstart|wildcard|merr|dll|pesect|udiv|charset|ucrt|cxa_|libgcc|ld-|init|call_|reg_|usermat|fpreset|\.file)", x):
                 r.ekle("PROGRAM", f"  kaynak dosya adı: {x}")
-        for x in dict.fromkeys(re.findall(rb"[A-Za-z]:\\[\x20-\x7e]{3,200}\.pdb|/[\w./\-]{3,200}\.pdb", v)):
+        for x in dict.fromkeys(re.findall(rb"[A-Za-z]:\\[\x20-\x7e]{3,200}\.pdb|/[\w./\-]{3,200}\.pdb", v if tekdosya.bas(v) is None else b"")):
             r.ekle("PROGRAM", f"  derlendiği yer (PDB): {x.decode()}")
         for ad in dict.fromkeys(k.ithal.values()):
             q = ad.split("@")[0]
@@ -301,6 +305,9 @@ class Motor(sm.Motor):
         st = statik.Statik(k, 1_500_000 if self.derin or not buyuk else 600_000)
         self._veri_dizileri(i, k, st)
         self._fonksiyonlar(i, k, st, buyuk)
+        if "Rust" in dil:                               # Rust sanal işlemcide yürür; Go ve Haskell'in çalışma ortamı çok büyük
+            buyuk = False
+        self.rust = "Rust" in dil
         if not buyuk and i.derinlik == 0:
             from . import pwn
             pwn.karne(self, i, k, st)

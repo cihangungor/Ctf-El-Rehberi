@@ -387,6 +387,18 @@ def uret():
     k.tcp(5555, [(">", "parca 2: " + b64(m[7:12]) + "\n")])
     k.ekle(e / IP(src=A, dst=B) / UDP(sport=1, dport=2222) / Raw(("parca 3: " + b64(m[12:])).encode()))
     ekle("uc_protokol", k)
+    # özel anahtar bir konuşmada (ROT13 + Base64), şifreli mesaj başka konuşmada
+    import codecs
+
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    a = rsa.generate_private_key(65537, 2048)
+    pem = a.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    k = yeni()
+    g = b64(codecs.encode(pem, "rot13"))
+    k.http(f"POST /yedek HTTP/1.1\r\nContent-Type: text/plain\r\nContent-Length: {len(g)}\r\n\r\n" + g, "", "tamam")
+    k.tcp(4444, [(">", "mesaj: " + b64(a.public_key().encrypt(f("rsa_anahtari_yakalandi").encode(), padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None))) + "\n"), ("<", "alindi\n")])
+    ekle("rsa_anahtari_yakalandi", k)
     k = yeni()
     k.http("GET /z HTTP/1.1\r\n\r\n", "", f("zip_icinde_pcap")[::-1])
     ekle("zip_icinde_pcap", S.zp({"k.pcap": k.bitir()}), "zip")

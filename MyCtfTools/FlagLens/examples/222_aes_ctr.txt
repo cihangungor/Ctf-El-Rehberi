@@ -1,0 +1,4 @@
+Mesaj AES-CTR ile sifrelendi.
+key = efc03aada5407a7b46a060ad971f76e8
+nonce = 883bdb53d84d3ab4ca63aff709a72ac8
+ct = b89a1059dd224ad683ee455a4122682a8f7a08928a8d541758eb4892be30ce

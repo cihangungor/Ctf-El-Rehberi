@@ -49,6 +49,11 @@ class Ref:
         self.al, self.koy = al, koy
 
 
+class RvaRef(Ref):
+    """Dosyadaki hazır verinin adresi (ReadOnlySpan<byte> x = new byte[] {...})"""
+    __slots__ = ("alan",)
+
+
 class NetHata(Exception):
     def __init__(self, tip, mesaj=""):
         super().__init__(mesaj)
@@ -303,7 +308,7 @@ class NetVm(Vm):
                 return True
         return self.degis(yer, x, q, g, [o for o in (*A, *V) if isinstance(o, Nesne)], self.st, ek)
 
-    tparam = []
+    tparam, genel = [], []
 
     def jtip(self, d):
         """Tür jetonu → ad; genel (generic) yöntemde T yerine gerçek türü koyar"""
@@ -469,6 +474,11 @@ class NetVm(Vm):
                     else:
                         if f not in self.st:
                             self.st[f] = self._kok(u_[3]) if u_[2] == "Microsoft.Win32.Registry" else {"System.String": ""}.get(u_[2]) if u_[3] == "Empty" else 1 if f == ("System.BitConverter", "IsLittleEndian") else self.sifir(M.sig_tip(u_[4], 1)[0])
+                        if ad == "ldsflda" and d >> 24 == 4 and d & 0xFFFFFF in M.fv:
+                            r = RvaRef(lambda: 0, lambda x: None)
+                            r.alan = d & 0xFFFFFF
+                            push(r)
+                            continue
                         push(self.st[f] if ad == "ldsfld" else Ref(lambda f=f: self.st[f], lambda x, f=f: self.st.__setitem__(f, x)))
                 elif ad == "newarr":
                     x = pop()
@@ -693,6 +703,9 @@ class NetVm(Vm):
         del S[len(S) - len(p):]
         o = S.pop() if bu else None
         if isinstance(o, Ref):
+            if ad == ".ctor" and t != 6:                # yerel değişkendeki yapı: Span, DateTime, $"..." işleyicisi
+                o.koy(self.yeni(tip, a, p))
+                return
             o = o.al()
         self.s.adim += 2
         if t == 6:
@@ -725,6 +738,14 @@ class NetVm(Vm):
                     if donus != "void":
                         S.append(daralt(r, donus))
                     return
+            if j >> 24 == 0x2B:
+                x = M.blob(M.T[43][(j & 0xFFFFFF) - 1][1])
+                self.genel, i = [], 2
+                while i < len(x) and len(self.genel) < x[1]:
+                    y, i = M.sig_tip(x, i)
+                    self.genel.append(self.jtip_ad(y))
+            else:
+                self.genel = []
             r = self.hazir(tip, ad, o, a, p, donus)
         if donus != "void":
             S.append(daralt(r, donus))

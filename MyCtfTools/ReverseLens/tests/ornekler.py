@@ -1,5 +1,5 @@
 """Örnekleri yeniden üretir: python3 tests/ornekler.py KLASOR
-Gerekenler: gcc, gcc-multilib, mingw-w64, mono-mcs, default-jdk, upx-ucl
+Gerekenler: gcc, gcc-multilib, mingw-w64, mono-mcs, default-jdk, upx-ucl, rustc
 Bayrak her zaman STMCTF{dosya_adı}"""
 import base64
 import os
@@ -176,6 +176,30 @@ a = "cpp_parola"
 with open("p.cpp", "w") as f:
     f.write('#include <iostream>\n#include <string>\nusing namespace std;int main(){string h("%s",%d),s,t;cout<<"Parola: ";getline(cin,s);for(size_t i=0;i<s.size();i++)t+=char((s[i]^0x5d)+(int)(i%%4));if(t==h)cout<<"Dogru parola"<<endl;else cout<<"Yanlis"<<endl;}' % ("".join("\\x%02x" % ((ord(c) ^ 0x5D) + i % 4) + '""' for i, c in enumerate(B(a))), len(B(a))))
 calis("x86_64-w64-mingw32-g++", "-Os", "-s", "-static", "p.cpp", "-o", os.path.join(K, a + ".exe"))
+
+# ---- Rust: çıktı ve karşılaştırma kütüphane kodunun derininde
+a = "rust_parola"
+with open("p.rs", "w") as f:
+    f.write("""use std::io::{self, Write};
+const T: [u8; %d] = [%s];
+fn main() {
+    print!("Parola: ");
+    io::stdout().flush().unwrap();
+    let mut s = String::new();
+    io::stdin().read_line(&mut s).unwrap();
+    let b: Vec<u8> = s.trim().bytes().enumerate().map(|(i, x)| (x ^ 0x37).wrapping_add(i as u8 * 3)).collect();
+    if b == T { println!("Dogru, flag bu"); } else { println!("Yanlis parola"); }
+}
+""" % (len(B(a)), ",".join(str((ord(q) ^ 0x37) + i * 3 & 255) for i, q in enumerate(B(a)))))
+calis("rustc", "-O", "-C", "strip=symbols", "-C", "panic=abort", "p.rs", "-o", os.path.join(K, a))
+
+# ---- yalnızca belirli bir bilgisayarda açılan program (disk seri numarasına bakar)
+a = "windows_disk_seri"
+c(a, """#include <windows.h>
+unsigned char d[]={%s};
+int main(){DWORD s=0;GetVolumeInformationA("C:\\\\",0,0,&s,0,0,0,0);printf("Lisans kontrol ediliyor...\\n");
+if(s!=0x1923CAFE){puts("Bu bilgisayar kayitli degil");return 1;}
+for(int i=0;i<sizeof d;i++)putchar(d[i]^((s>>(i%%4*8))&255));puts("");return 0;}""" % ",".join(str(ord(q) ^ 0x1923CAFE >> i % 4 * 8 & 255) for i, q in enumerate(B(a))), ".exe", "x86_64-w64-mingw32-gcc", "-Os", "-s")
 
 # ---- oyunlar: skor yetmeyince flag çıkmaz
 a = "oyun_skor"

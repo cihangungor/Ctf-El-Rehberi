@@ -556,6 +556,12 @@ def sifreli_mi(v, n):
                     continue
                 if b and len(b) % k == 0 and len(b) <= 64 * k:
                     c.append([int.from_bytes(b[i:i + k], "big") for i in range(0, len(b), k)])
+        if not c and k >= 32:                            # "mesaj: <Base64>": yazının içinde, boyu tam n kadar
+            for x in re.findall(rb"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/=])", v)[:300]:
+                if len(x) == -(-k // 3) * 4:
+                    c.append([int.from_bytes(base64.b64decode(x), "big")])
+                elif len(x) == 2 * k and re.fullmatch(rb"[0-9a-fA-F]+", x):
+                    c.append([int(x, 16)])
         alt = max(12, n.bit_length() * 3 // 20)          # n'nin en az yarı boyunda ondalık / hex sayı
         for x in re.findall(rb"(?<![\w.])(?:0x[0-9a-fA-F]+|\d+)(?![\w.])", v)[:200]:
             if len(x) >= alt and len(x) < 6000:

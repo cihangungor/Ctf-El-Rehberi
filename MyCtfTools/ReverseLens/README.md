@@ -116,7 +116,9 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Bomba soruları | Program aşama aşama parola soruyorsa her aşamayı sırayla öğrenir |
 | Tuzaklar | Sahte flag, `ud2`, `ptrace`, `fork`, `/proc` ve süre kontrolleri. Programın kabul etmediği flag'leri `OLABİLİR` bölümüne ayırır |
 | Paketlenmiş | UPX (`UPX!` imzası veya bölüm adları değiştirilmişse onarır), PyInstaller |
-| C# (.NET) | Kodu kendisi yürütür, pencereli programda düğmeye basar, kaynakları çıkarır. ConfuserEx korumasında şifreli kodu açar (anti tamper), programın çalışırken ürettiği kodu da yürütür |
+| C++ ve Rust | Windows ve Linux programlarını yürütür. Rust programları büyük olduğu için 10-60 saniye sürebilir |
+| Yalnızca belirli bilgisayarda açılan program | Disk seri numarası, kullanıcı veya bilgisayar adı kontrol ediliyorsa beklenen değeri bulur, programa o değeri verip yürütür |
+| C# (.NET) | Kodu kendisi yürütür, tek dosyalık (60-80 MB) programın içinden asıl `.dll` dosyasını çıkarır, pencereli programda düğmeye basar, kaynakları çıkarır. ConfuserEx korumasında şifreli kodu açar (anti tamper), programın çalışırken ürettiği kodu da yürütür |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
 | Java | `.jar` ve `.class` dosyasını kendisi yürütür |
 | Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür |
@@ -143,7 +145,8 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 ## Neleri bulamaz?
 
 - Her çalıştığında rastgele başka bir kontrol yapan programlar (`rand`). Rapor bunu söyler
-- Go ve Rust programlarını **yürütemez**, yalnızca yazılarına ve dizilerine bakar
+- Go programlarını **yürütemez**, yalnızca yazılarına ve dizilerine bakar
+- Flag'i `flag.txt` dosyasından okuyan sunucu programları: flag sende değil sunucudadır, araç ne yapacağını yazar
 - Telefon için derlenmiş (ARM) kodu yürütemez
 - VMProtect, Themida gibi güçlü koruyucular
 - Parolanın hash'ini (SHA-256 gibi) karşılaştıran programlar. Hash'i rapordan al, [CrackStation](https://crackstation.net/)'da arat

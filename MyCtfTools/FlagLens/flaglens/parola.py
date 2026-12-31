@@ -1,7 +1,11 @@
 """Parola özetleri (hash): türü tanır, hazır kırma komutu verir, tuzsuz olanları yaygın parolalarla kendisi dener."""
+import base64
 import hashlib
+import hmac
 import itertools
+import json
 import re
+import time
 
 # rockyou kurulu değilse de denensin: en sık kullanılan parolalar
 YAYGIN = """123456 password 12345678 qwerty 123456789 12345 1234 111111 1234567 dragon 123123 baseball abc123 football monkey letmein shadow master 666666 qwertyuiop 123321 mustang 1234567890 michael 654321 superman 1qaz2wsx 7777777 121212 000000
@@ -63,3 +67,71 @@ def kir(hashler, kelimeler, rockyou=(), sinir=2_000_000):
                 if not kalan[t]:
                     del kalan[t]
     return c
+
+
+# ==================== JWT ====================
+
+JWT = re.compile(r"eyJ[\w-]{8,}\.eyJ[\w-]{2,}\.[\w-]*")
+
+
+def _b(x):
+    return base64.urlsafe_b64decode(x + "=" * (-len(x) % 4))
+
+
+def jwt_ac(t):
+    """(başlık, içerik) sözlükleri veya None"""
+    try:
+        a, b, _ = t.split(".")
+        a, b = json.loads(_b(a)), json.loads(_b(b))
+        return (a, b) if isinstance(a, dict) and isinstance(b, dict) else None
+    except (ValueError, RecursionError):
+        return None
+
+
+def jwt_kir(tokenlar, kelimeler, rockyou=(), sure=12):
+    """HS256 / 384 / 512 imzasının zayıf anahtarı: {token: anahtar}"""
+    h = {}
+    for t in tokenlar:
+        a, _, imza = t.rpartition(".")
+        try:
+            oz = {"HS256": "sha256", "HS384": "sha384", "HS512": "sha512"}[jwt_ac(t)[0].get("alg")]
+            if imza:
+                h[t] = (a.encode(), _b(imza), oz)
+        except (KeyError, ValueError, TypeError):
+            continue
+    c, bas = {}, time.time()
+    if not h:
+        return c
+    for n, w in enumerate(itertools.chain(("secret", "jwt_secret", "your-256-bit-secret", "supersecret", "secretkey", "key", ""), YAYGIN, kelimeler, rockyou)):
+        k = w.encode("utf-8", "surrogateescape") if isinstance(w, str) else w
+        for t in [t for t in h if t not in c]:
+            v, imza, oz = h[t]
+            if hmac.digest(k, v, oz) == imza:
+                c[t] = k.decode("utf-8", "replace")
+        if len(c) == len(h) or n % 4096 == 0 and time.time() - bas > sure:
+            break
+    return c
+
+
+BASLIK_JWT = "JWT (OTURUM ÇEREZİ)"
+
+
+def jwt_anlat(jwtler):
+    c = []
+    for t, (a, b, k, d, s) in list(jwtler.items())[:10]:
+        c.append(f"{t[:40]}...   <- {d}" + (f", {s}. satır" if isinstance(s, int) else ""))
+        c.append(f"  başlık: {json.dumps(a, ensure_ascii=False)}")
+        c.append(f"  içerik: {json.dumps(b, ensure_ascii=False)}")
+        if k is not None:
+            c.append(f"  İMZA ANAHTARI BULUNDU: {k!r}")
+    return c
+
+
+def jwt_durum(jwtler):
+    from .sonraki import SON, YOL, Durum
+    t, (a, b, k, d, _) = max(jwtler.items(), key=lambda x: (x[1][2] is not None, len(json.dumps(x[1][1]))))
+    y = json.dumps(b, ensure_ascii=False)
+    if k is not None:
+        return Durum(SON + 0.35, f"JWT içindeki bilgileri okudum ve imza anahtarını buldum: {k!r}. İçerik: {y[:300]}", "Bu anahtarla yeni jeton yazıp siteye göndermek senin işin", "jwt.io sayfasını aç, jetonu yapıştır, `secret` kutusuna anahtarı yaz, içeriği değiştir (admin: true gibi)", "Yeni jetonu tarayıcıda çerezin yerine koy: Web.md, 15. bölüm (JWT)", uzun=False)
+    yer = re.search(r"ChIJ[\w-]{23}", y)
+    return Durum(YOL + 0.11, f"Bir JWT (oturum jetonu) buldum ve içini okudum: {y[:400]}", "İçinde flag biçiminde bir yazı yok", f"ChIJ ile başlayan yazı Google Haritalar yer kimliğidir, aç: `https://www.google.com/maps/place/?q=place_id:{yer.group(0)}`" if yer else "", "Yazılanları oku: adres, konum, kullanıcı adı veya sıradaki ipucu olabilir", "Bir site sorusuysa jetonu değiştirmeyi dene: Web.md, 15. bölüm (JWT)", uzun=False)

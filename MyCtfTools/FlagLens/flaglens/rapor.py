@@ -4,7 +4,7 @@ import re
 import sys
 import time
 
-from . import egri, sonraki
+from . import depo, egri, parola, sonraki
 from .konum import parca_satiri
 
 RENK = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -122,6 +122,15 @@ def durum(m, klasor, mod, tek):
     if parca_listesi(m, []):
         c.append(D(1.2, "Flag'in parçalarını buldum", "Parçalar eksik veya hangi sırayla birleşeceği belli değil", "Aşağıdaki FLAG PARÇALARI bölümündeki parçaları elle birleştir", "Eksik parça varsa sorunun diğer dosyalarında ara, bütün dosyaları tek klasöre koyup klasörü ver"))
     c += [egri.durum(r, klasor) for _, r in m.egriler]
+    if m.gizliler:
+        c.append(sonraki.gizli_durum(m.gizliler))
+    if any(v[:16] == b"SQLite format 3\0" for v in list(m.veriler.values())[:300]):
+        y = next(a for a, v in m.veriler.items() if v[:16] == b"SQLite format 3\0")
+        c.append(D(2.45, "Dosyanın bir veritabanı (SQLite) olduğunu buldum", "İçindeki yazılarda flag biçiminde bir şey yok", f"Tabloları oku (çıkmak için q): `sqlite3 '{y}' .dump | less`", "Parola, token, adres gibi değerleri sorunun diğer adımlarında dene"))
+    if m.jwtler:
+        c.append(parola.jwt_durum(m.jwtler))
+    if m.depolar:
+        c.append(depo.durum(m.depolar, klasor))
     if m.rsalar:
         c.append(D(2.25, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {klasor}/rsactftool.sh`" if any(x for _, x in m.rsalar) else "Aşağıdaki RSA bölümünde yazan RsaCtfTool komutunu çalıştır", "Crypto.md, 6. bölüm (RSA)"))
     o = [b for b in grupla(m)[1] if b.zincir]
@@ -167,6 +176,14 @@ def ozet(m, klasor, mod, tek):
             print("  " + x)
         if len(pl) > 12:
             print(f"  ... {len(pl) - 12} tane daha, hepsi raporda")
+    if m.gizliler and not k:
+        print("\nGÖRÜNMEZ KARAKTERLERDEN ÇIKAN YAZI:")
+        for y, (d, s, z) in list(m.gizliler.items())[:8]:
+            print(f"  {y[:600]}   <- {d}: {islem(z)[:90]}")
+    if m.jwtler and not k:
+        print(boya("1;33", f"\n{parola.BASLIK_JWT}:"))
+        for x in parola.jwt_anlat(m.jwtler):
+            print("  " + x[:600])
     for d, r in m.egriler if not k else ():
         print(boya("1;33", f"\n{egri.BASLIK}: {d}"))
         for x in egri.anlat(r, klasor):
@@ -254,6 +271,7 @@ def parca_listesi(m, k):
 
 def yaz(m, klasor, mod, format_yazi, tek=""):
     os.makedirs(klasor, exist_ok=True)
+    depo.yaz(m.depolar, klasor)
     k, o = grupla(m)
     c = ["FLAGLENS RAPORU", "=" * 60, f"Tarih   : {time.strftime('%d.%m.%Y %H:%M')}", f"Mod     : {mod}", f"Format  : {format_yazi}",
          f"Dosya   : {len(m.dosyalar)} dosya, {m.boyut / 1e6:.1f} MB", f"Süre    : {m.sure_gecen:.1f} saniye", ""]
@@ -274,6 +292,10 @@ def yaz(m, klasor, mod, format_yazi, tek=""):
     pl = parca_listesi(m, k)
     if pl:
         c += ["FLAG PARÇALARI (eksik flag, elle birleştir)", "-" * 60] + [f"- {x}" for x in pl] + [""]
+    if m.gizliler:
+        c += ["GÖRÜNMEZ KARAKTERLERDEN ÇIKAN YAZI", "-" * 60] + [f"- {y}   <- {d}: {islem(z)}" for y, (d, s, z) in m.gizliler.items()] + [""]
+    if m.jwtler:
+        c += [parola.BASLIK_JWT, "-" * 60] + parola.jwt_anlat(m.jwtler) + [""]
     for d, r in m.egriler:
         c += [f"{egri.BASLIK}: {d}", "-" * 60] + [f"- {x}" for x in egri.anlat(r, klasor)] + [""]
     if m.rsalar:

@@ -1,0 +1,3 @@
+GET /panel HTTP/1.1
+Host: okul.local
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoib2dyZW5jaSIsInJvbGUiOiJtaXNhZmlyIiwibm90IjoiVTFSTlExUkdlMnBsZEc5dVgzTnBabkpsYkdsZlpHVm5hV3hrYVhKOSJ9.RolPR2j4avH6JbZSnDl9ivimcB7frNGI04q4eIxGd1E

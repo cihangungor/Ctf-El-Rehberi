@@ -1103,8 +1103,35 @@ def _(t):
     return t.arg(0)
 
 
+SANS = b"".join(bytes(((i * 197 + 89) ^ (i >> 3) * 31) & 255 for i in range(b, b + 256)) for b in range(0, 65536, 256))
+
+
+@f("getrandom")
+def _(t):
+    t.koy(t.arg(0), SANS[:min(t.arg(1), 65536)])
+    return min(t.arg(1), 65536)
+
+
+@f("getentropy")
+def _(t):
+    t.koy(t.arg(0), SANS[:min(t.arg(1), 256)])
+    return 0
+
+
+@f("dlsym")
+def _(t):
+    ad = t.cyazi(t.arg(1), 200).decode("latin-1")
+    return t.sahte(ad) if F.get(ad) else 0
+
+
 @f("read", "_read", "recv")
 def _(t):
+    q = t.kutu.get("acik", {}).get(t.arg(0) & 0xFFFFFFFF)
+    if q:
+        v = q[0][q[1]:q[1] + t.arg(2)]
+        q[1] += len(v)
+        t.koy(t.arg(1), v)
+        return len(v)
     v = t.kutu.pop("artik", b"") or t.oku_girdi(min(t.arg(2), 65536))
     n = t.arg(2)
     if v[n:]:
@@ -1139,7 +1166,14 @@ def _(t):
     d = getattr(t, "dosyalar", {}).get(os.path.basename(ad))
     if d is None and not t.win and ad.startswith(("/proc/", "/etc/", "/sys/")):       # hata ayıklayıcı ve sanal makine kontrolleri: temiz bir sistem
         d = next((v for k_, v in PROC if re.search(k_, ad)), None)
+    if d is None and ad in ("/dev/urandom", "/dev/random"):
+        d = SANS
     kip = t.cyazi(t.arg(1), 8)
+    if d is SANS:                                       # rastgele sayı: her yürütmede aynı olsun, girdiyi yemesin
+        a = t.ayir(256)
+        t.kutu.setdefault("acilan", set()).add(a)
+        t.kutu.setdefault("acik", {})[a] = [d, 0]
+        return a
     if d is None and b"r" in kip and "flag" not in ad.lower():
         return 0
     a = t.ayir(256)
@@ -1372,6 +1406,53 @@ def _(t):
     if t.arg(0) & 0xFF == 4 and t.arg(1) > 1:
         t.kutu["ud2"] = 1
         t.s.olay.append(("geçersiz komut tuzağı", "SIGILL yakalanıyor: ud2 komutları atlanıp devam ediliyor"))
+    return 0
+
+
+@f("sysconf")
+def _(t):                                               # Rust ve Go'nun çalışma ortamı sayfa boyunu sorar, 0 dönerse çöker
+    return {30: 4096, 83: 1, 84: 1, 4: 1024, 0: 2097152, 2: 100, 85: 1 << 20, 86: 1 << 19}.get(t.arg(0) & 0xFFFFFFFF, 0)
+
+
+@f("pthread_attr_getstack")
+def _(t):
+    from .taklit import YIGIN, YIGIN_BOY
+    t.koy_say(t.arg(1), YIGIN)
+    t.koy_say(t.arg(2), YIGIN_BOY)
+    return 0
+
+
+@f("pthread_attr_getguardsize")
+def _(t):
+    t.koy_say(t.arg(1), 4096)
+    return 0
+
+
+@f("posix_memalign")
+def _(t):
+    b, n = max(16, t.arg(1)), t.arg(2)
+    a = t.ayir(n + b)
+    t.koy_say(t.arg(0), (a + b - 1) & ~(b - 1))
+    return 0
+
+
+@f("writev")
+def _(t):
+    k, n = t.n, 0
+    for i in range(min(t.arg(2) & 0xFFFF, 1024)):
+        a, b = (int.from_bytes(t.bellek(t.arg(1) + (2 * i + j) * k, k), "little") for j in (0, 1))
+        if a and b:
+            if t.arg(0) & 0xFFFFFFFF in (1, 2):
+                t.yazdir(t.bellek(a, min(b, 1 << 20)))
+            n += b
+    return n
+
+
+@f("syscall")
+def _(t):
+    if t.arg(0) & 0xFFFFFFFF == 318:                    # getrandom
+        t.koy(t.arg(1), SANS[:min(t.arg(2), 65536)])
+        return t.arg(2)
     return 0
 
 
@@ -1818,8 +1899,42 @@ _wk("InternetConnect", _olay("ağ adresi", 1, 1))
 _wk("HttpOpenRequest", _olay("ağ adresi", 2, 1))
 _wk("URLDownloadToFile", _olay("dosya indirme", 1, 0, 2))
 _wk("FindWindow", lambda t, ad: (t.s.olay.append(("pencere arama", _y(t, 0, ad) + "  |  " + _y(t, 1, ad))), 0)[1])
-_wk("GetUserName", lambda t, ad: (t.koy(t.arg(0), "kali\0".encode("utf-16-le" if ad[-1] == "W" else "latin-1")), t.koy_say(t.arg(1), 5, 4), 1)[-1])
-_wk("GetComputerName", lambda t, ad: (t.koy(t.arg(0), "BILGISAYAR\0".encode("utf-16-le" if ad[-1] == "W" else "latin-1")), t.koy_say(t.arg(1), 10, 4), 1)[-1])
+KIMLIK = {"seri": 0x9F3C7D5B, "kullanici": b"kalitesr", "bilgisayar": b"MASUTRENYX"}      # harfleri birbirinden farklı: karşılaştırmada hangi harf olduğu anlaşılır
+
+
+def kimlik(t, ad):
+    if not hasattr(t, "kimlik"):
+        t.kimlik = dict(KIMLIK)
+    t.kimlik_izi = getattr(t, "kimlik_izi", set()) | {ad}
+    return t.kimlik[ad]
+
+
+def _ad_yaz(t, ad, hangi):
+    x = kimlik(t, hangi)
+    t.koy(t.arg(0), (x + b"\0").decode("latin-1").encode("utf-16-le" if ad[-1] == "W" else "latin-1"))
+    t.koy_say(t.arg(1), len(x) + (hangi == "kullanici"), 4)
+    return 1
+
+
+_wk("GetUserName", lambda t, ad: _ad_yaz(t, ad, "kullanici"))
+_wk("GetComputerName", lambda t, ad: _ad_yaz(t, ad, "bilgisayar"))
+
+
+def _birim(t, ad):
+    """GetVolumeInformation: disk seri numarası"""
+    if t.arg(3):
+        t.koy_say(t.arg(3), kimlik(t, "seri"), 4)
+        t.s.olay.append(("disk seri numarasını okuma", "GetVolumeInformation"))
+    for n, v in ((4, 255), (5, 0x3E72EFF)):
+        if t.arg(n):
+            t.koy_say(t.arg(n), v, 4)
+    for n in (1, 6):
+        if t.arg(n):
+            t.koy(t.arg(n), ("" if n == 1 else "NTFS").encode("utf-16-le" if ad[-1] == "W" else "latin-1") + b"\0\0")
+    return 1
+
+
+_wk("GetVolumeInformation", _birim)
 _wk("GetModuleFileName", lambda t, ad: (t.koy(t.arg(1), "C:\\challenge.exe\0".encode("utf-16-le" if ad[-1] == "W" else "latin-1")), 16)[1])
 
 

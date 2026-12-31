@@ -178,7 +178,8 @@ upx -d challenge.exe -o acik.exe
 
 1. EXE dosyasını dnSpy'ın sol paneline sürükle.
 2. Sol panelde programın adına sağ tıkla, `Go to Entry Point` seç. Program buradan başlar.
-3. Parola karşılaştırmasını ara:
+3. EXE çok büyükse (60 MB ve üstü) ve içinde yalnızca başlatıcı görüyorsan asıl program pakettedir: `reverselens quick challenge.exe yarismaformati` çalıştır, `reverselens_sonuc/cikan_dosyalar/` içindeki `.dll` dosyasını dnSpy ile aç.
+4. Parola karşılaştırmasını ara:
 
 ```csharp
 if (parola == "elma2026")

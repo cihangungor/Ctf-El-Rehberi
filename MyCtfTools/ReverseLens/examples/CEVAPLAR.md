@@ -25,6 +25,7 @@
 | `powershell_gizli.ps1` | `STMCTF{powershell_gizli}` | PowerShell -EncodedCommand'ı aç  →  Koddaki yazıları birleştir |
 | `python_katmanli.py` | `STMCTF{python_katmanli}` | Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → Base64 → Zlib → sabiti al → diziyi çöz: her bayttan 1 çıkar |
 | `python_kontrol.pyc` | `STMCTF{python_kontrol}` | sabiti al → diziyi çöz: XOR (5 + sıra × 1) |
+| `rust_parola` | `STMCTF{rust_parola}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{rust_parola}) |
 | `sifreleyici_program.zip` | `STMCTF{sifreleyici_program}` | ZIP içindeki sifreleyici  →  sifreli_mesaj.txt dosyasındaki şifreli metni, programa bütün karakterleri şifreletip geri çöz |
 | `tea_blok_sifreli` | `STMCTF{tea_blok_sifreli}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{tea_blok_sifreli}) |
 | `tek_tek_harf` | `STMCTF{tek_tek_harf}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{tek_tek_harf}) |
@@ -33,6 +34,7 @@
 | `ud2_tuzagi` | `STMCTF{ud2_tuzagi}` | girdiyi harf harf bul (tuzak_komutu) |
 | `upx_imzasi_degismis.exe` | `STMCTF{upx_imzasi_degismis}` | UPX paketini aç (upx -d) (UPX! yerine yazılmış 'KEDI' imzasını düzelt, değiştirilmiş bölüm adlarını düzelt) |
 | `upx_paketli.exe` | `STMCTF{upx_paketli}` | UPX paketini aç (upx -d)  →  koda gömülü diziyi al → diziyi çöz: XOR 0x1d |
+| `windows_disk_seri.exe` | `STMCTF{windows_disk_seri}` | programı beklediği bilgisayardaymış gibi yürüt (disk seri numarası 1923CAFE) |
 | `windows_kayit_defteri.exe` | `STMCTF{windows_kayit_defteri}` | koda gömülü diziyi al → diziyi çöz: XOR 0x66 |
 | `windows_parola.exe` | `STMCTF{windows_parola}` | koda gömülü diziyi al → diziyi çöz: XOR 0x4d |
 | `yigin_yazisi` | `STMCTF{yigin_yazisi}` | main fonksiyonunda koda gömülü yazı |

@@ -4,7 +4,7 @@ import re
 import sys
 import time
 
-from flaglens import egri, sonraki
+from flaglens import depo, egri, parola, sonraki
 from flaglens import rapor as fr
 from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, yazdirilabilir
 from flaglens.motor import IPUCU, SOZCUK, Motor, format_ornegi
@@ -36,6 +36,18 @@ class Bulunan:
         self.dosya, self.kontrol, self.parcalar, self.ayrica = dosya, kontrol, list(parcalar), []
 
 
+def _cozulmus(k):
+    """Base64, Base32 veya Hex yazılmış kelimenin açık hali (okunuyorsa)"""
+    from flaglens.cozuculer import b32, b64, hexa
+    c = []
+    for f in (b64, b32, hexa) if re.fullmatch(r"[A-Za-z0-9+/_=-]+", k) else ():
+        for _, v in f(k.encode()):
+            y = v.decode("utf-8", "replace").strip()
+            if 3 <= len(y) <= 60 and y.isprintable() and "\ufffd" not in y and y != k and re.fullmatch(r"[\w .,!?@#$%&*+=:/-]+", y):
+                c.append(y)
+    return c[:2]
+
+
 class Toplayici:
     def __init__(self, bicim, derin, klasor, sessiz=False):
         self.b, self.derin, self.klasor, self.sessiz = bicim, derin, klasor, sessiz
@@ -43,7 +55,7 @@ class Toplayici:
         self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
         self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
         self.eksik, self.bilgi = {}, []
-        self.bozuk_qr, self.okunan, self.egriler, self.kirilan = [], {}, [], {}
+        self.bozuk_qr, self.okunan, self.egriler, self.kirilan, self.depolar, self.jwtler, self.gizliler = [], {}, [], {}, [], {}, {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
         self.parcalar = {}                              # tamamlanmamış flag parçaları
         self.bas = time.time()
@@ -155,6 +167,9 @@ class Toplayici:
     def parolalar(self, n):
         c = [k for k, _ in sorted(self.sozcukler.items(), key=lambda x: x[1])]
         c = [k for k in c if k.isprintable()]
+        for j in range(min(len(c), 1500) - 1, -1, -1):  # parola yorumda Base64 ile yazılmış olabilir: b3RhZ2lodW1heXVu
+            if len(c[j]) >= 8:
+                c[j + 1:j + 1] = _cozulmus(c[j])
         c += [k.lower() for k in c[:200]]
         return list(dict.fromkeys(c))[:n]
 
@@ -225,6 +240,17 @@ class Toplayici:
         k = [b for b in m.flagler.values() if b.guven == "kesin"]
         for s in fr.parca_listesi(m, k):
             self.parcalar.setdefault(s, 1)
+        for y, r in m.gizliler.items() if not k else ():
+            if y not in self.gizliler:
+                self.gizliler[y] = r
+                self.bilgi.append(("GÖRÜNMEZ KARAKTERLERDEN ÇIKAN YAZI", [f"{y[:600]}   <- {self.belgeler.get(str(r[0]), (r[0],))[0]}"]))
+                for x in [y] + re.split(r"[\s:=,;]+", y)[:20]:
+                    self.sozcukler.setdefault(x, 0)
+        for t, r in m.jwtler.items() if not k else ():
+            q = self.jwtler.setdefault(t, [*r[:3], self.belgeler.get(str(r[3]), (r[3],))[0], None])
+            q[2] = q[2] if q[2] is not None else r[2]
+        if self.jwtler and not k:
+            self.bilgi = [x for x in self.bilgi if x[0] != parola.BASLIK_JWT] + [(parola.BASLIK_JWT, parola.jwt_anlat(self.jwtler))]
         for y, r in m.egriler if not k else ():
             self.egri_ekle(self.belgeler.get(str(y), (y,))[0], r)
         zor = [x for x in m.rsalar if x[1]]             # RSA: FlagLens çözemediyse RsaCtfTool'a yönlendir
@@ -341,6 +367,7 @@ class Toplayici:
     def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam, durum=None):
         """rapor.txt yazar, ekrana özet basar. durum(): flag yoksa nerede kalındığı ve sıradaki adım"""
         k, o = self.ayir()
+        depo.yaz(self.depolar, self.klasor)
         try:
             dr = durum() if durum and not k else None
         except Exception as h:                          # kutu yazılamasa da rapor kaybolmasın

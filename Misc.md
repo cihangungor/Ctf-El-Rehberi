@@ -268,7 +268,13 @@ Ayrıca her satırın veya kelimenin **ilk harfini** yan yana oku.
 
 ## 6. Git deposu
 
-Silinen flag çoğu zaman geçmişte durur:
+Silinen flag çoğu zaman geçmişte durur. Önce [FlagLens](MyCtfTools/FlagLens/README.md)'e klasörü ver, geçmişi kendisi tarar:
+
+```bash
+flaglens quick . yarismaformati
+```
+
+Bütün geçmiş `flaglens_sonuc/git_gecmisi.txt` dosyasındadır. Elle bakmak için:
 
 ```bash
 git log --oneline --all

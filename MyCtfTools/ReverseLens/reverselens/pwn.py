@@ -193,6 +193,12 @@ class Kare:
                 if ad == "fgets":
                     arg = [arg[0], arg[2]] + arg[3:]
         self.cagri.append((a, ad, arg, korumali))
+        okuyan = {**SCANF, "sscanf": 1, "__isoc99_sscanf": 1, "__isoc23_sscanf": 1}
+        if ad in okuyan and arg[okuyan[ad]]:              # scanf("%p %zu", &adres, &boy): bu değişkenleri sen dolduruyorsun
+            n = okuyan[ad]
+            for j, x in enumerate([x for x in re.findall(r"%(?!%)(\*?)\d*(?:hh|h|ll|l|q|j|z|t)?(\[|[a-zA-Z])", _oku_scanf(k, arg[n])) if not x[0]]):
+                if x[1] in "pxXudi" and n + 1 + j < 6 and arg[n + 1 + j] and arg[n + 1 + j][0] == "y":
+                    self.mem[arg[n + 1 + j][1]] = ("verilen", j)
         for r in UCUCU if k.bit == 64 else UCUCU[:3]:   # 32 bitte esi, edi çağrıdan sonra değişmez
             self.reg.pop(r, None)
 
@@ -258,6 +264,13 @@ def karne(m, i, k, st):
             if ad in PRINTF and arg[PRINTF[ad]] and arg[PRINTF[ad]][0] == "y":
                 acik.append(f"FORMAT STRING: {ad}, yazdığın metni doğrudan basıyor ({yer}). Kodda printf(\"%s\", yazi) yerine printf(yazi) yazılmış")
                 tur.append("format")
+            v_ = lambda n: arg[n] and arg[n][0] == "verilen"
+            if ad in ("write", "send", "puts", "fwrite") and v_({"write": 1, "send": 1}.get(ad, 0)):
+                acik.append(f"İSTEDİĞİN ADRESİ OKUMA: {ad}, adresini senin yazdığın yerdeki belleği ekrana basıyor ({yer})")
+                tur.append("oku")
+            elif ad in ("read", "recv", "fgets", "gets", "memcpy", "strcpy", "fread") and v_({"read": 1, "recv": 1}.get(ad, 0)):
+                acik.append(f"İSTEDİĞİN ADRESE YAZMA: {ad}, senin yazdığın adrese veri koyuyor ({yer})")
+                tur.append("yaz")
             hedefler = []
             if ad in SCANF:
                 n = SCANF[ad]
@@ -378,6 +391,8 @@ def bp_li(st, f):
 
 
 def _tur(tur, kazan, k, canary):
+    if "yaz" in tur or "oku" in tur:
+        return "istediğin adresi " + ("okuma ve yazma" if "yaz" in tur and "oku" in tur else "yazma" if "yaz" in tur else "okuma"), "6"
     if "degisken" in tur and not kazan:
         return "komşu değişkeni değiştirme", "4.1"
     if "format" in tur and not ("tasma" in tur and not canary):

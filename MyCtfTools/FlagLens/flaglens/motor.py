@@ -12,9 +12,10 @@ import zipfile
 import zlib
 from pathlib import Path
 
+from . import aescoz
 from . import cozuculer as C
 from . import dagitik as D
-from . import dil, egri, harita
+from . import depo, dil, egri, harita
 from . import ilave as E
 from . import parcalar as P
 from . import parola, rsa, shamir
@@ -97,7 +98,11 @@ class Motor:
         self.dagitik = D.Dagitik(bicim)
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
         self.bitler = {}                            # uzun 0-1 dizileri
+        self.aes_hex = set()                             # AES anahtarı, iv veya şifreli metin olduğu anlaşılan hex'ler: hash değil
         self.anahtar_d, self.kucuk_d = [], []       # RSA anahtar dosyaları, onlarla şifrelenmiş olabilecek dosyalar
+        self.depolar = []                           # git depoları
+        self.gizliler = {}                          # görünmez karakterlerden çıkan okunur yazı
+        self.jwtler = {}                            # {token: [başlık, içerik, bulunan anahtar, dosya, satır]}
         self.kirilan = {}                           # {hash: (parola, tür)}
         self.ornekler = set()                       # sorunun flag biçimini anlatmak için yazdığı örnek
         self.egriler = []                           # eliptik eğri soruları: (dosya, sonuç)
@@ -374,8 +379,14 @@ class Motor:
     def yol_ekle(self, yol):
         p = Path(yol)
         if p.is_dir():
-            for kok, alt, dosya in os.walk(p):
-                alt[:] = sorted((a for a in alt if a not in ATLA and not a.startswith(SONUC_ADI)), key=P.dogal)
+            git = depo.bul(str(p))
+            for y in git:
+                d = depo.Depo(y)
+                self.depolar.append(d)
+                for ad, v in d.dosyalar():
+                    self.metin_ekle(v, ad, grupla=False)
+            for kok, alt, dosya in os.walk(p) if git != [str(p)] else ():
+                alt[:] = sorted((a for a in alt if a not in ATLA and not a.startswith(SONUC_ADI) and os.path.join(kok, a) not in git), key=P.dogal)
                 for d in sorted(dosya, key=P.dogal):
                     self.dosya_ekle(os.path.join(kok, d))
         else:
@@ -663,6 +674,14 @@ class Motor:
         except Exception:
             return
         with z:
+            if not i.zincir and not self.hedef:
+                try:
+                    for d in depo.zipten(z, str(i.dosya)):
+                        self.depolar.append(d)
+                        for ad, v in d.hazir:
+                            self.metin_ekle(v, ad, grupla=False)
+                except Exception:
+                    pass
             self.bak(z.comment, i, i.zincir + ("ZIP'in notu (comment)",))
             for u in z.infolist():
                 self.bak(u.filename.encode("utf-8", "replace") + b"\n" + u.comment, i, i.zincir + ("ZIP içindeki dosya adı veya notu",))
@@ -694,6 +713,10 @@ class Motor:
             for ad, c, y in P.unicode_hileleri(yazi) if i.tahmin == 0 or len(v) < 2000 else ():
                 self.cocuk(c, ad, i)
                 self.bak(c, i, i.zincir + (ad,))
+                if ad.startswith("Görünmez") and not i.tahmin and not self.hedef and len(self.gizliler) < 20:
+                    y = c.decode("utf-8", "replace").strip("\0 \r\n\t")
+                    if len(y) >= 4 and y.isprintable() and "\ufffd" not in y and (dil_puani(y) >= 0.35 or re.fullmatch(r"[\w:/.@?=&%+-]{6,}", y) and len(re.findall(r"[a-z]", y)) > len(y) * 0.4):
+                        self.gizliler.setdefault(y, (i.dosya, i.satir, i.zincir + (ad,)))
             self.dur()
             if b"<" in v and b">" in v:
                 self.gorunum(re.sub(rb"<[^<>\n]{1,500}>", b"", v), "HTML etiketlerini sil", i)
@@ -753,6 +776,16 @@ class Motor:
                     en = max((E.okunur(y), n, y) for n, y in ((n, s.encode().translate(t).decode("utf-8", "replace").strip()) for n, t in S.HARF_T[:26]))
                     if en[0] >= (0.68 if len(s) > 80 else 0.75) and len(self.okunanlar) < 60:
                         self.okunanlar.setdefault(en[2], (i.dosya, no, (en[1],)))
+        if not ikili and i.tahmin == 0 and len(yazi) < 5_000_000 and not self.hedef and aescoz.IZ.search(yazi):
+            for ad, c in aescoz.coz(yazi, list(self.onemli)[:300] + parola.YAYGIN):
+                self.aes_hex |= set(re.findall(r"\b[0-9a-fA-F]{32,128}\b", yazi))
+                self.bak(c, i, i.zincir + (ad,), b"")
+                self.cocuk(c, ad, i)
+                if yazdirilabilir(c) > 0.97 and not self.b.desen.search(c):
+                    self.okunanlar.setdefault(c.decode("utf-8", "replace").strip()[:3000], (i.dosya, i.satir, i.zincir + (ad,)))
+                self.dur()
+        if not ikili and "eyJ" in yazi and not self.hedef:
+            self.jwt_bak(yazi, i, kok)
         for ad, c in E.isaretli_sayilar(yazi):
             self.bak(c, i, i.zincir + (ad,))
             self.cocuk(c, ad, i)
@@ -927,6 +960,13 @@ class Motor:
                 self.sozcukler.setdefault(k.lower(), 1)
                 if len(self.sozcukler) >= sinir:
                     break
+
+    def jwt_bak(self, yazi, i, kok):
+        """JWT: içini okunur yaz, HS256 ise zayıf anahtarı dene"""
+        for m in parola.JWT.finditer(yazi):
+            r = parola.jwt_ac(m.group(0))
+            if r and m.group(0) not in self.jwtler and len(self.jwtler) < 50:
+                self.jwtler[m.group(0)] = [r[0], r[1], None, i.dosya, yazi.count("\n", 0, m.start()) + 1 if kok else i.satir]
 
     # ------------------------------------------------------------ 4) token'lar
     def tokenlari_coz(self, v, i, kok, ikili):
@@ -1227,6 +1267,8 @@ class Motor:
         """Anahtar dosyası ile şifreli dosya ayrı ayrı verilmiş olabilir"""
         v = i.v
         self.kucuk_d.append((i.dosya, v, i))
+        if b"-----ORTVA " in v:                         # anahtar ROT13 ile yazılmış
+            v = v.translate(S.HARF_T[12][1])
         if b"-----BEGIN " in v or v[:1] == b"\x30":
             for t, n, e, d in rsa.anahtar_dosyasi(v):
                 if n not in [x[2] for x in self.anahtar_d]:
@@ -1258,6 +1300,12 @@ class Motor:
 
     def hash_kir(self):
         """Dosyada yazan tuzsuz hash'ler: dosyadaki kelimeler, yaygın parolalar, varsa rockyou"""
+        if self.jwtler and not self.cozuldu_mu():
+            y = [t for t, r in self.jwtler.items() if r[0].get("alg", "")[:2] == "HS"][:5]
+            for t, a in parola.jwt_kir(y, list(self.sozcukler)[:5000] + list(self.onemli)[:2000], self.rockyou(10_000_000 if self.derin else 1_000_000)).items():
+                self.jwtler[t][2] = a
+        for x in self.aes_hex:
+            self.hashler.pop(x, None)
         h = [x for x in list(self.hashler)[:60] if parola.duz_mu(x) and any(x.encode() in v for v in list(self.veriler.values())[:300] if len(v) < 1_000_000)]
         if h and not self.cozuldu_mu():
             n = 14_000_000 if self.derin else 1_500_000

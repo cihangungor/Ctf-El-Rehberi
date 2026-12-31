@@ -39,6 +39,7 @@ class Taklit:
         self.ARG = ([X.UC_X86_REG_RCX, X.UC_X86_REG_RDX, X.UC_X86_REG_R8, X.UC_X86_REG_R9] if self.win else [X.UC_X86_REG_RDI, X.UC_X86_REG_RSI, X.UC_X86_REG_RDX, X.UC_X86_REG_RCX, X.UC_X86_REG_R8, X.UC_X86_REG_R9]) if self.x64 else []
         self.fonk, self.adlar = {}, {}              # sahte adres → (ad, işlev)
         self.sahte_son = SAHTE + 0x1000
+        self.sahte_ic = set()
         self.sahte_kod = {}
         dolu = set()
         for b in k.yukle:
@@ -134,8 +135,9 @@ class Taklit:
         if isinstance(stdcall, bytes):                  # hazır makine kodu
             self.sahte_son = a + (len(stdcall) + 15 & ~15)
             self.uc.mem_write(a, stdcall)
+            self.sahte_ic.update(range(a + 16, a + len(stdcall), 16))      # kodun içindeki 16'nın katı adresler giriş değildir
             return a
-        self.uc.mem_write(a, b"\xc2" + struct.pack("<H", 4 * stdcall) if stdcall else b"\xc3")
+        self.uc.mem_write(a, b"\xc2" + struct.pack("<H", 4 * stdcall) if stdcall and not self.x64 else b"\xc3")
         return a
 
     def _bagla(self):
@@ -348,7 +350,7 @@ class Taklit:
             return
         ad, f = self.fonk.get(a, ("?", None))
         if f is None and a not in self.fonk:
-            if a & 15 == 0 or a < SAHTE + 0x1000:
+            if a & 15 == 0 and a not in self.sahte_ic or a < SAHTE + 0x1000:
                 self._dur("bilinmeyen adres")
             return
         s = self.s

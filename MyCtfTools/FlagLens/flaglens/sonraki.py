@@ -65,6 +65,13 @@ def duz(s):
     return s.replace("`", "")
 
 
+def gizli_durum(gizliler):
+    y, (_, _, z) = max(gizliler.items(), key=lambda x: len(x[0]))
+    m = re.match(r"gh:([\w-]+)$|(?:https?://\S+)", y)
+    return Durum(YOL + 0.05, f"Yazının içinde görünmez karakterlerle saklanmış bir yazı buldum: {y[:300]}", "Bu yazı verdiğin flag biçiminde değil, sorunun sıradaki adımı olabilir",
+                 (f"gh: GitHub demek olabilir, aç: `https://github.com/{m.group(1)}`" if m.group(1) else f"Linki tarayıcıda aç: `{y}`") if m else "", "Yazıyı oku: parola, kullanıcı adı veya adres olabilir. Sorudaki kilitli dosyada ve sitede dene", uzun=False)
+
+
 def simdi(s):
     """En alttaki tek satır: birden çok komut varsa yalnızca ilki"""
     p = s.split("`")
@@ -141,8 +148,16 @@ def toplayicidan(t, notlar=True):
             c.append(Durum(YOL + 0.05, f"Gizli bir yazı buldum ({z[-1]}): {y[:160]}", "Bu yazı verdiğin flag biçiminde değil", "Yazıyı oku: cevabın kendisi, bir parola veya sıradaki ipucu olabilir. Flag formatını doğru yazdığını da kontrol et", f"Şifreli görünüyorsa sor: `flaglens identify '{y[:120]}'`" if "'" not in y else "Şifreli görünüyorsa flaglens identify ile sor"))
             break
     if getattr(t, "egriler", None):
-        from .egri import durum
-        c += [durum(r, t.klasor) for r in t.egriler]
+        from .egri import durum as egri_durum
+        c += [egri_durum(r, t.klasor) for r in t.egriler]
+    if getattr(t, "gizliler", None):
+        c.append(gizli_durum(t.gizliler))
+    if getattr(t, "jwtler", None):
+        from .parola import jwt_durum
+        c.append(jwt_durum(t.jwtler))
+    if getattr(t, "depolar", None):
+        from .depo import durum
+        c.append(durum(t.depolar, t.klasor))
     if getattr(t, "bozuk_qr", None):
         c.append(Durum(SON + 0.25, "Resimde bozuk veya süslenmiş bir QR kod buldum", "Kutuların bir kısmı okunmuyor, hata düzeltmesi yetmedi", f"Önce telefonunun kamerasıyla dene: `{t.bozuk_qr[0]}`", "Okunmazsa GIMP ile aç: Colors > Levels ile koyu kutuları siyah, geri kalan her yeri beyaz yap, sonra zbarimg ile oku (Stego.md, 7. bölüm)", f"Karelerden çıkardığım taslak (tam değil): {t.klasor}/gozle_bak/"))
     if any(ad.startswith("BU BİR RSA") for ad, _ in t.bilgi):

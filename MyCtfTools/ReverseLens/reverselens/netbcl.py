@@ -8,8 +8,10 @@ import re
 import struct
 
 from . import sifre
-from .netvm import AD, SARMA, Dizi, I8, Kutu, NetHata, Nesne, Ref, Temsil, daralt, w32
+from .netvm import AD, SARMA, Dizi, I8, Kutu, NetHata, Nesne, Ref, RvaRef, Temsil, daralt, w32
 from .sanal import Bitti
+
+AD_KISA = {**AD, **{v: v for v in AD.values()}}
 
 
 class Yb:
@@ -147,6 +149,16 @@ def yeni(vm, tip, a, p):
         vm.uret(y, vm.s.yer)
         return y
     o = Nesne(k)
+    if kisa in ("Span", "ReadOnlySpan", "Memory", "ReadOnlyMemory"):
+        if a and isinstance(a[0], RvaRef):
+            t = tip[tip.find("<") + 1:tip.rfind(">")] if "<" in tip else "byte"
+            return _hazir_veri(vm, a[0].alan, AD_KISA.get(t, t), a[1])
+        if a and isinstance(a[0], Ref):                 # tek öğeli aralık
+            return _tipli([a[0].al()], "object")
+        return _aralik_al(vm, *a)
+    if kisa == "DefaultInterpolatedStringHandler":
+        o.x = ""
+        return o
     if kisa == "StringBuilder":
         return Yb(a[0] if a and isinstance(a[0], str) else "")
     if kisa in ("List", "ArrayList", "Stack", "Queue", "LinkedList", "Collection"):
@@ -208,6 +220,17 @@ def yeni(vm, tip, a, p):
     elif kisa in ("Uri", "WebClient", "TcpClient", "Mutex", "Process", "ProcessStartInfo", "FileInfo", "HttpClient") and any(isinstance(x, str) for x in a):
         vm.s.olay.append((f"{kisa} oluşturma", " ".join(str(x) for x in a if isinstance(x, (str, int)))))
     return o
+
+
+def _hazir_veri(vm, alan, t, n=None):
+    """Dosyadaki hazır veriden dizi (boyu alanın türünden veya verilen sayıdan)"""
+    b = SARMA.get(t, (32, 1))[0] // 8 if t not in ("double", "float") else 8 if t == "double" else 4
+    if n is None:
+        M = vm.M
+        g, _ = M.sig_tip(M.blob(M.T[4][alan - 1][2]), 1)
+        n = next((x[1] for x in M.T.get(15, []) if M.tip.get(x[2]) == g), 0) // b or {"long": 8, "ulong": 8, "int": 4, "uint": 4, "short": 2, "byte": 1}.get(g, 0) // b
+    v = vm.M.k.rva(vm.M.fv.get(alan, 0), n * b)
+    return _tipli([struct.unpack("<d" if b == 8 else "<f", v[i:i + b])[0] if t in ("double", "float") else daralt(int.from_bytes(v[i:i + b], "little"), t) for i in range(0, len(v) - b + 1, b)], t)
 
 
 def _by(x):
@@ -317,11 +340,147 @@ def _tur_adi(vm, x):
     return "object"
 
 
+class Aralik(Dizi):
+    """Span / Memory: başka bir dizinin bir bölümü. Yazılanlar asıl diziye de gider."""
+    asil, bas = None, 0
+
+
+def _aralik_al(vm, x, b=0, n=None):
+    if x is None:
+        return _tipli([], "object")
+    if isinstance(x, str):
+        return _tipli([ord(c) for c in (x[b:] if n is None else x[b:b + n])], "char")
+    if isinstance(x, Nesne) and isinstance(x.x, list):
+        if not isinstance(x.x, Dizi):
+            x.x = Dizi(x.x)
+        x = x.x
+    if b == 0 and (n is None or n == len(x)):
+        return x
+    n = len(x) - b if n is None else n
+    if b < 0 or n < 0 or b + n > len(x):
+        vm.hata("System.ArgumentOutOfRangeException", "Specified argument was out of the range of valid values.")
+    y = Aralik(x[b:b + n])
+    y.tip = x.tip
+    y.asil, y.bas = (x.asil, x.bas + b) if isinstance(x, Aralik) else (x, b)
+    return y
+
+
+def _tipli(v, t):
+    y = Dizi(v)
+    y.tip = t
+    return y
+
+
+def _yaz(d, i, x):
+    d[i] = daralt(x, d.tip)
+    if isinstance(d, Aralik):
+        d.asil[d.bas + i] = d[i]
+
+
+def _span(vm, kisa, ad, o, a, p, yer, tip):
+    if kisa == "CollectionsMarshal":
+        if ad == "SetCount":
+            x = a[0].x if isinstance(a[0].x, Dizi) else Dizi(a[0].x)
+            z = vm.sifir(vm.genel[0]) if vm.genel else None
+            x[:] = (x + [z] * min(max(0, a[1] - len(x)), 5_000_000))[:a[1]]
+            a[0].x = x
+            return None
+        return _aralik_al(vm, a[0])
+    if kisa == "MemoryExtensions" or ad in ("op_Implicit", "op_Explicit"):
+        if ad in ("AsSpan", "AsMemory", "op_Implicit", "op_Explicit"):
+            return _aralik_al(vm, *a[:3])
+        o, a = a[0], a[1:]
+        o = _aralik_al(vm, o)
+        if ad in ("SequenceEqual", "Equals", "StartsWith", "EndsWith"):
+            b = _aralik_al(vm, a[0])
+            if o.tip == "char":
+                x, y = ("".join(map(chr, q)) for q in (o, b))
+                return int(_yazi(vm, ad if ad != "SequenceEqual" else "Equals", x, [y], ["string"], yer) or 0)
+            x = o[:len(b)] if ad == "StartsWith" else o[len(o) - len(b):] if ad == "EndsWith" else o
+            if all(isinstance(q, int) for q in x + b):
+                vm.kiyas(ba(x), ba(b), yer)
+            return int(list(x) == list(b))
+        if ad == "Reverse":
+            for i, x in enumerate(list(o)[::-1]):
+                _yaz(o, i, x)
+            return None
+        if ad in ("Contains", "IndexOf", "LastIndexOf"):
+            x = a[0]
+            i = next((i for i in (range(len(o)) if ad != "LastIndexOf" else range(len(o) - 1, -1, -1)) if (o[i] == x if not isinstance(x, list) else o[i:i + len(x)] == x)), -1)
+            return int(i >= 0) if ad == "Contains" else i
+        if ad in ("Trim", "TrimStart", "TrimEnd") and o.tip == "char":
+            x = "".join(map(chr, o))
+            return _aralik_al(vm, x.strip() if ad == "Trim" else x.lstrip() if ad == "TrimStart" else x.rstrip())
+        if ad in ("ToUpper", "ToLower", "ToUpperInvariant", "ToLowerInvariant") and o.tip == "char":
+            for i, x in enumerate(o):
+                _yaz(a[0], i, ord((chr(x).upper() if "Upper" in ad else chr(x).lower())[0]))
+            return len(o)
+        return None
+    if ad in ("get_Empty",):
+        return _tipli([], "object")
+    o = o if isinstance(o, list) else _aralik_al(vm, o)
+    if ad in ("get_Item", "GetPinnableReference"):
+        i = a[0] if a else 0
+        if not 0 <= i < len(o):
+            vm.hata("System.IndexOutOfRangeException", "Index was outside the bounds of the array.")
+        return Ref(lambda: o[i], lambda x: _yaz(o, i, x))
+    if ad in ("get_Length",):
+        return len(o)
+    if ad == "get_IsEmpty":
+        return int(not o)
+    if ad == "get_Span":
+        return o
+    if ad == "Slice":
+        return _aralik_al(vm, o, *a)
+    if ad == "ToArray":
+        y = _tipli(o, o.tip)
+        vm.don(y, yer)
+        return y
+    if ad == "ToString":
+        return "".join(map(chr, o)) if o.tip == "char" else "System.Span"
+    if ad in ("CopyTo", "TryCopyTo"):
+        for i, x in enumerate(o):
+            _yaz(a[0], i, x)
+        return 1
+    if ad in ("Fill", "Clear"):
+        for i in range(len(o)):
+            _yaz(o, i, a[0] if ad == "Fill" else vm.sifir(o.tip) if o.tip else 0)
+        return None
+    if ad == "GetEnumerator":
+        n = Nesne("SpanGezgin")
+        n.x = Gezgin(o)
+        return n
+    if ad in ("op_Equality", "op_Inequality"):
+        return int((a[0] == a[1]) == (ad == "op_Equality"))
+    return None
+
+
 def cagir(vm, tip, ad, o, a, p, donus):
     s = vm.s
     k = tip.split("<")[0].split("`")[0]
     kisa = k.rsplit(".", 1)[-1].split("/")[-1]
     yer = s.yer
+    if isinstance(o, Nesne) and o.tip == "SpanGezgin":
+        g = o.x
+        if ad == "MoveNext":
+            g.k += 1
+            return int(g.k < len(g.l))
+        i = g.k
+        return Ref(lambda: g.l[i], lambda x: _yaz(g.l, i, x)) if ad == "get_Current" else None
+    if kisa in ("Span", "ReadOnlySpan", "Memory", "ReadOnlyMemory", "MemoryExtensions", "CollectionsMarshal"):
+        return _span(vm, kisa, ad, o, a, p, yer, tip)
+    if kisa == "DefaultInterpolatedStringHandler":      # $"... {x} ..."
+        if ad == "AppendLiteral":
+            o.x += a[0] or ""
+        elif ad == "AppendFormatted":
+            x, t = a[0], vm.genel[0] if vm.genel else p[0]
+            y = "".join(map(chr, x)) if isinstance(x, Dizi) and x.tip == "char" else yz(vm, x, AD_KISA.get(t, t), next((q for q in a[1:] if isinstance(q, str)), ""))
+            n = next((q for q in a[1:] if isinstance(q, int)), 0)
+            o.x += y.rjust(n) if n >= 0 else y.ljust(-n)
+        elif ad in ("ToStringAndClear", "ToString"):
+            vm.uret(o.x, yer)
+            return o.x
+        return None
     # ---------------- derleme (assembly), çalışırken üretilen kod
     if ad in ("GetExecutingAssembly", "GetCallingAssembly", "GetEntryAssembly") and (kisa == "Assembly"):
         return vm.__dict__.setdefault("_derleme", Nesne("System.Reflection.Assembly"))
@@ -511,6 +670,10 @@ def cagir(vm, tip, ad, o, a, p, donus):
                 d[i] = daralt(int.from_bytes(q, "little"), t) if t in SARMA else struct.unpack("<d" if b == 8 else "<f", q)[0]
         elif ad == "GetHashCode":
             return 1
+        elif ad == "CreateSpan" and isinstance(a[0], tuple):
+            return _hazir_veri(vm, a[0][1] & 0xFFFFFF, vm.genel[0] if vm.genel else "byte")
+        elif ad == "GetSubArray":
+            return _tipli(a[0][a[1].d["b"].x[0]:], a[0].tip) if isinstance(a[1], Nesne) and "b" in a[1].d else a[0]
         return None
     if kisa == "Array" or isinstance(o, Dizi) and ad in ("get_Length", "GetLength", "Clone", "CopyTo", "GetValue", "SetValue", "get_Rank", "GetUpperBound", "get_LongLength", "get_Count", "GetEnumerator", "get_Item", "set_Item", "Get", "Set"):
         return _dizi(vm, ad, o, a, yer)

@@ -10,7 +10,7 @@ SAYI = [73519462, 61840297, 58276134, 49317582]
 HARF = bytes(b"_{}abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?@-+=.,:;#$%&*()/ <>[]^~|'\"\\`")
 AYRI = HARF[6:65] + HARF[3:6] + b"!?@-+=.,:;#$&*()/<>[]^~|"
 OLUMLU = re.compile(rb"(?i)congrat|correct|tebrik|do[gG\xc4][\x9f\xf0r]?r?u|success|ba[sS\xc5][\x9f\xfe]?ar|granted|welcome|well done|good job|nice|you (?:win|got|did|made|solved)|kazand|accept|valid|unlock|perfect|bravo|w00t|woohoo|hooray|nailed|solved|authenticated|(?:that's|is) (?:right|it)|here'?s? (?:is |are )?(?:your|the) (?:flag|prize|reward)|a[cC\xc3][\xa7]?ild|aferin|bravo|helal|\bbulundu\b|(?:c|\xc3\xa7|\xe7)(?:o|\xc3\xb6|\xf6)z(?:u|\xc3\xbc|\xfc)ld(?:u|\xc3\xbc|\xfc)|defused|next (?:stage|level|phase)")
-OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekrar|try again|yeniden|nope|olmad|ba[sS\xc5][\x9f\xfe]?ar[iI\xc4][\xb1]?s|bad |error|de[gG\xc4][\x9f]?il|reddedil|not |sorry|maalesef|denied|reject|\blocked|try harder|lose\b|lost\b|nah\b|\bno[!.]|who are you|go away|too (?:short|long|bad)|falsch|mauvais|errado|ge[cC\xc3][\xa7]?ersiz")
+OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekrar|try again|yeniden|nope|olmad|ba[sS\xc5][\x9f\xfe]?ar[iI\xc4][\xb1]?s|bad |error|de[gG\xc4][\x9f]?il|reddedil|not |sorry|maalesef|denied|reject|\blocked|try harder|lose\b|lost\b|nah\b|\bno[!.]|who are you|go away|too (?:short|long|bad)|unknown command|bilinmeyen|unrecognized|desteklenm|falsch|mauvais|errado|ge[cC\xc3][\xa7]?ersiz")
 
 
 class Cozucu:
@@ -140,6 +140,8 @@ class Cozucu:
                 t.ana_surec = False
         self.nasil0 = "programı sanal işlemcide yürüt"
         self.bak(s, self.nasil0, ISARET)
+        if not self.vm and getattr(t, "kimlik_izi", None) and not self.bulunan:
+            self.kimlik_coz()
         if s.neden.startswith(("geçersiz", "durdu")):
             self.not_.append(f"yürütme yarıda kaldı: {s.neden}, {self.yer_ad(s.yer)}")
         a = self.kos((), [], izle=True)                 # girdisiz
@@ -191,6 +193,62 @@ class Cozucu:
             self.deger_yaz()
         if not self.bulunan and self.vakit():
             self.ters_cevir()
+
+    KIM = {"seri": "disk seri numarası", "kullanici": "Windows kullanıcı adı", "bilgisayar": "bilgisayar adı"}
+
+    def kimlik_coz(self):
+        """Program yalnızca belli bir bilgisayarda çalışıyor (HWID): beklenen seri numarasını, kullanıcı adını karşılaştırmalardan bul"""
+        t, asil = self.t, dict(self.t.kimlik)
+        deg = set()
+        for _ in range(80):
+            if not self.vakit():
+                break
+            s = self.kos(ISARET, [ISARET[0]], izle=True)
+            seri = t.kimlik["seri"]
+            yeni = None
+            for _, a, b, _ in s.kiyas[::-1]:            # strcmp(kullanıcı, "beklenen")
+                for x, y in ((a, b), (b, a)):
+                    x, y = x.replace(b"\0", b""), y.replace(b"\0", b"")
+                    if x != y:
+                        yeni = next(((k, y) for k in ("kullanici", "bilgisayar") if x.lower() == t.kimlik[k].lower() and 1 <= len(y) <= 60), None) or next((("seri", int(y, 16)) for f in ("%08x", "%x") if x.lower() == (f % seri).encode() and re.fullmatch(rb"[0-9a-fA-F]{1,8}", y)), None)
+                    if yeni:
+                        break
+                if yeni:
+                    break
+            for _, a, b, n in s.cmp[::-1] if not yeni else ():
+                if a == b:
+                    continue
+                for x, y in ((a, b), (b, a)):
+                    if x == seri and n == 32:
+                        yeni = ("seri", y)
+                    elif 32 < x < 127 and 32 < y < 127:
+                        h = "%08x" % seri
+                        c = chr(x).lower()
+                        if "seri" in t.kimlik_izi and h.count(c) >= 1 and chr(y).lower() in "0123456789abcdef":
+                            j = next((j for j in range(8) if h[j] == c and ("seri", j) not in deg), -1)
+                            if j >= 0:
+                                deg.add(("seri", j))
+                                yeni = ("seri", int(h[:j] + chr(y).lower() + h[j + 1:], 16))
+                        for k in ("kullanici", "bilgisayar") if not yeni else ():
+                            w = t.kimlik[k]
+                            j = next((j for j in range(len(w)) if w[j] == x and (k, j) not in deg), -1)
+                            if k in t.kimlik_izi and j >= 0:
+                                deg.add((k, j))
+                                yeni = (k, w[:j] + bytes([y]) + w[j + 1:])
+                                break
+                    if yeni:
+                        break
+                if yeni:
+                    break
+            if not yeni:
+                break
+            t.kimlik[yeni[0]] = yeni[1]
+            nasil = "programı beklediği bilgisayardaymış gibi yürüt (" + ", ".join(f"{self.KIM[k]} {'%08X' % t.kimlik[k] if k == 'seri' else t.kimlik[k].decode('latin-1')}" for k in t.kimlik if t.kimlik[k] != asil[k]) + ")"
+            if self.bak(self.kos(ISARET, [ISARET[0]]), nasil, ISARET):
+                self.m.r.ekle("BEKLENEN BİLGİSAYAR", f"{self.i.kisa()}: " + nasil[nasil.index("(") + 1:-1])
+                return
+        if deg or t.kimlik != asil:
+            t.kimlik = asil
 
     def _sansa_bagli(self, yeni):
         """rand() ile seçilen denetimlerden yalnızca biri mi geçildi?"""
@@ -286,7 +344,7 @@ class Cozucu:
             self.kabul.append(("yazı", on, bytes(s.cikti).strip()[-300:]))
 
     def _ara_girdi(self):
-        for f in (self.yazi_ogren, self.sayi_ogren, self.cizge_dene, self.harf_harf):
+        for f in (self.yazi_ogren, self.sayi_ogren, self.cizge_dene, self.harf_harf) if not getattr(self.m, "rust", False) else (self.yazi_ogren, self.sayi_ogren, self.harf_harf, self.cizge_dene):
             if self.bulunan and not self.uzun or not self.vakit() or self.kabul or self.agir > 0.3 and f != self.yazi_ogren:
                 break
             f()
@@ -606,6 +664,10 @@ class Cozucu:
                 p += 1
         for ad, x, y, _ in s.kiyas:
             p += sum(q == r for q, r in zip(x, y)) * 2
+            k = 0                                       # her harf bir öncekine bağlıysa (zincir) sonraki eşitlikler rastlantıdır: baştan tutan kısım önemli
+            while k < min(len(x), len(y)) and x[k] == y[k]:
+                k += 1
+            p += 10 * k
         return p
 
     def harf_harf(self):
@@ -691,8 +753,16 @@ class Cozucu:
                 for p, q in ((x, y), (y, x)):
                     if p in (n, n + 1) and 2 < q < 200:
                         c.setdefault((a, q, p - n), set()).add(n)
-        u = [q - ek for (a, q, ek), s in c.items() if len(s) == 3]
-        return list(dict.fromkeys(u)) or None
+        u = list(dict.fromkeys(q - ek for (a, q, ek), s in c.items() if len(s) == 3))
+        if len(u) > 3:                                  # çok aday var (Rust, C++): programı yeni bir yere götüren boy önce
+            r = {n: kos((b"Qw7zKx1Jd4pVn2Hm9tRb3Gs6fLc5" * 8)[:n]) for n in u[:40] if n > 0}
+            say = {}
+            for s in r.values():
+                for b in s.blok:
+                    say[b] = say.get(b, 0) + 1
+            en = min((len(s.kiyas) for s in r.values()), default=0)
+            u = sorted(r, key=lambda n: (-(len(r[n].kiyas) > en), -sum(say[b] == 1 for b in r[n].blok)))
+        return u or None
 
     def _dongu(self, A, B, kos):
         """Uzunluk denetimi yoksa: girdiye bağlı karşılaştırma kaç kez yapılıyor, sayaç kaça kadar gidiyor?"""
@@ -748,7 +818,10 @@ class Cozucu:
                         w[i] = q
                         if not belli[i] and (i, q) not in sayac:
                             sayac[(i, q)] = 1
-                            if self._puan(kos(bytes(w)), n) > self._puan(s, n) or len(kos(bytes(w)).blok) > len(s.blok):
+                            z = kos(bytes(w))
+                            if len(z.kiyas) < len(s.kiyas) or q == 32 and i in (0, n - 1):
+                                continue                # baştaki ve sondaki boşluğu silen kod (trim): harf denetimi değil
+                            if self._puan(z, n) > self._puan(s, n) or len(z.blok) > len(s.blok):
                                 dogru[i], belli[i], yeni = q, True, True
             if not yeni:
                 break

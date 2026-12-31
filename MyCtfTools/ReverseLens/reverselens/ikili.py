@@ -441,6 +441,9 @@ def tani(k):
     if not paket and k.tur == "PE" and k.bolum and not len(k.bolum[0].veri) and upx_pe(v):
         paket = "UPX"
     dil = ".NET (C#, VB.NET)" if k.tur == "PE" and k.net else next((ad for d, ad in DIL if re.search(d, v)), "")
+    from . import tekdosya
+    if k.tur in ("PE", "ELF") and not getattr(k, "net", None) and tekdosya.bas(v) is not None:
+        return ".NET (C#, VB.NET), tek dosya" if tekdosya.bas(v) else ".NET başlatıcısı (asıl program .dll dosyasında)", "", paket
     der = ""
     m = re.search(rb"(GCC: \([^)\0]{1,80}\) [\d.]+[^\0]{0,40}|clang version [\d.]+[^\0]{0,40}|Apple clang version [^\0]{0,60})", v)
     if m:

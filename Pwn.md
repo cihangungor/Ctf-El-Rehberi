@@ -226,6 +226,7 @@ Aşağıdaki türler için `pwntools` ile kısa bir betik gerekir. Son sütunda,
 | `PIE enabled` ve format string | önce adres sızdırma | `leak pie format string ctf` | [08](https://github.com/cihangungor/CTF/tree/main/pwn/binary_exploitation_101/08-leak_pie_ret2libc) |
 | Format string, `Partial RELRO` | GOT değiştirme | `got overwrite format string` | [09](https://github.com/cihangungor/CTF/tree/main/pwn/binary_exploitation_101/09-overwriting_got) |
 | `Canary found` ve format string | canary okuma | `bypass canary format string` | [10](https://github.com/cihangungor/CTF/tree/main/pwn/binary_exploitation_101/10-bypassing_canaries) |
+| Program adres ve boy soruyor, oraya yazıyor veya oradan okuyor | istediğin adresi okuma / yazma | `arbitrary read write ctf` | [pwn.college](https://pwn.college/) |
 | `malloc`, `free` ve menü var | heap | `heap ctf use after free` | [how2heap](https://github.com/shellphish/how2heap) |
 
 Bu örnekleri **yarışmadan önce** bilgisayarına indir: `git clone https://github.com/cihangungor/CTF`

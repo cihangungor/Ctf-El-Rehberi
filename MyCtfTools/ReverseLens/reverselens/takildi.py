@@ -32,6 +32,9 @@ def adaylar(m, rapor):
     s = next((x for x in el if "Zararlı yazılım gibi" in x), None)
     if s:
         c.append(Durum(YOL + 0.4, "Program zararlı yazılım gibi davranıyor", "Bu tür sorularda flag çoğu zaman programın içinde yazmaz, C2 adresi gibi bir bilgi sorulur", "ZararliLens ile incele: `" + s.split(": ", 1)[-1] + "`"))
+    f = any(v[:4] == b"\x7fELF" or v[:2] == b"MZ" for _, v in m.dosyalar if b"flag.txt" in v)
+    if f and not any(y.replace("\\", "/").endswith("flag.txt") for y, _ in m.dosyalar):
+        c.append(Durum(YOL + 0.55, "Programın flag'i flag.txt dosyasından okuduğunu buldum", "O dosya sunucuda, sana verilen dosyalar arasında yok. Araç sunucuya bağlanmaz", "Sanal makinede programın yanına deneme dosyası koy: `echo 'flag{deneme}' > flag.txt`", "Programı çalıştır, hangi girdide deneme flag'ini gösterdiğini bul. Koşulu Ghidra'da oku: Reverse.md, 6. bölüm", "Aynı girdiyi sunucuya gönder: `nc adres port`", uzun=False))
     if any("oyuna benziyor" in x for x in el):
         c.append(Durum(YOL + 0.45, "Programın bir oyun olduğunu buldum", "Skoru veya canı değiştirerek flag çıkaramadım", "Cheat Engine ile skor, can veya altın değerini bul ve yükselt: Reverse.md, 9. bölüm"))
     k = al("KARŞILAŞTIRILAN DEĞERLER")

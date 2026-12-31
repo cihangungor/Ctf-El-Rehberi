@@ -702,7 +702,7 @@ ffuf -w sayilar.txt -u 'http://challenge.site/profil?id=FUZZ' -b 'session=CEREZI
 
 ### `eyJ` ile başlıyor, iki nokta var: JWT
 
-1. CyberChef `JWT Decode` ile oku. Flag doğrudan içinde olabilir.
+1. CyberChef `JWT Decode` ile oku. Flag doğrudan içinde olabilir. İnternet yoksa jetonu `jwt.txt` dosyasına kaydet: `flaglens quick jwt.txt yarismaformati` (zayıf imza anahtarını da dener).
 2. `"admin": false`, `"user": "ali"` gibi bir alan varsa değiştir. Önce **imzasız** dene: CyberChef `JWT Sign` → algoritma `None` → çıkanı çereze yapıştır. Sonunda nokta kaldığından emin ol.
 3. Olmadıysa gizli anahtarı kır:
 

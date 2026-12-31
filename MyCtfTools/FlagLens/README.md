@@ -142,6 +142,9 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
 | RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, çok sayıda asaldan oluşan n, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, n = p³, verilen p, q, d, `p+q` veya `p^q` |
 | RSA dosyaları | Anahtar (`.pem`, `.pub`), site sertifikası (`.crt`) veya özel anahtar ile şifreli dosyayı (`flag.enc`) aynı klasöre koy, klasörü ver. İkisini kendisi eşleştirir |
+| AES | Anahtar aynı dosyada yazıyorsa çözer: web sayfasının JavaScript kodu, Python kodu, `key = ...` satırları, `U2FsdGVkX1` ile başlayan metin (CryptoJS, OpenSSL). CBC, ECB, CTR ve GCM |
+| JWT (`eyJ...`) | İçini okur, zayıf imza anahtarını yaygın parolalarla bulur |
+| Git deposu | `.git` klasörünü (zip içinde de olabilir) okur: silinen dosyalar, eski sürümler, kayıt mesajları, diğer dallar. `git` kurulu olmasa da çalışır |
 | Eliptik eğri | `y^2 = x^3 + ...` ve noktalar yazıyorsa: gizli sayıyı ve ECDH ortak anahtarını bulur. Eğri küçükse veya bilinen bir zayıflığı varsa kırılır. Yazılmamış `p` ve `b` değerlerini noktalardan hesaplar |
 | Hash | MD5, SHA-1, SHA-256, SHA-512: dosyadaki kelimeleri ve yaygın parolaları dener. `$zip2$`, `$6$` gibi parola özetlerini tanır, hazır `john` komutunu yazar |
 | Sayı dizisi | "Her 3 sayıdan birini al, 123'e bölümünden kalana bak" gibi kurallar: adımı ve böleni kendisi bulur |
@@ -160,7 +163,7 @@ Hiçbir araç her flag'i bulamaz. Şunlar için ilgili kategorinin rehberine ge�
 
 - Resmin, sesin veya videonun **içine** gizlenmiş veri (LSB, steghide, spektrogram)
 - Parolalı ZIP, RAR, 7z (parolalı dosya görürse söyler, [StegoLens](../StegoLens/README.md) dener)
-- AES gibi anahtarı bilinmeyen modern şifreler
+- Anahtarı dosyada yazmayan AES gibi modern şifreler
 - Zor RSA: RSA olduğunu söyler, `flaglens_sonuc/rsactftool.sh` dosyasına hazır RsaCtfTool komutunu yazar. Çalıştır: `bash flaglens_sonuc/rsactftool.sh`
 - Üzerinde numara veya `stmctf{` / `}` gibi bir işaret olmayan **orta** parçalar, uzun bir raporun içindeyse
 - Uzun ve hiçbir listede geçmeyen anahtarla yapılmış Vigenere veya XOR. Bazen anahtarın başını bulup yazar

@@ -41,6 +41,7 @@
 | `tftp_dosya.pcap` | `STMCTF{tftp_dosya}` | TFTP ile aktarılan dosya: gizli.bin |
 | `tls_anahtarli` | `STMCTF{tls_anahtarli}` | TLS şifresini anahtarla aç (6. konuşma) |
 | `ttl_harf.pcap` | `STMCTF{ttl_harf}` | Paketlerin TTL değeri sırayla oku |
+| `rsa_anahtari_yakalandi.pcap` | `STMCTF{rsa_anahtari_yakalandi}` | Siteye gönderilen veri Base64 + ROT13 ile saklanmış özel anahtar. 4444 portundaki mesaj onunla çözülür (RSA, OAEP) |
 | `uc_protokol.pcap` | `STMCTF{uc_protokol}` | Parçaları çöz: Base64  →  Numaralı parçaları sıraya dizip birleştir |
 | `udp_resim.pcap` | `STMCTF{udp_resim}` | UDP paketlerindeki veriyi birleştir  →  QR kodu oku |
 | `udp_sirasiz.pcap` | `STMCTF{udp_sirasiz}` | UDP verisinin içindeki PNG dosyası  →  LSB: b1,rgb,msb,xy |

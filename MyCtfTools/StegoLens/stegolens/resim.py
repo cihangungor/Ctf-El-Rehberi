@@ -439,7 +439,7 @@ def izgara_bak(m, i, a):
             m.durum(f"{i.kisa()}: bozuk QR kod onarıldı")
             m.metin(q[1], i, q[0], "QR kodu oku")
         else:
-            q = kare.qr_izgara(r, 1)
+            q = [x for x in kare.qr_izgara(r, 1) if x[5] >= 2 or (x[3] < 40).mean() > 0.7]     # köşe işareti yoksa ve kutuların içi düz renk değilse QR'a benzeyen bir desendir
             if q:
                 m.t.bak(m.t.yaz(os.path.join("gozle_bak", f"{i.guvenli().rsplit('.', 1)[0]}_qr_taslagi.png"), _png(Image.fromarray(kare.temiz(q[0][2])))), f"{i.kisa()}: resimdeki bozuk QR kodun taslağı", 40)
                 m.t.bozuk_qr.append(i.yol or i.yer)

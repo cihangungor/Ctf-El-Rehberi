@@ -285,6 +285,10 @@ Key  : 0123456789abcdef
 IV   : 0000000000000000
 ```
 
+**Önce dene:** yukarıdaki gibi üç satırı `aes.txt` dosyasına yaz (veya anahtarın geçtiği kod dosyasını ver): `flaglens quick aes.txt yarismaformati`
+
+Elle:
+
 1. CyberChef'te `AES Decrypt` ekle, `Key` ve `IV` kutularını doldur.
 2. İkisinin de yanındaki listeyi **`UTF8`** yap. Olmazsa `Hex` dene.
 3. `Mode` olarak `CBC` seç. IV verilmediyse `ECB` dene.

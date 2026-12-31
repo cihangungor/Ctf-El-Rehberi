@@ -7,6 +7,7 @@ import time
 
 from PIL import Image
 
+from flaglens import depo
 from flaglens.bicim import sahte as fr_sahte
 
 from . import belge, resim, ses, video, yapi
@@ -94,7 +95,7 @@ class Motor:
             return
         if len(self.t.cikan) < 400 and (t or goster or len(v) < 5_000_000):
             a, son = os.path.splitext(guvenli(ad)) if ad else (i.guvenli().split(".")[0] + ("_onarilmis" if onarim else "_icinden"), "")
-            y.yol = self.t.yaz(os.path.join("cikan_dosyalar", a + ("." + yapi.UZANTI.get(t, t) if t else son or ".bin")), v)
+            y.yol = self.t.yaz(os.path.join("cikan_dosyalar", a + (son if son.lower() in (".dll", ".sys", ".scr", ".ocx", ".drv", ".jar", ".apk", ".docx", ".xlsx", ".pptx") and t in ("exe", "zip") else "." + yapi.UZANTI.get(t, t) if t else son or ".bin")), v)
             self.t.cikan.append((y.yol, i.yer, z))
             if t in yapi.RESIM and (goster or onarim):
                 self.t.bak(y.yol, z[-1], goster or 96)
@@ -156,8 +157,13 @@ class Motor:
 
     def yol_ekle(self, yol):
         if os.path.isdir(yol):
-            for kok, alt, ds in os.walk(yol):
-                alt[:] = sorted(a for a in alt if a not in ATLA and not a.startswith((SONUC, "flaglens_sonuc", "networklens_sonuc")))
+            git = depo.bul(yol)
+            for y in git:
+                d = depo.Depo(y)
+                self.t.depolar.append(d)
+                self.dosyalar += d.dosyalar()
+            for kok, alt, ds in os.walk(yol) if git != [yol] else ():
+                alt[:] = sorted(a for a in alt if a not in ATLA and os.path.join(kok, a) not in git and not a.startswith((SONUC, "flaglens_sonuc", "networklens_sonuc")))
                 for d in sorted(ds):
                     self._oku(os.path.join(kok, d))
         else:

@@ -86,6 +86,7 @@
 | `SESMORS.wav` | `STMCTF{SESMORS}` | Mors sesini çöz |
 | `SESMORSGURULTU.wav` | `STMCTF{SESMORSGURULTU}` | Mors sesini çöz |
 | `soluk_yazi.png` | `STMCTF{soluk_yazi}` | Şuna bak: zemin rengine çok yakın renkle yazılanlar  →  Resimdeki yazıyı oku (OCR) |
+| `steghide_base64_parola.jpg` | `STMCTF{steghide_base64_parola}` | steghide ile çıkar. Parola resmin `Artist` bilgisinde Base64 ile yazılı (`Mor_Kedi!77`) |
 | `steghide_bos.jpg` | `STMCTF{steghide_bos}` | steghide ile çıkar (parola boş) |
 | `steghide_ipucu.jpg` | `STMCTF{steghide_ipucu}` | steghide ile çıkar (parola '?', dosyadaki kelimeler) |
 | `steghide_rockyou.jpg` | `STMCTF{steghide_rockyou}` | steghide ile çıkar (parola '?', rockyou) |
