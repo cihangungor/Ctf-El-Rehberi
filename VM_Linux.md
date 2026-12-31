@@ -12,7 +12,7 @@ Sana `.ova` veya `.vmdk` uzantılı bir sanal makine verilir. Onu açar, Kali'de
 - [ ] [2. Kali ile aynı ağa koy](#2-kali-ile-aynı-ağa-koy)
 - [ ] [3. IP adresini bul](#3-ip-adresini-bul)
 - [ ] [4. Açık kapılara bak](#4-açık-kapılara-bak)
-- [ ] [5. İçeri gir](#5-içeri-gir)
+- [ ] [5. İçeri gir](#5-makineye-gir)
 - [ ] [6. Root ol](#6-root-ol)
 
 ## 1. Makineyi aç
@@ -142,7 +142,7 @@ gobuster dir -u http://10.0.2.5 -w /usr/share/wordlists/dirb/common.txt -x php,t
 
 Komut çalıştırabildiysen veya dosya yükleyebildiysen → [Reverse shell](ReverseShell.md)
 
-## 5. İçeri gir
+## 5. Makineye gir
 
 | Elindeki | Yap |
 |---|---|

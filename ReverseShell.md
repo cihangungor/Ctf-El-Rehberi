@@ -12,7 +12,7 @@ Sitede komut çalıştırabiliyorsun veya dosya yükleyebiliyorsun, şimdi makin
 - [ ] [2. Dinlemeye başla](#2-dinlemeye-başla)
 - [ ] [3. Bağlantıyı başlat](#3-bağlantıyı-başlat): elindekine göre seç
 - [ ] [4. Terminali düzelt](#4-terminali-düzelt)
-- [ ] [5. Flag'i al, yetki yükselt](#5-içeridesin-sırada-ne-var)
+- [ ] [5. Flag'i al, yetki yükselt](#5-artık-içeridesin-sırada-ne-var)
 
 ## 1. Kendi IP adresini öğren
 
@@ -122,7 +122,7 @@ python3 -c 'import pty; pty.spawn("/bin/bash")'
 2. `stty raw -echo; fg` yaz, `Enter`'a iki kez bas.
 3. `export TERM=xterm` yaz.
 
-## 5. İçeridesin, sırada ne var?
+## 5. Artık içeridesin, sırada ne var?
 
 ```bash
 whoami

@@ -10,8 +10,8 @@ Sana Windows kurulu bir sanal makine verilir. Onu açar, Kali'den bulur, içeri 
 
 - [ ] [1. Makineyi aç ve bul](#1-makineyi-aç-ve-bul)
 - [ ] [2. Açık kapılara bak](#2-açık-kapılara-bak)
-- [ ] [3. İçeri gir](#3-içeri-gir)
-- [ ] [4. İlk flag'i al](#4-ilk-flagi-al)
+- [ ] [3. İçeri gir](#3-makineye-gir)
+- [ ] [4. İlk flag'i al](#4-birinci-flagi-al)
 - [ ] [5. Administrator ol](#5-administrator-ol)
 
 ## 1. Makineyi aç ve bul
@@ -58,8 +58,8 @@ nmap -Pn -sC -sV -p- 10.0.2.5
 | 23 | Telnet | `telnet 10.0.2.5` → karşılama yazısını oku, bulduğun parolayı dene |
 | 80, 443, 8080 | Web sitesi | **Tarayıcıda aç:** `http://10.0.2.5` → [VM_Linux, web adımları](VM_Linux.md#41-web-sitesi-varsa) |
 | 139, 445 | Dosya paylaşımı | [2.1](#21-dosya-paylaşımı-445) |
-| 3389 | Uzak masaüstü | Parola bulunca bağlan → [3](#3-içeri-gir) |
-| 5985 | Uzak komut satırı | Parola bulunca bağlan → [3](#3-içeri-gir) |
+| 3389 | Uzak masaüstü | Parola bulunca bağlan → [3](#3-makineye-gir) |
+| 5985 | Uzak komut satırı | Parola bulunca bağlan → [3](#3-makineye-gir) |
 
 ### Bilindik sürümler
 
@@ -90,7 +90,7 @@ smbclient //10.0.2.5/PAYLASIM -N
 
 İçeride `ls`, `cd klasor`, `get dosya` yaz. `ADMIN$`, `C$`, `IPC$` her makinede vardır; **bunların dışındakilere** bak.
 
-## 3. İçeri gir
+## 3. Makineye gir
 
 | Elindeki | Yap |
 |---|---|
@@ -121,7 +121,7 @@ run
 - `meterpreter >` yazısını görünce içeridesin. `shell` yazarsan Windows komut satırına geçersin.
 - İlk denemede olmazsa hedefi yeniden başlat, bir kez daha dene.
 
-## 4. İlk flag'i al
+## 4. Birinci flag'i al
 
 Bundan sonraki komutlar hedef Windows'ta yazılır.
 

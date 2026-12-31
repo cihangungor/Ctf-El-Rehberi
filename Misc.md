@@ -8,7 +8,7 @@ Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili b
 |---|---|
 | Ne olduğunu bilmediğim bir dosya | [1](#1-dosyayı-tanı) |
 | Parola isteyen ZIP, RAR, 7z, PDF, Word, Excel | [2](#2-parolalı-dosyalar) |
-| İçinden sürekli arşiv çıkan ZIP, RAR, 7z | [3](#3-iç-içe-zip) |
+| İçinden sürekli arşiv çıkan ZIP, RAR, 7z | [3](#3-matruşka-iç-içe-zip) |
 | Açılmayan, bozuk veya parçalı arşiv | [Arşiv açılmıyor](#arşiv-açılmıyor) |
 | QR kod, barkod, binlerce QR | [4](#4-qr-kod-ve-barkod) |
 | Boş veya normal görünen metin | [5](#5-görünmeyen-metin) |
@@ -150,7 +150,7 @@ Script yoksa elle:
 | RAR'da not var mı? | `unrar l challenge.rar` |
 | İlk baytlar bozuk mu? | `xxd challenge \| head -1` → ZIP `504b 0304`, RAR `5261 7221`, 7z `377a bcaf` olmalı |
 
-## 3. İç içe ZIP
+## 3. Matruşka: iç içe ZIP
 
 ZIP açılıyor, içinden yine ZIP çıkıyor (matruşka). Aynısı RAR, 7z ve diğerleriyle de olur, scriptler hepsini tanır. Onlarca katman olabilir, elle açma. [HazirScriptler](HazirScriptler/misc/icicezip/README.md) klasöründe her türü için hazır script var.
 
