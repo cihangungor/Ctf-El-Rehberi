@@ -30,6 +30,7 @@
 | `toplama_sira` | `STMCTF{toplama_sira}` | .data bölümündeki veriyi al → diziyi çöz: her bayttan 0 + sıra × 3 çıkar |
 | `uc_asamali` | `STMCTF{uc_asamali}` | koda gömülü diziyi al → diziyi çöz: XOR 0x44 |
 | `ud2_tuzagi` | `STMCTF{ud2_tuzagi}` | girdiyi harf harf bul (tuzak_komutu) |
+| `upx_imzasi_degismis.exe` | `STMCTF{upx_imzasi_degismis}` | UPX paketini aç (upx -d) (UPX! yerine yazılmış 'KEDI' imzasını düzelt, değiştirilmiş bölüm adlarını düzelt) |
 | `upx_paketli.exe` | `STMCTF{upx_paketli}` | UPX paketini aç (upx -d)  →  koda gömülü diziyi al → diziyi çöz: XOR 0x1d |
 | `windows_kayit_defteri.exe` | `STMCTF{windows_kayit_defteri}` | koda gömülü diziyi al → diziyi çöz: XOR 0x66 |
 | `windows_parola.exe` | `STMCTF{windows_parola}` | koda gömülü diziyi al → diziyi çöz: XOR 0x4d |

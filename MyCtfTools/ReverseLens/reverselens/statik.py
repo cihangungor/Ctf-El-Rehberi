@@ -84,7 +84,7 @@ class Statik:
             for h in f.cagri:
                 if isinstance(h, int) and h in self.fonk:
                     self.fonk[h].cagiran.add(f.adres)
-            f.kitap = bool(CRT.match(f.ad)) and f.ad not in ("main", "_main") or f.ad.startswith(("std::", "runtime.", "__gnu"))
+            f.kitap = bool(CRT.match(f.ad)) and f.ad not in (("main", "_main") if self.k.tur != "ELF" else ("main", "start", "init", "fini", "lock_file", "unlock_file")) or f.ad.startswith(("std::", "runtime.", "__gnu"))
         self._kitaplik_isaretle()
 
     def _plt(self, b):

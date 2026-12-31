@@ -156,9 +156,12 @@ class Motor(sm.Motor):
         ad = {x.split("@")[0] for x in k.ithal.values()}
         ev = lambda x: "var" if x else "yok"
         if k.tur == "ELF":
-            r.ekle("PROGRAM", f"  korumalar: NX {ev(b['nx'])}, PIE {ev(k.pie)}, Canary {ev('__stack_chk_fail' in ad)}, RELRO {b['relro']}; {'sembolleri silinmiş (stripped)' if not any(x.tur == 'fonk' and not x.dis for x in k.sembol) else 'fonksiyon adları duruyor'}{'; statik derlenmiş' if k.statik else ''}")
+            r.ekle("PROGRAM", f"  korumalar: NX {ev(b['nx'])}, PIE {ev(k.pie)}, Canary {'fonksiyona göre değişir' if k.statik else ev('__stack_chk_fail' in ad)}, RELRO {b['relro']}; {'sembolleri silinmiş (stripped)' if not any(x.tur == 'fonk' and not x.dis for x in k.sembol) else 'fonksiyon adları duruyor'}{'; statik derlenmiş' if k.statik else ''}")
         elif k.tur == "PE":
             r.ekle("PROGRAM", f"  korumalar: ASLR {ev(b.get('aslr'))}, DEP {ev(b.get('dep'))}")
+            gk = re.search(rb"(?s)\x6a\x33\xe8\0\0\0\0.{4,8}\xcb|[\x9a\xea].{4}\x33\0", v) if k.bit == 32 else None
+            if gk and (gk.group(0)[0] == 0x6A):
+                r.ekle("PROGRAM", f"  Heaven's Gate: 32 bit program bir yerde 64 bit koda geçiyor (dosyada bayt {gk.start()}). Araç o kısmı yürütemez. Ghidra o bölümü yanlış gösterir: dosyayı x86:LE:64 olarak bir kez daha açıp oraya bak")
         r.ekle("PROGRAM", f"  giriş adresi: 0x{k.giris:x}   bölümler: " + ", ".join(x.ad for x in k.bolum[:14]))
         for x in k.bolum:
             if len(x.veri) > 2048 and ikili.entropi(bytes(x.veri[:200_000])) > 7.4 and x.ad != ".rsrc":
@@ -197,17 +200,24 @@ class Motor(sm.Motor):
     def _upx_onar(v):
         yield "", v
         m = ikili.upx_iz(v)
+        c, ne = v, []
         if m:                                           # imzası değiştirilmiş
-            yield " (değiştirilmiş UPX! imzasını düzelt)", v.replace(m, b"UPX!")
+            c, ne = v.replace(m, b"UPX!"), ["değiştirilmiş UPX! imzasını düzelt"]
+            yield f" ({ne[0]})", c
+        else:
+            p = ikili.upx_pe(v)
+            if p is not None:
+                c, ne = v[:p] + b"UPX!" + v[p + 4:], [f"UPX! yerine yazılmış {ascii(v[p:p + 4].decode('latin-1'))} imzasını düzelt"]
+                yield f" ({ne[0]})", c
         if v[:2] == b"MZ":
             for x in (b"UPX0", b"UPX1", b"UPX2"):
                 if x not in v[:1024]:
                     e = struct.unpack("<I", v[60:64])[0]
                     b = e + 24 + struct.unpack("<H", v[e + 20:e + 22])[0]
-                    w = bytearray(v)
+                    w = bytearray(c)
                     for j, s in enumerate((b"UPX0", b"UPX1", b"UPX2" if v[b + 80:b + 85] != b".rsrc" else b".rsrc")):
                         w[b + 40 * j:b + 40 * j + 8] = s.ljust(8, b"\0")
-                    yield " (değiştirilmiş bölüm adlarını düzelt)", bytes(w)
+                    yield f" ({', '.join(ne + ['değiştirilmiş bölüm adlarını düzelt'])})", bytes(w)
                     break
 
     def gomulu(self, i, k):

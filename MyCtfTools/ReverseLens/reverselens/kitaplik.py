@@ -11,7 +11,7 @@ STDCALL = None
 NESNE = {"stdin": 0x71007000, "stdout": 0x71007100, "stderr": 0x71007200, "_IO_2_1_stdin_": 0x71007000, "_IO_2_1_stdout_": 0x71007100, "environ": 0x71007F00, "__environ": 0x71007F00}
 CIKIS = (NESNE["stdout"], NESNE["stderr"], 1, 2)
 IOB = 0x71007400                                    # Windows _iob: 3 dosya nesnesi
-VERI_NESNE = {"_iob": IOB, "__iob_func": None, "_fmode": 0x71007600, "_commode": 0x71007604, "__initenv": 0x71007608, "_environ": 0x71007610, "__argc": 0x71007618, "__argv": 0x71007620, "_acmdln": 0x71007628, "_adjust_fdiv": 0x71007630, "__mb_cur_max": 0x71007638, "_pctype": 0x71007640, "_HUGE": 0x71007648}
+VERI_NESNE = {"_iob": IOB, "__iob_func": None, "_fmode": 0x71007600, "_commode": 0x71007604, "__initenv": 0x71007608, "_environ": 0x71007610, "__argc": 0x71007618, "__argv": 0x71007620, "_acmdln": 0x71007628, "_adjust_fdiv": 0x71007630, "__mb_cur_max": 0x71007638, "_pctype": 0x71007640, "_HUGE": 0x71007648, "_pgmptr": 0x71007650}
 
 
 def f(*ad):
@@ -127,6 +127,35 @@ def nesne_adres(ad):
     return 0
 
 
+def _pctype():
+    """msvcrt'nin karakter özellik tablosu (-1 .. 255)"""
+    c = [0]
+    for i in range(256):
+        h = chr(i) if i < 128 else "\0"
+        c.append(0 if i > 127 else (1 | 0x100) * h.isupper() | (2 | 0x100) * h.islower() | 4 * h.isdigit() | 8 * (h in " \t\n\r\v\f") | 0x10 * (32 < i < 127 and not h.isalnum()) | 0x20 * (i < 32 or i == 127) | 0x40 * (h == " ") | 0x80 * (h in "0123456789abcdefABCDEF"))
+    return struct.pack("<257H", *c)
+
+
+PCTYPE, PCTYPE_YER = _pctype(), 0x71007710
+
+
+def veri_nesneleri(t):
+    """Windows programlarının doğrudan okuduğu msvcrt değişkenleri: argc, argv, komut satırı, karakter tablosu"""
+    t.uc.mem_write(PCTYPE_YER, PCTYPE)
+    komut = b" ".join(t.args) + b"\0"
+    y = PCTYPE_YER + 0x210
+    if len(komut) < 0x600:
+        t.uc.mem_write(y, komut)
+        t.koy_say(0x71007628, y)
+    t.koy_say(0x71007638, 1, 4)
+    t.koy_say(0x71007640, PCTYPE_YER + 2)
+    t.koy_say(0x71007618, len(t.args), 4)
+    t.koy_say(0x71007620, t.argv)
+    t.koy_say(0x71007608, t.envp)
+    t.koy_say(0x71007610, t.envp)
+    t.koy_say(0x71007650, t.arg_yer[0])
+
+
 def sade(ad):
     a = ad.split("@")[0]
     a = re.sub(r"^___+(?=\w+_chk$)", "__", a)
@@ -139,6 +168,9 @@ def bul(ad, win, x64):
     global STDCALL
     a, chk = sade(ad)
     n = 0
+    if win and ad[:1] == "?" or ad.startswith("_ms_"):
+        from . import msvccpp
+        return msvccpp.bul(ad, x64)
     if win:
         if not x64:
             if STDCALL is None:
@@ -2130,6 +2162,10 @@ W["_get_initial_narrow_environment"] = W["__p__environ"] = lambda t: t.envp
 W["__p__acmdln"] = lambda t: (t.koy_say(0x71007628, _sabit(t, "cmdA", b" ".join(t.args) + b"\0")), 0x71007628)[1]
 W["__acrt_iob_func"] = lambda t: IOB + 0x30 * (t.arg(0) & 3)
 W["__iob_func"] = lambda t: IOB
+W["__p__pgmptr"] = lambda t: 0x71007650
+W["__p___mb_cur_max"] = lambda t: 0x71007638
+W["__p__pctype"] = W["__p__pctype_func"] = lambda t: 0x71007640
+W["_isctype"] = lambda t: (struct.unpack_from("<H", PCTYPE, 2 * ((t.arg(0) & 0xFF) + 1))[0]) & t.arg(1)
 
 
 @w("_initterm", "_initterm_e")

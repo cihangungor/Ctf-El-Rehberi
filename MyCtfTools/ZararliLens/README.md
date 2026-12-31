@@ -113,6 +113,8 @@ Programı sanal işlemcide, içi bilinen sahte bir dosyayla yürütür. Çıkan 
 | IV veya anahtar rastgele ama dosyaya yazılmış | Yerini bulup okur. Ayrı bir `.key` dosyası varsa onu da aynı klasöre koy |
 | Şifreleme kodu programın içinde yazılmış | Anahtarı sanal bellekte arar |
 | PowerShell, JavaScript, Java, Go, Bash (`openssl`, `gpg`, `zip -P`) | Koddaki yazıları anahtar ve parola olarak dener |
+| Program komut satırından çalışıyor (`Usage: sifrele.exe -e <input_file> -o <output_file>`) | Kullanım yazısını okuyup doğru seçeneklerle çalıştırır |
+| Bilinen bir fidye yazılımı | Eski Jigsaw örneklerinin anahtarını bilir. Uzantıdan tanıdıklarında nomoreransom.org sayfasında aranacak adı söyler |
 | Program hiç yok | Dosya türünün bilinen ilk baytlarından XOR anahtarını hesaplar |
 
 ## quick mi, deep mi?

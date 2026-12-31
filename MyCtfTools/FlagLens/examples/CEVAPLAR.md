@@ -214,6 +214,7 @@
 | `208_shamir_paylari.txt` | `STMCTF{uc_kisi_bir_sir}` | Shamir gizli paylaşımı: 3 payı birleştir (secrets.js) |
 | `209_yapisik_base64.txt` | `STMCTF{yazi_yapismis_base64}` | Base64'ün başına başka yazı yapışmış: onu at → Base64 → Base64 |
 | `210_kayan_bitler.txt` | `STMCTF{geriye_sardim}` | Her turda 1. ve 15. bit XOR'lanıp sona eklenmiş: geri sar |
+| `211_rsa_anahtar_dosyasi.zip` | `STMCTF{211_rsa_anahtar_dosyasi}` | RSA: açık anahtar ve şifreli dosya. p ve q birbirine çok yakın (Fermat) |
 
 ## İngilizce örnekler (`yabanci/`)
 

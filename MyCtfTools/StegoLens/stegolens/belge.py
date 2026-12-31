@@ -3,6 +3,7 @@ import hashlib
 import io
 import os
 import re
+import sys
 import shutil
 import struct
 import zipfile
@@ -145,7 +146,74 @@ def ds_store_bak(m, i):
 
 # ==================== arşiv, Office ====================
 
+ISLEM = re.compile(r"\s*\(*\s*(?:0x[0-9a-fA-F]+|\d{1,12})(?:\s*\)*\s*(?:<<|>>|\*\*|//|[-+*/%&|^x])\s*\(*\s*(?:0x[0-9a-fA-F]+|\d{1,12}))+\s*\)*\s*")
+
+
+def islem_sonucu(ad):
+    """'96273 >> 54802' gibi dosya adlarındaki matematik işleminin sonuçları. Yalnızca sayı ve işaret: kod çalıştırmaz."""
+    s = re.sub(r"\.(?:zip|7z|rar|txt)$", "", os.path.basename(ad).strip(), flags=re.I).replace("_", " ")
+    if not ISLEM.fullmatch(s):
+        return []
+    y = [int(x, 16 if x[:2] == "0x" else 10) for x in re.findall(r"0x[0-9a-fA-F]+|\d+", s)]
+    if re.search(r"<<|\*\*", s) and (len(y) != 2 or y[1] > 200_000 or "**" in s and y[1] > 2000):
+        return []
+    try:
+        r = eval(compile(re.sub(r"(?<!\b0)(?<=[\d)\s])x(?=[\s(\d])", "*", re.sub(r"\b0+(?=\d)", "", s)), "ad", "eval"), {"__builtins__": {}}, {})
+    except Exception:
+        return []
+    c = [str(int(r))] if isinstance(r, float) and r.is_integer() else []
+    eski = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(0)
+    try:
+        c.append(str(r))
+    finally:
+        sys.set_int_max_str_digits(eski)
+    return c
+
+
+def zincirleme(m, i):
+    """İçinde tek arşiv olan, parolası kendi adında yazan (işlem, ad, ters ad) matruşkaları sonuna kadar açar."""
+    v, ad, n, son = i.v, i.ad or os.path.basename(i.yer), 0, ""
+    while n < 5000 and v[:4] == b"PK\x03\x04" and m.vakit():
+        try:
+            z = zipfile.ZipFile(io.BytesIO(v))
+            u = [x for x in z.infolist() if not x.is_dir()]
+        except Exception:
+            break
+        if len(u) != 1 or u[0].file_size > 100_000_000:
+            break
+        w = p = None
+        if not u[0].flag_bits & 1:
+            try:
+                w = z.read(u[0])
+            except Exception:
+                break
+        else:
+            aday = []
+            for a in (ad, u[0].filename, z.comment.decode("utf-8", "replace")):
+                k = os.path.splitext(os.path.basename(a))[0]
+                aday += [*islem_sonucu(a), a, k, k[::-1]]
+            for p in dict.fromkeys(x for x in aday if x):
+                try:
+                    w = z.read(u[0], pwd=p.encode())
+                    break
+                except Exception:
+                    continue
+            if w is None:
+                break
+            son = "dosya adındaki işlemin sonucu" if p in islem_sonucu(ad) + islem_sonucu(u[0].filename) else "dosya adı"
+        v, ad, n = w, u[0].filename, n + 1
+    return (v, ad, n, son) if n >= 2 and son else None
+
+
 def zip_ac(m, i, t):
+    if t == "zip":
+        r = zincirleme(m, i)
+        if r:
+            m.durum(f"{i.kisa()}: iç içe {r[2]} arşiv açıldı")
+            m.not_al(f"{i.yer}: iç içe {r[2]} arşiv açıldı, parola: {r[3]}")
+            m.dosya(r[0], i, f"İç içe {r[2]} arşivi aç (parola: {r[3]})", ad=r[1])
+            return
     try:
         z = zipfile.ZipFile(io.BytesIO(i.v))
         icerik = z.infolist()

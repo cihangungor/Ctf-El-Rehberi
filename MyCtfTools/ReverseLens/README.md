@@ -115,7 +115,7 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Sunucu ve giriş dosyaları (`pam_unix.so`) | Koda elle yazılmış arka kapı parolasını gösterir |
 | Bomba soruları | Program aşama aşama parola soruyorsa her aşamayı sırayla öğrenir |
 | Tuzaklar | Sahte flag, `ud2`, `ptrace`, `fork`, `/proc` ve süre kontrolleri. Programın kabul etmediği flag'leri `OLABİLİR` bölümüne ayırır |
-| Paketlenmiş | UPX (imzası bozulmuşsa onarır), PyInstaller |
+| Paketlenmiş | UPX (`UPX!` imzası veya bölüm adları değiştirilmişse onarır), PyInstaller |
 | C# (.NET) | Kodu kendisi yürütür, pencereli programda düğmeye basar, kaynakları çıkarır |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
 | Java | `.jar` ve `.class` dosyasını kendisi yürütür |

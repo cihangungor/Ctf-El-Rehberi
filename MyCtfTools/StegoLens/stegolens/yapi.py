@@ -3,6 +3,8 @@ import re
 import struct
 import zlib
 
+import numpy as np
+
 TURLER = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF87a", "gif"), (b"GIF89a", "gif"), (b"%PDF", "pdf"), (b"PK\x03\x04", "zip"), (b"7z\xbc\xaf\x27\x1c", "7z"), (b"Rar!\x1a\x07", "rar"),
           (b"\x1f\x8b\x08", "gz"), (b"BZh", "bz2"), (b"\xfd7zXZ\x00", "xz"), (b"II*\x00", "tiff"), (b"MM\x00*", "tiff"), (b"fLaC", "flac"), (b"OggS", "ogg"), (b"ID3", "mp3"), (b"\xff\xfb", "mp3"), (b"\xff\xf3", "mp3"), (b"\xff\xf2", "mp3"),
           (b"\x1a\x45\xdf\xa3", "mkv"), (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "ole"), (b"SQLite format 3\x00", "sqlite"), (b"\x7fELF", "elf"), (b"MZ\x90", "exe"), (b".snd", "au"), (b"MThd", "mid"), (b"FLV\x01", "flv"),
@@ -178,6 +180,42 @@ def _png_boyut(ham, ihdr, crc, w):
         if not kalan and y > 7 and max(ham[::satir]) <= 4:
             olur.append((abs(x / y - 1.5), x, y))
     return min(olur)[1:] if olur else None
+
+
+def bmp_boyut(v):
+    """BMP'nin genişliği veya yüksekliği değiştirilmiş mi? (açıklama, düzeltilmiş dosya) veya None"""
+    if len(v) < 58 or struct.unpack("<I", v[14:18])[0] < 40:
+        return None
+    bas = struct.unpack("<I", v[10:14])[0]
+    w, h, _, bpp, tur_ = struct.unpack("<iiHHI", v[18:34])
+    if tur_ not in (0, 3) or bpp not in (1, 4, 8, 16, 24, 32) or not 50 < bas < len(v):
+        return None
+    satir = lambda x: (x * bpp + 31) // 32 * 4
+    n = len(v) - bas
+    if 0 < w and h and abs(satir(w) * abs(h) - n) <= 4:
+        return None
+    b = np.frombuffer(v, np.uint8, offset=bas).astype(np.int16)
+
+    def fark(s):                                        # alt alta gelen noktalar ne kadar benziyor?
+        q = b[:min(len(b), s * 400) // s * s].reshape(-1, s)
+        return float(np.abs(q[1:] - q[:-1]).mean()) if len(q) > 3 else 999.0
+    aday = []
+    if h and abs(h) < 100_000:
+        s = n // abs(h) // 4 * 4
+        if s and n - s * abs(h) < max(4, abs(h)) and s * 8 // bpp:
+            aday.append((fark(s), s * 8 // bpp, h))
+    if 0 < w < 100_000 and n // satir(w) > 3 and n % satir(w) <= 4:
+        aday.append((fark(satir(w)), w, n // satir(w)))
+    if not aday or min(aday)[0] > 40:                   # ikisi de yanlış: en düzgün görünen satır boyunu ara
+        s = min(range(64, min(40_000, n // 8), 4), key=lambda s: float(np.abs(b[s:s + 60_000] - b[:len(b[s:s + 60_000])]).mean()), default=0)
+        if s:
+            aday.append((fark(s), s * 8 // bpp, n // s))
+    if not aday:
+        return None
+    _, x, y = min(aday)
+    if (x, y) == (w, h):
+        return None
+    return f"BMP'nin gerçek boyutunu geri getir ({w}x{abs(h)} yazıyordu, doğrusu {x}x{abs(y)})", v[:18] + struct.pack("<ii", x, y) + v[26:]
 
 
 def itertools_genislik(w):

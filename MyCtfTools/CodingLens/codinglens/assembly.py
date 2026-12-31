@@ -10,6 +10,8 @@ def tani(s):
         return "dokum"
     if re.search(r"%[re]?[abcds][xpi]\b|%r\d+", s) and re.search(r"\$", s) or re.search(r"(?m)^\s*(?:movl|pushl|leal|cmpl|movq|pushq|subq)\s", s):
         return "att"
+    if re.search(r"(?im)^\s*(?:section|segment)\s+\.\w+|^\s*global\s+\w+|^\s*(?:\w+:?\s+)?(?:db|dw|dd|dq|resb|resd|resq|equ)\s", s) and not re.search(r"(?i)\bPTR\b", s):
+        return "nasm"
     if re.search(r"(?i)\b(?:DWORD|BYTE|WORD|QWORD)\s+PTR\b|\.intel_syntax|\.globl|\.text\b|\.string\b|\.LC\d", s):
         return "intel"
     return "nasm"

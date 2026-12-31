@@ -5,6 +5,7 @@
 | Dosya | Flag | Nasıl bulundu? |
 |---|---|---|
 | `bit_duzlemi_yazi.png` | `STMCTF{bit_duzlemi_yazi}` | Şuna bak: kırmızı kanalın 1. biti (düzlem 0)  →  Resimdeki yazıyı oku (OCR) |
+| `bmp_genislik.bmp` | `STMCTF{bmp_genislik}` | BMP'nin gerçek boyutunu geri getir  →  Resimdeki yazıyı oku (OCR) |
 | `bmp_lsb.bmp` | `STMCTF{bmp_lsb}` | LSB: b1,rgb,msb,xy |
 | `docx_gizli_yazi.docx` | `STMCTF{docx_gizli_yazi}` | Belgenin içindeki word/document.xml yazısı |
 | `docx_resim.docx` | `STMCTF{docx_resim}` | DOCX içindeki word/media/image1.png  →  LSB: b1,rgb,msb,xy |
@@ -77,6 +78,7 @@
 | `ses_sonunda_zip.wav` | `STMCTF{ses_sonunda_zip}` | Dosyanın sonuna eklenmiş veri (bayt 264644)  →  ZIP içindeki a.txt |
 | `ses_spektrum.wav` | `STMCTF{ses_spektrum}` | Şuna bak: spektrogram  →  Resimdeki yazıyı oku (OCR) |
 | `ses_steghide.wav` | `STMCTF{ses_steghide}` | steghide ile çıkar (parola boş) |
+| `ses_telsiz_yazisi.wav` | `STMCTF{ses_telsiz_yazisi}` | Telsiz yazısını (PSK31) çöz |
 | `ses_ters_mors.wav` | `STMCTF{SES_TERS_MORS}` | Sesi ters çevir  →  Mors sesini çöz |
 | `ses_tus.wav` | `STMCTF{ses_tus}` | Telefon tuşlarını (DTMF) oku  →  '#' tuşunu ayırıcı say  →  Ondalık (ASCII kodu) |
 | `SESMORS.wav` | `STMCTF{SESMORS}` | Mors sesini çöz |

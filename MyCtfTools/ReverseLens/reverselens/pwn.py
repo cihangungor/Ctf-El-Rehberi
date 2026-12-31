@@ -229,7 +229,7 @@ def _korumalar(k, st, canary):
     return [
         f"NX: {'açık. Yığına yazılan kod çalışmaz' if b.get('nx') else 'KAPALI. Yığına yazılan kod çalışabilir'}",
         f"PIE: {'açık. Fonksiyon adresleri her çalışmada değişir, buradaki adresler dosyanın başından uzaklıktır' if k.pie else 'KAPALI. Fonksiyon adresleri hep aynı kalır'}",
-        f"Canary: {'VAR. Taşma dönüş adresine ulaşırsa program *** stack smashing detected *** yazıp kapanır' if canary else 'yok. Taşma fark edilmez'}",
+        f"Canary: {'VAR. Taşma dönüş adresine ulaşırsa program *** stack smashing detected *** yazıp kapanır' if canary else 'bazı fonksiyonlarda var ama taşma olan fonksiyonda YOK. Taşma fark edilmez' if canary is None else 'yok. Taşma fark edilmez'}",
         f"RELRO: {dict(tam='tam. GOT tablosu değiştirilemez', yok='yok. GOT tablosu yazılabilir').get(b.get('relro'), 'kısmi. GOT tablosu yazılabilir')}",
     ]
 
@@ -246,7 +246,7 @@ def karne(m, i, k, st):
         except (ValueError, TypeError, IndexError, KeyError, RecursionError):
             continue
     acik, notlar, tur, komut = [], [], [], False
-    kanarya = any(x.canary for x in kare.values())
+    kanarya, tasan = any(x.canary for x in kare.values()), []
     for f in fs:
         q = kare.get(f.adres)
         if not q:
@@ -314,6 +314,7 @@ def karne(m, i, k, st):
                     tur.append("degisken")
                 if tasar:
                     tur.append("tasma")
+                    tasan.append(bool(q.canary))
                 acik.append("\n".join(blok))
     # çağrılmayan fonksiyonlar
     goren = set()
@@ -343,6 +344,7 @@ def karne(m, i, k, st):
         m.r.ekle("ELLE DEVAM ET", f"Programın asıl kodu kendi kitaplığında olabilir: {', '.join(ozel[:4])}. O dosyayı da araca ver")
     if not acik and not (kazan and notlar) and not "belki" in tur:
         return
+    kanarya = kanarya if not tasan or all(tasan) else None      # programda var ama taşan fonksiyonda yok
     ekle = lambda s: m.r.ekle(BOLUM, s)
     ekle(f"{i.kisa()}: {k.bit} bit, {'işletim sistemi kitaplığı içine gömülü (statik)' if getattr(k, 'statik', False) else 'kitaplığı dışarıdan alıyor (libc)'}")
     ekle_ham(m, "Soruda 'nc adres port' verildiyse bu bölüm senin için. Yalnızca parola bulman isteniyorsa bu bölümü geç.")
@@ -385,7 +387,7 @@ def _tur(tur, kazan, k, canary):
             return "canary korumalı taşma (zor). Önce canary değerini ekrana yazdıran başka bir açık gerekir", "6"
         if kazan and kazan[0][3]:
             return "bilgi isteyen ret2win: çağrılmayan fonksiyona doğru bilgilerle gitmek", "7"
-        if kazan and kazan[0][2] and "(" in kazan[0][2][0] and not re.search(r"flag|sh\b|cat |bayrak", kazan[0][2][0]):
+        if kazan and kazan[0][2] and "(" in kazan[0][2][0] and not re.search(r"flag|sh\b|cat\b|bayrak", kazan[0][2][0]):
             return f"ROP: çağrılmayan fonksiyon {kazan[0][2][0]} çalıştırıyor, bu flag'i göstermez. Komutu değiştirmek gerekir", "6"
         if kazan:
             return "ret2win: çağrılmayan fonksiyona gitmek" + (". PIE açık olduğu için önce adres sızdırmak gerekebilir" if k.pie else ""), "7"

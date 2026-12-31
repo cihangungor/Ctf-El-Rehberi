@@ -164,6 +164,8 @@ upx -d challenge.exe -o acik.exe
 
 `acik.exe` dosyasını **yeniden DIE'a at** ve strings'e tekrar bak. Linux programlarında da komut aynıdır.
 
+`file is modified/hacked/protected` hatası alırsan yarışmacıyı uğraştırmak için `UPX!` imzası değiştirilmiştir. [ReverseLens](MyCtfTools/ReverseLens/README.md) bunu onarıp açar: `reverselens quick challenge.exe stmctf`
+
 ## 4. Windows (EXE)
 
 ### 4.1. .NET programı — dnSpy

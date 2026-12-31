@@ -54,6 +54,39 @@ def ortak(a, b):
     return lo
 
 
+# yayımlanmış, herkesin bildiği anahtarlar (ad, yöntem, kip, anahtar, IV)
+AILE = [("Jigsaw", "AES", "CBC", bytes.fromhex("3a822c030c05db7708090a0b0c0d0e0d"), bytes([0, 1, 0, 3, 5, 3, 0, 1, 0, 0, 2, 0, 6, 7, 6, 0]))]
+UZANTILAR = {"fun": "Jigsaw", "kkk": "Jigsaw", "gws": "Jigsaw", "wncry": "WannaCry", "wcry": "WannaCry", "locky": "Locky", "zepto": "Locky", "cerber": "Cerber", "cerber3": "Cerber", "crypt": "CryptXXX", "xtbl": "Shade", "crysis": "Crysis", "dharma": "Dharma",
+             "djvu": "STOP Djvu", "stop": "STOP Djvu", "gdcb": "GandCrab", "krab": "GandCrab", "crab": "GandCrab", "ryk": "Ryuk", "hive": "Hive", "akira": "Akira", "lockbit": "LockBit", "babyk": "Babuk", "babuk": "Babuk", "avos": "AvosLocker", "avos2": "AvosLocker", "conti": "Conti"}
+
+
+def kullanim(v, ad):
+    """Programın içindeki 'Usage: enc.exe -e <input_file> -o <output_file>' yazısından komut satırı seçenekleri"""
+    c = []
+    for y in (v, v[::2] if b"U\0s\0a\0g\0e\0" in v or b"u\0s\0a\0g\0e\0" in v else b"", v[1::2] if b"U\0s\0a\0g\0e\0" in v or b"u\0s\0a\0g\0e\0" in v else b""):
+        for m in re.finditer(rb"(?i)(?:usage|kullan[\x20-\x7e\xc4\xb1]{1,4})[ \t]*:[ \t]*(?:%s|[\w./\\{}\[\]-]+)((?:[ \t]+[^\s\0\"']+)+)", y):
+            par, var = [], 0
+            for x in m.group(1).decode("latin-1").split():
+                if re.search(r"(?i)^[\[(]?--?(?:h|help|v|version|d|dec\w*|decrypt)[\])]?$", x):
+                    continue
+                if re.fullmatch(r"[<\[({][^|]*[>\])}]|[A-Z_]{3,}|\w*(?:file|dosya)\w*|%s", x):
+                    if re.search(r"(?i)key|pass|anahtar|parola|secret|sifre", x):
+                        par.append("anahtar")
+                    elif re.search(r"(?i)out|c[iı]kt|dest|enc(?!rypt)|hedef|target", x) or var:
+                        par.append(ad + ".enc")
+                    else:
+                        par.append(ad)
+                        var = 1
+                elif "|" in x:
+                    k = x.strip("[](){}<>").split("|")
+                    par.append(next((z for z in k if re.search(r"(?i)^-*e", z)), k[0]))
+                else:
+                    par.append(x.strip("[]()"))
+            if var and len(par) <= 10 and par not in c:
+                c.append(par)
+    return c[:6]
+
+
 class Kahin:
     """Programın şifreleme işlevi: E(dosya içeriği) → şifreli dosya"""
     def __init__(self, tur, k, i, sure):
@@ -138,11 +171,29 @@ class Kurtarici:
             except (ValueError, KeyError, IndexError, struct.error):
                 continue
             self.kahinle(q)
+            if self.vakit() and tur != "python" and b"\r\n" in self.v and not re.search(rb"(?<!\r)\n", self.v):
+                asil, self.v = self.v, self.v.replace(b"\r\n", b"\n")     # Windows'ta metin kipinde yazılmış: her \n önüne \r eklenir
+                self.kahinle(q)
+                self.v = asil
+        if self.vakit():
+            self.bilinen_aile()
         if self.vakit():
             self.yalniz_dosya()
         if self.vakit():
             self.anahtar_dene()
         return self.bulundu
+
+    # ============================================================ 0) anahtarı yıllardır bilinen fidye yazılımları
+    def bilinen_aile(self):
+        for ad, tur, kip, k, iv in AILE:
+            if len(self.v) >= 16 and len(self.v) % 16 == 0:
+                bas = K.blok(tur, kip, k, iv, self.v[:4096] if len(self.v) > 4096 else self.v)
+                if K.basi_iyi(bas, self.uz) or len(self.v) <= 4096 or self.uz in K.METIN:
+                    if self.dene(K.blok(tur, kip, k, iv, self.v), f"{ad} fidye yazılımının bilinen anahtarı ({tur}-{kip})", [f"Anahtar: {k.hex()}", f"IV: {iv.hex()}"]):
+                        return
+        ad = UZANTILAR.get(self.son.lower().lstrip(".")) if self.son else None
+        if ad:
+            self.notlar.append(f"Uzantısı {ad} fidye yazılımını gösteriyor. Hazır çözücü olabilir: nomoreransom.org (Decryption Tools) sayfasında '{ad}' ara")
 
     # ============================================================ 1) programı kullanarak
     def kahinle(self, q):
@@ -153,7 +204,7 @@ class Kurtarici:
         x = random.Random(7).randbytes(n)
         en = None
         ad = self.ad
-        for arg, satir in (([], ()), ([ad], ()), ([ad, ad + ".enc"], ()), (["."], ()), (["-e", ad], ()), (["encrypt", ad], ()), ([ad, "anahtar"], ()), ([], (ad.encode(),)), ([], (b"1",)), ([], (b"1", ad.encode())), ([], (b"y",)), ([], (b"e",)), ([ad, ad + ".enc", "anahtar"], ())):
+        for arg, satir in (*((k, ()) for k in kullanim(q.i.v, ad)), ([], ()), ([ad], ()), ([ad, ad + ".enc"], ()), (["."], ()), (["-e", ad], ()), (["encrypt", ad], ()), ([ad, "anahtar"], ()), ([], (ad.encode(),)), ([], (b"1",)), ([], (b"1", ad.encode())), ([], (b"y",)), ([], (b"e",)), ([ad, ad + ".enc", "anahtar"], ())):
             if not self.vakit():
                 return
             q.arg, q.satir = arg, satir

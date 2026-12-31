@@ -70,6 +70,8 @@ Düzeltilmiş kod: `codinglens_sonuc/duzeltilen_kod.py` (veya `.c`, `.java`). Ha
 | `flag = "REDACTED"`, `open("flag.txt")`, `input()`, `argv`, `from secret import FLAG` | Flag'in kodun neresine girdiğini kendisi bulur |
 | XOR, toplama, karıştırma, tablo, matris, Base64, hex | Kodu defalarca yürütür, hangi harfin sonucun neresini değiştirdiğine bakar |
 | Feistel, TEA, XTEA, döndür-XOR-topla, S-kutusu, `bytes_to_long` | Her işlemi kaydeder, sonuçtan başa doğru geri gider |
+| Her harf ayrı bir heceye veya kelimeye dönüşüyor | Harf tablosunu çıkarır, şifreli metni hecelere böler |
+| Flag ikiye bölünüp iki sayı çarpılmış (`bas * son`) | Sayıyı çarpanlarına ayırıp iki parçayı bulur |
 | Anahtar verilmemiş veya rastgele üretilmiş (en fazla 16 bayt) | Flag'in bilinen başından (`stmctf{`) anahtarı da çözer |
 
 ## quick mi, deep mi?
@@ -89,7 +91,7 @@ Düzeltilmiş kod: `codinglens_sonuc/duzeltilen_kod.py` (veya `.c`, `.java`). Ha
 
 ## Denemen için
 
-`examples/` klasöründe denenmiş 16 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+`examples/` klasöründe denenmiş 18 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 
 ```bash
 codinglens quick examples/01_python_hatali stmctf

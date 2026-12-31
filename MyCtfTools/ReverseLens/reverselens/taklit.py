@@ -6,7 +6,7 @@ import time
 from unicorn import UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_INVALID, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_MODE_32, UC_MODE_64, UC_PROT_ALL, Uc, UcError
 from unicorn import x86_const as X
 
-from . import kitaplik
+from . import kitaplik, msvccpp
 from .sanal import Bitti, Sonuc
 
 try:
@@ -131,6 +131,10 @@ class Taklit:
         f, stdcall = kitaplik.bul(ad, self.win, self.x64)
         self.fonk[a] = (ad, f)
         self.adlar[ad] = a
+        if isinstance(stdcall, bytes):                  # hazır makine kodu
+            self.sahte_son = a + (len(stdcall) + 15 & ~15)
+            self.uc.mem_write(a, stdcall)
+            return a
         self.uc.mem_write(a, b"\xc2" + struct.pack("<H", 4 * stdcall) if stdcall else b"\xc3")
         return a
 
@@ -169,7 +173,7 @@ class Taklit:
             for a, ad in k.ithal.items():
                 if ad.startswith("#"):
                     ad = kitaplik.sira_no(ad)
-                uc.mem_write(a, p(kitaplik.nesne_adres(ad) or self.sahte(ad)))
+                uc.mem_write(a, p(kitaplik.nesne_adres(ad) or ad[:1] == "?" and msvccpp.nesne(self, ad) or self.sahte(ad)))
             for s in k.sembol:
                 if s.tur == "fonk" and s.ad in ("__security_init_cookie", "___chkstk_ms", "__chkstk_ms"):
                     if "chkstk" not in s.ad:
@@ -577,6 +581,8 @@ class Taklit:
         self.argv = o
         uc.mem_write(o, b"".join(struct.pack("<Q" if self.x64 else "<I", x) for x in self.arg_yer) + b"\0" * 64)
         self.envp = o + self.n * (len(self.arg_yer) + 1)
+        if self.win:
+            kitaplik.veri_nesneleri(self)
         for ad in ("a", "b", "c", "d", "si", "di", "bp"):
             self.w(ad, 0)
         if self.x64:

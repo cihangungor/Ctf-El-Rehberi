@@ -133,6 +133,125 @@ def _rho(n, son):
                 return g
 
 
+def _ecm(n, son, b1=2000, tur=400):
+    """Eliptik eğri yöntemi (Montgomery): 25 basamağa kadar olan çarpanları bulur."""
+    from math import gcd, isqrt
+    import random
+    g0 = random.Random(7)
+    asal = [True] * (b1 * 50 + 1)
+    for i in range(2, isqrt(len(asal)) + 1):
+        if asal[i]:
+            asal[i * i::i] = [False] * len(asal[i * i::i])
+    kucuk = [p for p in range(2, b1 + 1) if asal[p]]
+    k = 1
+    for p in kucuk:
+        q = p
+        while q * p <= b1:
+            q *= p
+        k *= q
+    for _ in range(tur):
+        if time.time() > son:
+            return None
+        s = g0.randrange(6, 1 << 30)
+        u, v = (s * s - 5) % n, 4 * s % n
+        x, z = pow(u, 3, n), pow(v, 3, n)
+        t = 4 * x * v % n
+        g = gcd(t, n)
+        if g > 1:
+            if g < n:
+                return g
+            continue
+        a24 = (pow(v - u, 3, n) * (3 * u + v) * pow(t, -1, n) - 2 + 2) * pow(4, -1, n) % n if n & 1 else 0
+
+        def iki(x, z):
+            a, b = (x + z) ** 2 % n, (x - z) ** 2 % n
+            c = a - b
+            return a * b % n, c * (b + a24 * c) % n
+
+        def topla(x1, z1, x2, z2, x0, z0):
+            a, b = (x1 - z1) * (x2 + z2) % n, (x1 + z1) * (x2 - z2) % n
+            return z0 * (a + b) ** 2 % n, x0 * (a - b) ** 2 % n
+
+        def carp(m, x, z):
+            x0, z0, x1, z1 = x, z, *iki(x, z)
+            for b in bin(m)[3:]:
+                if b == "1":
+                    x0, z0, (x1, z1) = *topla(x0, z0, x1, z1, x, z), iki(x1, z1)
+                else:
+                    x1, z1, (x0, z0) = *topla(x0, z0, x1, z1, x, z), iki(x0, z0)
+            return x0, z0
+        x, z = carp(k, x, z)
+        g = gcd(z, n)
+        if 1 < g < n:
+            return g
+        if g == n:
+            continue
+        # ikinci aşama: b1 ile 50*b1 arasında tek bir asal çarpan daha
+        d = 210
+        kk = {}
+        for j in range(1, d // 2, 2):
+            if gcd(j, d) == 1:
+                kk[j] = carp(j, x, z)
+        w = b1 // d * d
+        Q = carp(d, x, z)
+        R, R0 = carp(w, x, z) if w else (0, 0), carp(w - d, x, z)
+        top = 1
+        while w < b1 * 50 - d:
+            for j, (xj, zj) in kk.items():
+                if asal[w + j] or w > j and asal[w - j]:
+                    top = top * (R[0] * zj - R[1] * xj) % n
+            R, R0 = topla(*R, *Q, *R0), R
+            w += d
+        g = gcd(top, n)
+        if 1 < g < n:
+            return g
+    return None
+
+
+def carpanlar(n, son):
+    """Asal çarpanlar (bulunabildiği kadar; kalan parça asal olmayabilir)"""
+    c, kuyruk = [], [n]
+    while kuyruk:
+        x = kuyruk.pop()
+        if x == 1:
+            continue
+        if _asal(x) or time.time() > son:
+            c.append(x)
+            continue
+        p = _kucuk_carpan(x, min(son, time.time() + 1)) if x == n or x < 1 << 64 else None
+        p = p or (_rho(x, min(son, time.time() + 2)) if x.bit_length() <= 90 else None) or _ecm(x, son)
+        p = p if isinstance(p, int) else p[0] if p else None
+        if not p or p in (1, x):
+            c.append(x)
+            continue
+        kuyruk += [p, x // p]
+    return sorted(c)
+
+
+def carpilmis_flag(N, desen, onekler, son):
+    """Flag ikiye bölünmüş, iki parça sayıya çevrilip çarpılmış: çarpanları doğru gruplayınca iki parça da okunur."""
+    c = carpanlar(N, son)
+    if not 2 <= len(c) <= 18:
+        return None
+    oku_ = lambda x: bayt(x)
+    iyi = lambda b: b and all(32 <= z < 127 for z in b)
+    gor = set()
+    for m in range(1, 1 << len(c)):
+        d = 1
+        for i, p in enumerate(c):
+            if m >> i & 1:
+                d *= p
+        if d in gor:
+            continue
+        gor.add(d)
+        a = oku_(d)
+        if iyi(a) and any(a.lower().startswith(o.lower()[:len(a)]) and len(a) >= 3 for o in onekler):
+            b = oku_(N // d)
+            if iyi(b) and desen.fullmatch(a + b):
+                return (a + b), d, N // d
+    return None
+
+
 def _wiener(e, n):
     a, b, k0, k1, d0, d1 = e, n, 0, 1, 1, 0
     while b:
@@ -236,7 +355,7 @@ def coz(yazi, derin=False):
                 if k * k == n:
                     phi, nasil = k * (k - 1), "n bir sayının karesi"
             if not p and not phi:
-                for ad, f in (("n küçük bir çarpana bölünüyor", _kucuk_carpan), ("p ve q birbirine çok yakın (Fermat)", _fermat), ("p-1 küçük çarpanlardan oluşuyor (Pollard p-1)", _p_eksi_1), ("n küçük, çarpanlarına ayrıldı", _rho)):
+                for ad, f in (("n küçük bir çarpana bölünüyor", _kucuk_carpan), ("p ve q birbirine çok yakın (Fermat)", _fermat), ("p-1 küçük çarpanlardan oluşuyor (Pollard p-1)", _p_eksi_1), ("n küçük, çarpanlarına ayrıldı", _rho), ("n'nin kısa bir asal çarpanı var (ECM)", _ecm)):
                     if f is _rho and n.bit_length() > (110 if derin else 90):
                         continue
                     p = f(n, time.time() + pay / 4 * (2 if f is _rho else 1))
@@ -255,7 +374,7 @@ def coz(yazi, derin=False):
                 elif x == 1:                            # üçten çok çarpan: küçükleri ayır
                     y, h = n, []
                     while y > 1 and not _asal(y):
-                        z = _kucuk_carpan(y, time.time() + pay / 4) or _rho(y, time.time() + pay / 4)
+                        z = _kucuk_carpan(y, time.time() + pay / 4) or (_rho(y, time.time() + pay / 4) if y.bit_length() < 100 else None) or _ecm(y, time.time() + pay / 4)
                         if not z or z == y:
                             break
                         while y % z == 0:
@@ -270,3 +389,153 @@ def coz(yazi, derin=False):
             if x:
                 for c in C:
                     yield f"RSA: {nasil if phi else 'd küçük (Wiener)'}", bayt(pow(c, x, n))
+
+
+# ==================== anahtar dosyası + şifreli dosya ====================
+
+def _der(v, i=0):
+    """DER öğeleri: [(etiket, içerik)]"""
+    c = []
+    while i + 2 <= len(v):
+        t, n = v[i], v[i + 1]
+        i += 2
+        if n & 0x80:
+            k = n & 0x7F
+            if not 1 <= k <= 4 or i + k > len(v):
+                break
+            n = int.from_bytes(v[i:i + k], "big")
+            i += k
+        if i + n > len(v):
+            break
+        c.append((t, v[i:i + n]))
+        i += n
+    return c
+
+
+def _der_anahtar(v, der=0):
+    """DER ağacında RSA anahtarı ara → (n, e, d veya None)"""
+    if der > 8:
+        return None
+    y = _der(v)
+    s = [int.from_bytes(x, "big") for t, x in y if t == 2]
+    if y and all(t == 2 for t, _ in y):
+        if len(s) == 2 and s[0].bit_length() >= 48 and s[1] < s[0] and s[0] & 1:
+            return s[0], s[1], None
+        if len(s) >= 6 and s[0] == 0 and s[1].bit_length() >= 48 and s[4] * s[5] == s[1]:
+            return s[1], s[2], s[3]
+    for t, x in y:
+        if t in (0x30, 0xA0, 0xA3) or t == 4 and x[:1] == b"\x30":
+            r = _der_anahtar(x, der + 1)
+        elif t == 3 and x[:2] == b"\0\x30":
+            r = _der_anahtar(x[1:], der + 1)
+        else:
+            continue
+        if r:
+            return r
+    return None
+
+
+def anahtar_dosyasi(v):
+    """PEM / DER açık anahtar, sertifika veya şifresiz özel anahtar → [(tür, n, e, d)]"""
+    c = []
+    for m in re.finditer(rb"-----BEGIN ((?:RSA )?PUBLIC KEY|(?:X509 |TRUSTED )?CERTIFICATE|CERTIFICATE REQUEST|(?:RSA )?PRIVATE KEY)-----([A-Za-z0-9+/=\s]+)-----END", v):
+        try:
+            r = _der_anahtar(base64.b64decode(m.group(2)))
+        except ValueError:
+            continue
+        if r:
+            c.append(("sertifika" if b"CERT" in m.group(1) else "özel anahtar" if r[2] else "açık anahtar", *r))
+    if not c and v[:2] in (b"\x30\x82", b"\x30\x81") and len(v) < 20_000:
+        r = _der_anahtar(v)
+        if r:
+            c.append(("sertifika" if len(_der(v)) == 1 and bytes.fromhex("0603550403") in v else "anahtar", *r))
+    return c
+
+
+def dolgu_ac(x, n):
+    """c^d mod n → dolgusuz mesaj adayları (düz, PKCS#1 v1.5, OAEP)"""
+    import hashlib
+    k = (n.bit_length() + 7) // 8
+    y = [bayt(x)]
+    b = x.to_bytes(k, "big")
+    if b[:2] == b"\0\2" and 0 in b[10:]:
+        y.insert(0, b[b.index(0, 10) + 1:])
+    if b[0] == 0:
+        for h in ("sha1", "sha256"):
+            u = hashlib.new(h).digest_size
+            if k < 2 * u + 2:
+                continue
+
+            def mgf(s, L):
+                return b"".join(hashlib.new(h, s + i.to_bytes(4, "big")).digest() for i in range(-(-L // u)))[:L]
+            db = b[1 + u:]
+            t = bytes(p ^ q for p, q in zip(b[1:1 + u], mgf(db, u)))
+            db = bytes(p ^ q for p, q in zip(db, mgf(t, len(db))))
+            if db[:u] == hashlib.new(h, b"").digest() and 1 in db[u:]:
+                y.insert(0, db[db.index(1, u) + 1:])
+    return y
+
+
+def sifreli_mi(v, n):
+    """Dosyanın içeriği bu n ile şifrelenmiş olabilir mi? → [sayı, ...]"""
+    k = (n.bit_length() + 7) // 8
+    c = []
+    if len(v) and len(v) % k == 0 and len(v) <= 64 * k:
+        c += [[int.from_bytes(v[i:i + k], "big") for i in range(0, len(v), k)]]
+    if len(v) < 200_000:
+        s = re.sub(rb"\s+", b"", v)
+        for f, kos in ((lambda: base64.b64decode(s, validate=True), rb"[A-Za-z0-9+/]+={0,2}"), (lambda: bytes.fromhex(s.decode()), rb"[0-9a-fA-F]+")):
+            if re.fullmatch(kos, s):
+                try:
+                    b = f()
+                except ValueError:
+                    continue
+                if b and len(b) % k == 0 and len(b) <= 64 * k:
+                    c.append([int.from_bytes(b[i:i + k], "big") for i in range(0, len(b), k)])
+        alt = max(12, n.bit_length() * 3 // 20)          # n'nin en az yarı boyunda ondalık / hex sayı
+        for x in re.findall(rb"(?<![\w.])(?:0x[0-9a-fA-F]+|\d+)(?![\w.])", v)[:200]:
+            if len(x) >= alt and len(x) < 6000:
+                c.append([int(x, 0) if x[:2] == b"0x" else int(x)])
+    return [x for x in c if all(1 < y < n for y in x)][:20]
+
+
+def dosyadan_coz(anahtarlar, dosyalar, derin=False):
+    """anahtarlar: [(ad, tür, n, e, d)], dosyalar: [(ad, bayt)] → (açıklama, şifreli dosyanın adı, mesaj)"""
+    pay = 60 if derin else 10
+    ort = {}
+    for i, (a, *_, n, e, d) in enumerate(anahtarlar):    # iki anahtarın ortak çarpanı
+        for b, *_, n2, e2, d2 in anahtarlar[:i]:
+            g = math.gcd(n, n2)
+            if 1 < g < n:
+                ort[n], ort[n2] = g, g
+    for a, tur, n, e, d in anahtarlar:
+        is_ = [(ad, x) for ad, v in dosyalar if ad != a for x in sifreli_mi(v, n)]
+        if not is_:
+            continue
+        nasil = f"{tur} dosyasındaki d ile çöz"
+        if not d:
+            p, bas = ort.get(n), time.time()
+            nasil = "iki anahtarın n sayılarının ortak çarpanı var (gcd)"
+            if not p:
+                k = math.isqrt(n)
+                for nasil, f in (("n bir sayının karesi", lambda n, s: k if k * k == n else None), ("p ve q birbirine çok yakın (Fermat)", _fermat), ("n küçük bir çarpana bölünüyor", _kucuk_carpan), ("p-1 küçük çarpanlardan oluşuyor (Pollard p-1)", _p_eksi_1), ("n küçük, çarpanlarına ayrıldı", _rho), ("n'nin kısa bir asal çarpanı var (ECM)", _ecm)):
+                    if f is _rho and n.bit_length() > (110 if derin else 90):
+                        continue
+                    p = f(n, time.time() + pay / 5)
+                    if p and 1 < p < n:
+                        break
+                    p = None
+            if p:
+                q = n // p
+                phi = p * (p - 1) if p == q else (p - 1) * (q - 1) if _asal(p) and _asal(q) else None
+                d = phi and _ters(e, phi)
+            if not d and e.bit_length() > n.bit_length() / 2:
+                d, nasil = _wiener(e, n), "d küçük (Wiener)"
+        for ad, x in is_:
+            if d:
+                y = [dolgu_ac(pow(c, d, n), n) for c in x]
+                yield f"RSA: {a} içindeki {tur}, {nasil}" if tur != "özel anahtar" else f"RSA: {a} özel anahtarıyla çöz", ad, b"".join(z[0] for z in y)
+            elif e <= 17:
+                r = [_kucuk_e(c, e, n, time.time() + pay / 10) for c in x]
+                if all(r):
+                    yield f"RSA: {a} içindeki {tur}, e küçük (e={e}), {e}. dereceden kökünü al", ad, b"".join(bayt(z[0]) for z in r)

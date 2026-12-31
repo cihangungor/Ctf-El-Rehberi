@@ -20,7 +20,7 @@ IZ = "CL_IZ" in os.environ                            # geliştirme için ayrın
 
 FLAGAD = re.compile(r"(?i)flag|plain|mesaj|message|\bmsg|secret|gizli|bayrak|metin|\btext|clear|duz|input|girdi|parola|passw|\bpt\b|\bm\b|word|sifre|veri|data")
 YERTUT = re.compile(r"(?i)redact|\?{2,}|\.{3,}|x{4,}|\*{3,}|_{4,}|fake|dummy|placeholder|your|buraya|silindi|gizlendi|example|ornek|örnek|deneme|test|todo|here|hidden|censored|bilinmiyor")
-ANAHTARAD = re.compile(r"(?i)key|anahtar|\bk\b|iv|nonce|salt|tuz|seed|tohum|pad|shift|kaydir")
+ANAHTARAD = re.compile(r"(?i)key|anahtar|\bk\b|(?:^|_|\b)iv(?:$|_|\b|\d)|(?-i:(?<=[a-z])IV$)|nonce|salt|tuz|seed|tohum|pad|shift|kaydir")
 COZEN = re.compile(r"(?i)dec|coz|çöz|desifre|inverse|reverse|unscr|geri|ters|open|kurtar|reveal|ac(?:$|_)")
 ILETI = re.compile(rb"(?i)error|hata|usage|kullan")
 
@@ -219,6 +219,13 @@ class Cevirici:
             if p >= 1:
                 c.append((f"{ad} değişkeni", self._sabit(m, ic, tip)))
                 c[-1][1].puan = p
+        # işleve doğrudan verilen örnek flag: sifrele("CTF{placeholder}")
+        for m in re.finditer(r"""([(,]\s*)(b|rb|f|@|L)?(["'])((?:(?!\3)[^\\\n]|\\.)*)\3(?=\s*[),.])""", s):
+            if self.b.desen.fullmatch(m.group(4).encode()) and YERTUT.search(m.group(4)):
+                x = self._sabit(m, m.group(4), m.group(2))
+                if x is not None:
+                    x.puan = 6
+                    c.append((f"işleve verilen {m.group(4)[:40]} yazısı", x))
         sec = [x for x in c if x[1] is not None]
         sec.sort(key=lambda x: (0 if "modül" in x[0] or "flag" in x[0].lower() else 1 if getattr(x[1], "puan", 0) >= 3 else 2 if "klavye" in x[0] or "dosya" in x[0] or "komut" in x[0] else 3))
         return sec[:8]
@@ -376,6 +383,8 @@ class Cevirici:
             if not self.vakit():
                 break
             self._nokta(q, ad, kur, hedef)
+        if self.dil == "py" and self.vakit():
+            self._carpilmis(hedef)
         if not self.sonuc and self.dil == "py" and self.vakit():
             self._cozen_islev(hedef)
         return self.sonuc or self.kisa[:3]
@@ -423,6 +432,8 @@ class Cevirici:
                 for tur in (0, 1) if izl else (1,):
                     for kad, al, T, gad in kan:
                         if not self.vakit():
+                            return
+                        if len(T) >= 3 and not tur and gad != "bit dizisi" and self._parca_parca(q, ad, kur, kad, al, T, gad, rasgele_var):
                             return
                         if len(T) >= 3:
                             self._dene(q, ad, kur, kad, al, T, gad, rasgele_var, tam=tur)
@@ -541,6 +552,45 @@ class Cevirici:
             self._bulundu(c, ad, kad, t.nasil + (f", anahtar {self._goster(t.bulunan_anahtar)}" if K and hasattr(t, "bulunan_anahtar") else ""), len(t.kod_say) == 1 or n == 0 and self.puan(t.kod_say[0]) - self.puan(t.kod_say[1]) > 0.5)
         return True
 
+    def _parca_parca(self, q, ad, kur, kad, al, T, gad, rnd):
+        """Her harf kendi (boyu değişebilen) parçasına dönüşüyorsa: harf → parça tablosu çıkar, sonucu parçalara böl"""
+        def E(x):
+            r = self.calistir(q, kur(x, b""), 0, [] if rnd else None)
+            try:
+                y = al(r) if r else None
+            except (IndexError, ValueError, TypeError):
+                return None
+            return tuple(y) if y is not None else ()
+        o = next((o for o in self.onek if (y := E(o)) and y == T[:len(y)]), None)
+        if o is None:
+            return False
+        a, b = E(o + b"kasim"), E(o + b"nisan")
+        bas = E(o)
+        if not a or not b or a[:len(bas)] != bas or b[:len(bas)] != bas or len(a) == len(b) == len(bas) + 5 * len(bas) // len(o) and len(bas) % len(o) == 0:
+            return False                                # boy sabit: Ters zaten daha genel çözer
+        tab = {}
+        for h in dict.fromkeys(SIK):
+            if not self.vakit():
+                return False
+            y = E(o + bytes([h]))
+            if y and y[:len(bas)] == bas and len(y) > len(bas) and y[len(bas):] not in tab:
+                tab[y[len(bas):]] = h
+        ters = {h: p for p, h in tab.items()}
+        if any(h not in ters for h in b"kasim") or a[len(bas):] != sum((ters[h] for h in b"kasim"), ()):
+            return False
+        en = max(map(len, tab))
+        yol = {len(T): [b""]}                           # sondan başa bütün bölünüşler
+        for n in range(len(T) - 1, len(bas) - 1, -1):
+            y = [bytes([tab[T[n:n + u]]]) + r for u in range(1, en + 1) if T[n:n + u] in tab for r in yol.get(n + u, ())]
+            if y:
+                yol[n] = sorted(y, key=self.puan, reverse=True)[:20]
+        c = [o + x for x in yol.get(len(bas), ())]
+        c = [x for x in c if self.b.desen.fullmatch(x)] or c
+        if not c or E(c[0]) != T:
+            return False
+        self._bulundu(c[0], ad, kad, f"her harfin dönüştüğü parça bulundu ({len(tab)} harf), sonuç parçalara bölündü", len(c) == 1)
+        return True
+
     @staticmethod
     def _goster(k):
         return repr(k.decode()) if all(32 <= c < 127 for c in k) else k.hex()
@@ -558,7 +608,7 @@ class Cevirici:
     def _gizli_anahtar(self):
         """KEY = "REDACTED" gibi yazılmamış anahtar"""
         for m in re.finditer(r"""(\w+)\s*=\s*(b)?(["'])((?:(?!\3)[^\\\n]|\\.)*)\3""", self.s):
-            if ANAHTARAD.search(m.group(1)) and (YERTUT.search(m.group(4)) or not m.group(4)):
+            if ANAHTARAD.search(m.group(1)) and (YERTUT.search(m.group(4)) or not m.group(4) and not re.search(r"\b" + m.group(1) + r"\s*\+=", self.s)):
                 return m
         return None
 
@@ -773,6 +823,21 @@ class Cevirici:
                                 if self.b.desen.fullmatch(c) or any(c.startswith(o) for o in self.onek) and c.endswith(b"}") and all(32 <= z < 127 for z in c):
                                     self._bulundu(c, ad, f"elimizdeki sonuç: {kad}", "sayıya uygulanan işlemler sondan başa geri alındı: " + " → ".join(f"{a}" for a, *_ in iz[:12]), True)
                                     return
+
+    def _carpilmis(self, hedef):
+        """flag1 * flag2: flag ikiye bölünüp sayıya çevrilmiş, iki sayı çarpılmış"""
+        from flaglens import rsa
+        if not re.search(r"bytes_to_long|int\.from_bytes|int\([^\n]*,\s*16\)", self.s) or not re.search(r"\w\s*\*\s*\w", self.s) or re.search(r"\bpow\s*\(", self.s):
+            return
+        for kad, v in hedef:
+            for x in re.findall(rb"(?<![\w.])\d{20,400}(?![\w.])", v)[:5]:
+                if not self.vakit():
+                    return
+                self.m.durum(f"{len(x)} basamaklı sayı çarpanlarına ayrılıyor")
+                r = rsa.carpilmis_flag(int(x), self.b.desen, self.onek, min(self.son, time.time() + (60 if not self.m.derin else 600)))
+                if r:
+                    self._bulundu(r[0], "çarpılan iki parça", kad, "sayı çarpanlarına ayrıldı, çarpanlar iki gruba bölününce ikisi de okunur yazı oldu", True)
+                    return
 
     # ------------------------------------------------------------ kodda hazır duran çözme işlevi
     def _cozen_islev(self, hedef):

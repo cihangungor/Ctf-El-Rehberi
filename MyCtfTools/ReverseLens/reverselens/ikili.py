@@ -420,6 +420,14 @@ def upx_iz(v):
     return b""
 
 
+def upx_pe(v):
+    """Windows'ta UPX! imzası tek yerdedir: ardından sürüm (10-15), biçim (9: 32 bit, 36: 64 bit), yöntem, düzey gelir. İmza değiştirilmişse yerini bulur"""
+    if v[:2] != b"MZ" or b"UPX!" in v[:4096]:
+        return None
+    m = re.search(rb"(?s)(?=.{4}[\x0a-\x0f][\x09\x24][\x02-\x0e][\x01-\x0a].{8}[^\0].{2}\0)", v[0x180:4096])
+    return m.start() + 0x180 if m else None
+
+
 def tani(k):
     """(dil, derleyici, paketleyici, [açıklama satırları])"""
     v = k.v
@@ -429,6 +437,8 @@ def tani(k):
     if not paket and k.tur == "PE" and any(b.ad.startswith("UPX") for b in k.bolum):
         paket = "UPX"
     if not paket and k.tur == "ELF" and not k.bolum and upx_iz(v):
+        paket = "UPX"
+    if not paket and k.tur == "PE" and k.bolum and not len(k.bolum[0].veri) and upx_pe(v):
         paket = "UPX"
     dil = ".NET (C#, VB.NET)" if k.tur == "PE" and k.net else next((ad for d, ad in DIL if re.search(d, v)), "")
     der = ""

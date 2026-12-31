@@ -796,7 +796,7 @@ class Cozucu:
         if self.m.b.desen.fullmatch(v) and all(belli):
             self.bulunan.add(v)
             self.m.flag_bul(v, self.i, nasil, "programın beklediği girdi")
-        elif sum(belli) >= max(3, n * 0.5):
+        elif sum(belli) >= max(3, n * 0.5) and len({x for x, b in zip(dogru, belli) if b}) >= min(4, n // 2):
             self.not_.append(f"girdinin bulunan harfleri ({n} karakter, bulunamayanlar ?): {v.decode('latin-1')}")
 
     def _son_dene(self, v, kos, tam=True):

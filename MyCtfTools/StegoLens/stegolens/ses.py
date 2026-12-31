@@ -7,7 +7,7 @@ import wave
 import numpy as np
 from PIL import Image
 
-from . import sstv
+from . import psk, sstv
 from .araclar import calistir, var
 from .bitler import bit_dizisi, paketle
 
@@ -331,6 +331,18 @@ def incele(m, i, t):
     m.durum(f"{i.kisa()}: {t.upper()} ses, {len(x) / hz:.0f} saniye, {x.shape[1]} kanal")
     if t in ("wav", "flac", "au"):
         lsb(m, i, x, b)
+    uzun = x[:hz * 1200].mean(1)
+    for tr, im in sstv.coz(np.asarray(uzun, float), hz):     # resim 7 dakika sürebilir: hepsine bak
+        m.durum(f"{i.kisa()}: seste SSTV resmi var ({tr})")
+        p = io.BytesIO()
+        Image.fromarray(im).save(p, "PNG")
+        m.dosya(p.getvalue(), i, f"SSTV sesini resme çevir ({tr})", goster=99)
+        if not m.derin:
+            return
+    for tr, y in psk.coz(uzun[:hz * 600], hz):
+        m.durum(f"{i.kisa()}: seste {tr} yayını var")
+        m.bilgi("SESTE TELSİZ YAZISI VAR", f"{i.kisa()} ({tr}): {' '.join(y.split())[:300]}")
+        m.metin(y, i, f"Telsiz yazısını ({tr}) çöz")
     x = x[:hz * (1200 if m.derin else 300)]
     mono = x.mean(1)
     kanallar = [("", mono)]
@@ -343,7 +355,7 @@ def incele(m, i, t):
         spektrograma_bak(m, i, d, hz, ad)
         mors_dene(m, i, d, hz)
         dtmf_dene(m, i, d, hz)
-        for tr, im in sstv.coz(np.asarray(d, float), hz):
+        for tr, im in sstv.coz(np.asarray(d, float), hz) if ad else ():
             m.durum(f"{i.kisa()}: seste SSTV resmi var ({tr})")
             p = io.BytesIO()
             Image.fromarray(im).save(p, "PNG")

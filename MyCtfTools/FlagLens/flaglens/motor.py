@@ -90,6 +90,7 @@ class Motor:
         self.dagitik = D.Dagitik(bicim)
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
         self.bitler = {}                            # uzun 0-1 dizileri
+        self.anahtar_d, self.kucuk_d = [], []       # RSA anahtar dosyaları, onlarla şifrelenmiş olabilecek dosyalar
         self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
         self.tek_satir, self.cozulen, self.duyurulan, self.ilk_flag = set(), set(), set(), None
 
@@ -533,6 +534,8 @@ class Motor:
     def incele(self, i):
         v = i.v
         self.incelenen += 1
+        if i.tahmin == 0 and len(v) < 200_000 and not self.hedef and len(self.kucuk_d) < 400:
+            self.rsa_topla(i)
         if self.etiket(i):
             return
         if i.zincir:
@@ -1177,8 +1180,43 @@ class Motor:
                 self.gorunum(c.encode(), z[0], j)
                 self.ekle(Is(c.encode(), z, yer, None, c[:120].encode()))
 
+    def rsa_topla(self, i):
+        """Anahtar dosyası ile şifreli dosya ayrı ayrı verilmiş olabilir"""
+        v = i.v
+        self.kucuk_d.append((i.dosya, v, i))
+        if b"-----BEGIN " in v or v[:1] == b"\x30":
+            for t, n, e, d in rsa.anahtar_dosyasi(v):
+                if n not in [x[2] for x in self.anahtar_d]:
+                    self.anahtar_d.append((i.dosya, t, n, e, d))
+        elif len(v) < 60_000 and re.search(rb"(?i)\b(?:n|modulus)\s*[=:]\s*(?:0x)?[0-9a-f]{15}", v):
+            s = rsa.oku(v.decode("utf-8", "replace"))
+            if "c" not in s:
+                for n in s.get("n", [])[:10]:
+                    if n.bit_length() >= 48:
+                        self.anahtar_d.append((i.dosya, "n değeri", n, (s.get("e") or [65537])[0], (s.get("d") or [None])[0]))
+
+    def rsa_dosya(self):
+        """public.pem / sertifika + flag.enc"""
+        if not self.anahtar_d or self.cozuldu_mu():
+            return
+        kok = {ad: i for ad, _, i in self.kucuk_d}
+        for ad, yer, c in rsa.dosyadan_coz(self.anahtar_d[:20], [x[:2] for x in self.kucuk_d], self.derin):
+            i = kok[yer]
+            self.rsalar = []
+            self.bak(c, i, i.zincir + (ad,), b"")
+            self.cocuk(c, ad, i, girdi=b"")
+            if yazdirilabilir(c) > 0.97 and len(c) >= 4 and not self.b.desen.search(c):
+                self.notlar.append(f"{ad}. Çıkan mesaj: {c.decode('utf-8', 'replace').strip()[:300]}")
+            return
+        for ad, _, n, e, _ in self.anahtar_d[:5]:       # çözülemedi: hazır RsaCtfTool komutu ver
+            c = [y for a, v, _ in self.kucuk_d if a != ad for x in rsa.sifreli_mi(v, n) for y in x]
+            if c and all(not x[1] or n not in x[1][0] for x in self.rsalar):
+                self.rsalar = [x for x in self.rsalar if x != (ad, None)] + [(ad, ((n,), (e,), tuple(c[:5])))]
+
     def son_asama(self):
         if not self.hedef:
+            self.rsa_dosya()
+            self.kuyrugu_bitir()
             self.benzerler()
             self.kuyrugu_bitir()
             self.dil_kir()

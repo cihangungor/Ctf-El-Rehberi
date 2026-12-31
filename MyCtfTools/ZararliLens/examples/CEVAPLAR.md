@@ -12,12 +12,13 @@
 | `fidye_javascript` | `STMCTF{js_aes}` | AES-256-CBC |
 | `fidye_karistirma` | `STMCTF{n_karistir}` | Baytların yeri ve değeri eski haline getirildi |
 | `fidye_kendi_aes` | `STMCTF{c_aes_cbc}` | AES-128-CBC. Anahtar: hex 4b41513314fdf9af8761462b171df5df  (bellekteki AES anahtar tablosundan) |
+| `fidye_komut_satiri` | `STMCTF{fidye_komut_satiri}` | Her bayta uygulanan işlem tersine çevrildi |
 | `fidye_powershell` | `STMCTF{ps_aes}` | AES-256-CBC, ilk 16 bayt atlanır |
 | `fidye_python_aes_pyc` | `STMCTF{py_aes_cbc}` | AES-128-CBC. Anahtar: Sixteen byte key |
 | `fidye_python_fernet` | `STMCTF{py_fernet_anahtar}` | Fernet (AES-128-CBC + HMAC). Anahtar: 6t8LiUcya0s_zE3OR9JOn1djYpkRbJwOLGKTUFBFkpE= |
 | `fidye_rastgele_iv` | `STMCTF{rastgele_iv}` | Her bayta uygulanan işlem tersine çevrildi |
 | `fidye_saat_tohumu.zip` | `STMCTF{saat_tohum}` | XOR (programın ürettiği anahtar dizisiyle), anahtar saatten üretilmiş. Anahtar dizisinin başı: 8842b47aaaf80e8f7199f40f1c49ea54 |
-| `fidye_tarih_tohumu.zip` | `STMCTF{fidye_tarih_tohumu}` | AES-CBC, anahtar şifreleme saatinden üretilmiş. Program tarihi (`random.seed`) tohum yapıyor |
+| `fidye_tarih_tohumu.zip` | `STMCTF{fidye_tarih_tohumu}` | AES-CBC, anahtar şifreleme saatinden üretilmiş. Anahtar: werufvomk |
 | `fidye_windows_bcrypt` | `STMCTF{w_bcrypt}` | AES-256-CBC. Anahtar: hex 070c11161b20252a2f34393e43484d52575c61666b70757a7f84898e93989da2 |
 | `fidye_windows_cryptoapi` | `STMCTF{w_capi}` | AES-256-CBC. Anahtar: hex 85a9ab8270717f2e750d4906ccdc45356eb425d8afaa19d5103d0ec6725c4ef2 |
 | `fidye_windows_rc4` | `STMCTF{w_rc4}` | Aynı işlem ikinci kez uygulanınca açılıyor (XOR gibi) |

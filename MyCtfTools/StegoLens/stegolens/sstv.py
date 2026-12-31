@@ -1,10 +1,11 @@
-"""SSTV: sesle gönderilen resim. Martin, Scottie, Robot 36/72 ve PD kiplerini çözer."""
+"""SSTV: sesle gönderilen resim. Martin, Scottie, Robot 36/72, PD ve Pasokon (P3, P5, P7) kiplerini çözer."""
 import numpy as np
 
 # kod: (ad, genişlik, satır, tür, bir renk taramasının süresi [sn])
 KIP = {44: ("Martin M1", 320, 256, "martin", 0.146432), 40: ("Martin M2", 320, 256, "martin", 0.073216), 60: ("Scottie S1", 320, 256, "scottie", 0.138240), 56: ("Scottie S2", 320, 256, "scottie", 0.088064), 76: ("Scottie DX", 320, 256, "scottie", 0.345600),
        8: ("Robot 36", 320, 240, "robot36", 0.088), 12: ("Robot 72", 320, 240, "robot72", 0.138), 93: ("PD50", 320, 256, "pd", 0.09152), 99: ("PD90", 320, 256, "pd", 0.17024), 95: ("PD120", 640, 496, "pd", 0.1216), 98: ("PD160", 512, 400, "pd", 0.195584),
-       96: ("PD180", 640, 496, "pd", 0.18304), 97: ("PD240", 640, 496, "pd", 0.24448), 94: ("PD290", 800, 616, "pd", 0.2288)}
+       96: ("PD180", 640, 496, "pd", 0.18304), 97: ("PD240", 640, 496, "pd", 0.24448), 94: ("PD290", 800, 616, "pd", 0.2288),
+       113: ("Pasokon P3", 640, 496, "pasokon", 640 / 4800), 114: ("Pasokon P5", 640, 496, "pasokon", 640 / 3200), 115: ("Pasokon P7", 640, 496, "pasokon", 640 / 2400)}
 
 
 def frekans(x, hz):
@@ -144,6 +145,15 @@ def coz(x, hz):
                 b = _tara(o, t + 0.012 + s + 0.075 + 0.006, 0.069, w)
                 im[y] = _ycc(a, r, b)
                 t += 0.300
+        elif tur == "pasokon":                           # 25 birim eşleme, sonra K, Y, M: her biri 5 birim ara + 640 birim renk
+            u = s / 640
+            for y in range(h):
+                if t + 3 * s > sure:
+                    break
+                t = _senk(o, t, 25 * u)
+                for k in range(3):
+                    im[y, :, k] = _tara(o, t + (30 + 645 * k) * u, s, w)
+                t += 1965 * u
         else:
             for y in range(0, h, 2):
                 if t + s > sure:

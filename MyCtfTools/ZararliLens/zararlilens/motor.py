@@ -502,7 +502,7 @@ class Motor(rm.Motor):
         if self.aileler:
             yeni("Benzediği aile", ", ".join(self.aileler[:4]))
         al = lambda bo, d, g=0: next((m.group(g) for s in z.kayit.get(bo, ()) for m in [re.search(d, s)] if m), "")
-        c2 = al("C2 ADRESİ VE PORT", r"Bağlandığı adres: (\S+)", 1) or al("C2 ADRESİ VE PORT", r"HTTP isteği: (?:[A-Z]+ )?(\S+)", 1) or al("İNTERNETTEN İNDİRDİKLERİ", r"((?:https?|ftp)://\S+?)\)?(?:\s|$)", 1)
+        c2 = al("C2 ADRESİ VE PORT", r"Bağlandığı adres: (\S+)", 1) or al("C2 ADRESİ VE PORT", r"(?i)((?:https?://)?(?:api\.telegram\.org/bot|(?:\w+\.)?discord(?:app)?\.com/api/webhooks/)\S*)", 1) or al("C2 ADRESİ VE PORT", r"HTTP isteği: (?:[A-Z]+ )?(\S+)", 1) or al("İNTERNETTEN İNDİRDİKLERİ", r"((?:https?|ftp)://\S+?)\)?(?:\s|$)", 1)
         kesin = bool(c2) and (bool(self.turler) or bool(al("C2 ADRESİ VE PORT", r"Bağlandığı adres")))
         c2 = c2 or al("C2 ADRESİ VE PORT", r"IP ve port: (\S+)", 1) or al("C2 ADRESİ VE PORT", r"(?:Bağlantı|Alan adı ve port|Tor adresi|Alan adı|Sorduğu alan adı|IP|Adres): (\S+)", 1)
         if c2:

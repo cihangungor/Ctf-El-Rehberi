@@ -297,7 +297,7 @@ class Motor(rm.Motor):
             for m in self.b.desen.finditer(u):
                 f = m.group(0).strip()
                 g = f[f.find(b"{") + 1:-1]
-                if f in kay or len(g) < 4 or not re.fullmatch(rb"[\w!?@$.,\-+ :*#&'/\\]+|[\w\xc3-\xc5\x80-\xbf !?.-]+", g) or self.b.guven(f, True) != "kesin":
+                if f in kay or f.lower() in kay.lower() or YERTUT.search(g.decode("utf-8", "replace")) or len(g) < 4 or not re.fullmatch(rb"[\w!?@$.,\-+ :*#&'/\\]+|[\w\xc3-\xc5\x80-\xbf !?.-]+", g) or self.b.guven(f, True) != "kesin":
                     continue
                 en.append((f, ad, f in z, yk))
                 return True

@@ -17,7 +17,7 @@ OLAY = {"C2 bağlantısı": "C2 ADRESİ VE PORT", "bağlantı bekleme": "C2 ADRE
         "RSA anahtarı": "FİDYE YAZILIMI", "RSA ile şifreleme": "FİDYE YAZILIMI"}
 BASLIK = {"C2 bağlantısı": "Bağlandığı adres", "alan adı sorgusu": "Sorduğu alan adı", "ağ adresi": "Adres", "HTTP isteği": "HTTP isteği", "user-agent": "User-Agent", "HTTP başlığı": "HTTP başlığı", "bağlantı bekleme": "Bağlantı bekliyor", "ağ bağlantısı": "Bağlandığı adres", "adlandırılmış boru": "Adlandırılmış boru (named pipe)", "başka işlemi açma": "Açtığı işlem", "işlem listesine bakma": "Çalışan işlemlere bakıyor", "kendini kopyalama": "Kendini buraya kopyalıyor", "yetki yükseltme": "Yetki yükseltme", "işlem kapatma": "Kapattığı işlem", "hizmet": "Hizmet", "masaüstü resmini değiştirme": "Masaüstü resmini değiştiriyor", "ters kabuk": "Ters kabuk (reverse shell)", "RSA anahtarı": "RSA anahtarı", "RSA ile şifreleme": "Anahtarı RSA ile şifreliyor", "arşiv parolası": "Arşiv parolası", "bellekte kod çalıştırma": "Bellekte kod çalıştırıyor", "bellekte program çalıştırma": "Diske yazmadan bellekte çalıştırıyor", "işlem adını değiştirme": "Kendi adını değiştiriyor", "kayıt defteri okuma": "Okuduğu", "kayıt defteri yazma": "Yazdığı", "kayıt defteri silme": "Sildiği", "kayıt defteri anahtarı oluşturma": "Oluşturduğu", "tuş kaydı": "Tuş kaydı (keylogger)", "ekran görüntüsü": "Ekran görüntüsü alıyor", "pano okuma": "Panoyu okuyor", "pano değiştirme": "Panoyu değiştiriyor", "parola çalma": "Parola çalma"}
 
-OLAGAN = re.compile(r"(?i)w3\.org|microsoft\.com|schemas\.|openxmlformats|purl\.org|digicert|verisign|symantec|globalsign|sectigo|comodo|usertrust|thawte|entrust|letsencrypt|ocsp|crl\.|gnu\.org|golang\.org|go\.dev|python\.org|pypi\.org|github\.com/(?:golang|python|pyinstaller|rust-lang|pyca)|cryptography\.io|adobe\.com|apple\.com|mozilla\.org|xml\.org|xmlsoap|ietf\.org|iana\.org|mingw|sourceware|openssl\.org|oasis-open|java\.sun\.com|localhost|nuget\.org|aka\.ms|bugs\.|\.xsd|dublincore|gcc\.gnu|launchpad\.net|ubuntu\.com|debian\.org|zlib\.net|jrsoftware|nsis\.sf|7-zip\.org")
+OLAGAN = re.compile(r"(?i)w3\.org|curl\.(?:se|haxx\.se)|microsoft\.com|schemas\.|openxmlformats|purl\.org|digicert|verisign|symantec|globalsign|sectigo|comodo|usertrust|thawte|entrust|letsencrypt|ocsp|crl\.|gnu\.org|golang\.org|go\.dev|python\.org|pypi\.org|github\.com/(?:golang|python|pyinstaller|rust-lang|pyca)|cryptography\.io|adobe\.com|apple\.com|mozilla\.org|xml\.org|xmlsoap|ietf\.org|iana\.org|mingw|sourceware|openssl\.org|oasis-open|java\.sun\.com|localhost|nuget\.org|aka\.ms|bugs\.|\.xsd|dublincore|gcc\.gnu|launchpad\.net|ubuntu\.com|debian\.org|zlib\.net|jrsoftware|nsis\.sf|7-zip\.org")
 UZ = r"(?:com|net|org|info|biz|ru|cn|top|xyz|online|site|club|io|cc|tk|pw|su|in|br|tr|de|uk|fr|nl|eu|us|co|me|tv|onion|local|test|example|invalid|lab|htb|ctf|space|live|store|tech|pro|app|dev|link|ddns\.net|duckdns\.org|no-ip\.org|kr|jp|ir|ua|pl|gov|edu|mil|ws|to|sh|ly|gg|ml|ga|cf|gq|click|icu|buzz|monster|cloud|host|website|fun|vip|shop|work|life|today|world|name|mobi|asia)"
 IPR = r"(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 
@@ -30,6 +30,8 @@ STATIK = [
     ("C2 ADRESİ VE PORT", "Alan adı", re.compile(rf"(?i)(?<![\w@./\\-])(?:[a-z0-9][a-z0-9-]*\.)+{UZ}(?![\w.(-])")),
     ("C2 ADRESİ VE PORT", "User-Agent", re.compile(r"Mozilla/\d\.\d \([^)\x00-\x1f]{5,120}\)[\x20-\x7e]{0,120}")),
     ("C2 ADRESİ VE PORT", "Discord / Telegram / Pastebin", re.compile(r"(?i)\b(?:discord(?:app)?\.com/api/webhooks/[\w/-]+|api\.telegram\.org/bot[\w:-]+|pastebin\.com/(?:raw/)?\w+)")),
+    ("C2 ADRESİ VE PORT", "Telegram bot anahtarı (token)", re.compile(r"(?<![\w:-])\d{8,10}:AA[\w-]{32,34}(?![\w-])")),
+    ("KULLANICI ADI VE PAROLALAR", "Bearer anahtarı (token)", re.compile(r"(?<=Bearer )[\w.~+/=-]{12,400}")),
     ("KULLANICI ADI VE PAROLALAR", "E-posta", re.compile(rf"(?i)\b[\w.+-]{{2,40}}@(?:[\w-]+\.)+{UZ}\b")),
     ("FİDYE YAZILIMI", "Bitcoin cüzdanı", re.compile(r"\b(?:bc1[ac-hj-np-z02-9]{25,60}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b")),
     ("DİĞER İPUÇLARI", "Ethereum cüzdanı", re.compile(r"\b0x[a-fA-F0-9]{40}\b")),
@@ -91,7 +93,9 @@ class ZRapor:
                     continue
                 if OLAGAN.search(s) and b == "C2 ADRESİ VE PORT" or s in gor:
                     continue
-                if ad == "IP" and (s.startswith(("0.", "127.", "255.")) or s.endswith(".0") or re.match(r"(?:\d\.){3}\d$", s) or re.search(r"(?i)version|sürüm", y[max(0, m.start() - 25):m.start()])):
+                if ad == "IP" and (s.startswith(("0.", "127.", "255.", "2.5.4.", "2.5.29.", "1.3.6.1", "1.2.840")) or s.endswith(".0") or re.match(r"(?:\d\.){3}\d$", s) or re.search(r"(?i)version|sürüm", y[max(0, m.start() - 25):m.start()])):
+                    continue
+                if ad == "E-posta" and s.lower().endswith("@example.com"):
                     continue
                 if ad in ("IP", "Alan adı") and any(s in g for g in gor):
                     continue

@@ -1,4 +1,5 @@
 """Resim incelemesi: alt bitler, gizli resim/QR/yazı, saydamlık, palet, GIF kareleri."""
+import base64
 import io
 import os
 import re
@@ -282,7 +283,18 @@ def qr_oku(m, resimler):
             cikti = calistir(["zbarimg", "--xml", "-q", *y[j:j + 40]], 60)[0].decode("utf-8", "replace")
             for b in re.split(r"<source href=['\"]", cikti)[1:]:
                 p = unescape(b.split("'")[0].split('"')[0])
-                d = [unescape(x[1] if x[0] is None else x[0]) for x in ((q.group(1), q.group(2)) for q in re.finditer(r"<data[^>]*>(?:<!\[CDATA\[(.*?)\]\]>|(.*?))</data>", b, re.S))]
+                d = []
+                for q in re.finditer(r"<data([^>]*)>(?:<!\[CDATA\[(.*?)\]\]>|(.*?))</data>", b, re.S):
+                    x = unescape(q.group(3) if q.group(2) is None else q.group(2))
+                    if "base64" in q.group(1):           # Türkçe harf varsa zbar yazıyı Base64 olarak verir
+                        try:
+                            h = base64.b64decode(x)
+                            if h[:2] in (b"\xff\xfe", b"\xfe\xff"):
+                                h = h[2:]
+                            x = h.decode("utf-8", "replace") if h.count(b"\0") < len(h) // 4 else h.decode("utf-16", "replace")
+                        except ValueError:
+                            pass
+                    d.append(x)
                 if d and p in ad:
                     c.setdefault(ad[p][0], "\n".join(dict.fromkeys(d)))
     try:
@@ -362,6 +374,11 @@ def incele(m, i, t):
                 m.metin(d, i, ad)
         for ad, d in onar:
             m.dosya(d, i, ad, onarim=True)
+    elif t == "bmp":
+        r = yapi.bmp_boyut(v)
+        if r:
+            m.dosya(r[1], i, r[0], onarim=True, goster=99)
+            return
     elif t == "jpg":
         for ad, d in yapi.jpg_metinleri(v):
             m.metin(d, i, ad)
