@@ -138,7 +138,7 @@ gobuster dir -u http://10.0.2.5 -w /usr/share/wordlists/dirb/common.txt -x php,t
 6. Giriş sayfası varsa `admin:admin`, `admin:password` dene.
 7. Site **WordPress** ise: `wpscan --url http://10.0.2.5 -e u`
 
-8. Kutulara ve adresteki değerlere [bu tablodaki](Web.md#4-ne-görüyorsun-ne-deneyeceksin) satırları dene. VM'lerde en çok [komut çalıştırma](Web.md#8-command-injection), [dosya yükleme](Web.md#10-dosya-yükleme), [LFI](Web.md#9-lfi-dosya-okuma) ve [SQL Injection](Web.md#6-sql-injection) çıkar.
+8. Kutulara ve adresteki değerlere [bu tablodaki](Web.md#ne-görüyorsun) satırları dene. VM'lerde en çok [komut çalıştırma](Web.md#8-command-injection), [dosya yükleme](Web.md#10-dosya-yükleme), [LFI](Web.md#9-lfi-dosya-okuma) ve [SQL Injection](Web.md#6-sql-injection) çıkar.
 
 Komut çalıştırabildiysen veya dosya yükleyebildiysen → [Reverse shell](ReverseShell.md)
 

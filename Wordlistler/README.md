@@ -77,7 +77,7 @@ ffuf -w web/parametreler.txt -u 'http://10.0.2.5/index.php?FUZZ=1' -ac
 
 ## Web: payload listeleri
 
-Hangi açığı deneyeceğini bilmiyorsan önce [Web rehberi](../Web.md#4-ne-görüyorsun-ne-deneyeceksin) tablosuna bak.
+Hangi açığı deneyeceğini bilmiyorsan önce [Web rehberi](../Web.md#ne-görüyorsun) tablosuna bak.
 
 | Dosya | Açık |
 |---|---|

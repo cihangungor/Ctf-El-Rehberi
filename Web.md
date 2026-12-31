@@ -1,30 +1,200 @@
 # Web — CTF El Rehberi
 
-Sana bir web sitesi adresi verilir. Kolay soruların çoğu yalnızca tarayıcıyla çözülür. Sırayı bozma: önce bak, sonra dene, en son otomatik araç kullan.
+Sana bir web sitesi adresi verilir. Açığın adını bilmene gerek yok: **ekranda ne gördüğüne bak**, o maddedeki adımları sırayla dene. Kolay soruların çoğu yalnızca tarayıcıyla çözülür.
 
 > Bunları **yalnızca yarışmanın verdiği adreste** dene. Örnek adres: `http://challenge.site`
 
 > **⚠️ Komutlarda `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Örneğin `stmctf{`, `bayraksende{`, `mebrobot{`.
 
-## Sırayla yap
+## Ne görüyorsun?
 
-- [ ] [1. Tarayıcıyla bak](#1-tarayıcıyla-bak): kaynak kod, robots.txt, çerez
-- [ ] [2. Siteyi kullan](#2-siteyi-kullan-ve-değerleri-değiştir): adresteki ve formdaki değerleri değiştir
-- [ ] [3. Burp ile araya gir](#3-burp-suite)
-- [ ] [4. Gördüğüne göre dene](#4-ne-görüyorsun-ne-deneyeceksin): **açığın adını bulduran tablo burada**
-- [ ] [5. Gizli sayfaları tara](#5-dizin-ve-dosya-keşfi), yasak değilse
+**Her soruda önce [ilk 2 dakika](#her-soruda-ilk-2-dakika) listesini yap.** Sonra ekranına uyan maddeye git. Birden fazlası uyuyorsa yukarıdan aşağı hepsini dene.
 
-**Soruyla birlikte kod da verildiyse** (`.zip`, `Dockerfile`, `app.py`) işe [18. Kaynak kod verildiyse](#18-kaynak-kod-verildiyse) bölümünden başla.
+| Ekranda ne var? | Git |
+|---|---|
+| Site hiç açılmıyor, hata veriyor veya bomboş | [A](#a-site-açılmıyor-veya-bomboş) |
+| Giriş (login) sayfası | [B](#b-giriş-login-sayfası-var) |
+| Kayıt ol (register) sayfası | [C](#c-kayıt-ol-register-var) |
+| Giriş yaptım, içerideyim | [D](#d-giriş-yaptım-içerideyim) |
+| Yazı yazılan bir kutu: arama, yorum, isim, ping | [E](#e-yazı-yazılan-bir-kutu-var) |
+| Adres çubuğunda `?id=5`, `?page=`, `/user/3` | [F](#f-adres-çubuğunda-değer-var) |
+| Çerez var | [G](#g-çerez-var) |
+| Dosya veya resim yükleme | [H](#h-dosya-yükleniyor) |
+| "Yalnızca yönetici", "yalnızca telefondan" gibi bir yasak | [I](#i-giremezsin-diyor) |
+| Yazılım adı veya sürümü: WordPress, `v2.3.1` | [J](#j-yazılım-adı-veya-sürümü-var) |
+| Ürün, fiyat, kupon, para | [K](#k-alışveriş-para-kupon-var) |
+| Yalnızca yazı veya resim var, tıklanacak yer yok | [L](#l-tıklanacak-hiçbir-şey-yok) |
+| Soruyla birlikte kod verildi (`.zip`, `Dockerfile`, `app.py`) | [18](#18-kaynak-kod-verildiyse) |
 
-**Türünü zaten biliyorsan doğrudan git:**
+> **Tek kural: Bir şey değiştir, cevaba bak.** Sayfa farklı davrandıysa doğru yerdesin, orada kal.
 
-| | | |
+### Her soruda: ilk 2 dakika
+
+- [ ] **Kaynak kod:** `Ctrl+U` → `Ctrl+F` ile yarışmanın flag formatını, `<!--` ve `password` kelimesini ara.
+- [ ] **Gizli sayfa listesi:** Adresin sonuna `/robots.txt` yaz. `Disallow` satırındaki sayfaları aç.
+- [ ] **Çerezler:** `F12` → `Application` (Firefox'ta `Storage`) → `Cookies`. Bir şey varsa [G](#g-çerez-var)
+- [ ] **Site neyle yapılmış?** [Wappalyzer](https://www.wappalyzer.com/) eklentisine tıkla. Sürüm yazıyorsa [J](#j-yazılım-adı-veya-sürümü-var), yalnızca dil yazıyorsa (PHP, Python) [4](#4-site-hangi-dille-yazılmış)
+- [ ] **Her yere tıkla:** Bütün linkleri aç, bütün formları bir kez normal doldur. Sitenin ne yaptığını anla.
+
+Ayrıntısı: [1. Tarayıcıyla bak](#1-tarayıcıyla-bak)
+
+### A. Site açılmıyor veya bomboş
+
+| Gördüğün | Yap |
+|---|---|
+| "Bu siteye ulaşılamıyor" | Adresin başını `http://` yap (`https` değil). Verilen port numarasını yaz: `http://challenge.site:8080`. Yarışma VPN istiyorsa bağlı mısın? |
+| Adres `abc.local` gibi bir ada dönüyor, açılmıyor | O adı bilgisayarına tanıt: `echo '10.0.2.5 abc.local' \| sudo tee -a /etc/hosts` (IP yerine sorunun IP'sini yaz) |
+| `404 Not Found`, boş sayfa, "It works!", Apache veya nginx sayfası | Asıl site başka bir adreste. Aşağıdan devam et |
+| `403 Forbidden` | Sayfa var, seni almıyor: [I](#i-giremezsin-diyor) |
+| `500`, uzun hata yazısı | Hatayı sonuna kadar oku → [Hata mesajı ne diyor?](#hata-mesajı-ne-diyor) |
+| `Index of /` ve dosya listesi | Bütün dosyaları tek tek aç |
+
+**Asıl sayfayı bulmak için:**
+
+1. Terminalde `curl -i http://challenge.site/` yaz. Tarayıcının göstermediği yönlendirmeyi (`Location:`) ve başlıkları görürsün.
+2. Elle dene: `/robots.txt`, `/index.php`, `/index.html`, `/login`, `/admin`, `/flag`, `/.git/HEAD`
+3. **Dizin taraması serbest mi?** Kurallara bak.
+
+| | |
+|---|---|
+| Serbest | `gobuster dir -u http://challenge.site -w /usr/share/wordlists/dirb/common.txt` → [5](#5-dizin-ve-dosya-keşfi) |
+| Yasak veya emin değilsin | Tarama yapma, yöneticiye sor. [Elle karşılıkları](#otomatik-tarama-yasaksa) |
+
+### B. Giriş (login) sayfası var
+
+| Sıra | Dene | Olursa |
 |---|---|---|
-| [SQL Injection](#6-sql-injection) | [XSS](#7-xss) | [Command Injection](#8-command-injection) |
-| [LFI, dosya okuma](#9-lfi-dosya-okuma) | [Dosya yükleme](#10-dosya-yükleme) | [SSTI](#11-ssti) |
-| [SSRF](#12-ssrf) | [XXE](#13-xxe) | [IDOR ve yetki](#14-idor-ve-yetki) |
-| [JWT ve çerez](#15-jwt-ve-çerezler) | [Giriş ekranı](#16-giriş-ekranı) | [Diğer tarzlar](#17-diğer-tarzlar) |
-| [Kaynak kod verildiyse](#18-kaynak-kod-verildiyse) | [Karışık JavaScript](#19-karışık-javascript) | [Örnek çözümler](#20-örnek-çözümler) |
+| 1 | `Ctrl+U` ve `.js` dosyaları | Parola veya kullanıcı adı orada yazıyor olabilir |
+| 2 | **Kayıt ol** linki var mı? Yoksa `/register`, `/signup`, `/kayit` | Kayıt ol, gir → [C](#c-kayıt-ol-register-var) |
+| 3 | Hazır parolalar: `admin:admin`, `admin:password`, `admin:123456`, `test:test`, `guest:guest` | Girdin → [D](#d-giriş-yaptım-içerideyim) |
+| 4 | Kullanıcı adına `'` | Hata verirse veya sayfa bozulursa SQL Injection var |
+| 5 | Kullanıcı adına `admin'-- -`, parolaya `123` | Girdin. Olmadıysa [6](#giriş-formunu-atlatma)'daki diğer satırlar |
+| 6 | Yanlış kullanıcı adı ve yanlış parola mesajları farklı mı? | "Böyle bir kullanıcı yok" demiyorsa o ad **vardır**, not et |
+| 7 | "Şifremi unuttum" linki | Gelen adreste `?user=` veya basit bir sayı varsa değiştir |
+| 8 | Çerezler | [G](#g-çerez-var) |
+| 9 | Hiçbiri | Parola denetme (yasak değilse) → [16](#16-giriş-ekranı) |
+
+Sayfada program adı yazıyorsa Google'da `PROGRAM default password` arat.
+
+### C. Kayıt ol (register) var
+
+1. **Normal kayıt ol ve gir.** Soruların çoğunda asıl açık içeridedir → [D](#d-giriş-yaptım-içerideyim)
+2. Kullanıcı adını ekranda gösteriyor mu? `{{7*7}}` adıyla kayıt ol. İçeride `49` yazıyorsa [SSTI](#11-ssti). `<b>test</b>` adı kalın çıkıyorsa [XSS](#7-xss).
+3. `admin` adıyla kayıt ol. "Zaten var" diyorsa hedefin odur. `Admin` veya `admin ` (sonunda boşluk) dene.
+4. Kayıt isteğini [Burp](#3-burp-suite) ile yakala, sonuna `&role=admin` veya `&admin=1` ekle.
+
+### D. Giriş yaptım, içerideyim
+
+| Bak | Yap |
+|---|---|
+| Çerez değişti mi? | [G](#g-çerez-var) |
+| Adreste veya profil sayfasında numaran var mı? (`/user/7`) | `1`, `0`, `6` yap. Başkasının sayfası açılırsa [IDOR](#14-idor-ve-yetki) |
+| `/admin`, `/panel`, `/dashboard` | Açılmıyorsa [I](#i-giremezsin-diyor) |
+| Yeni kutular (mesaj, not, arama) | [E](#e-yazı-yazılan-bir-kutu-var) |
+| Profil resmi | [H](#h-dosya-yükleniyor) |
+| Çıkış yapıp aynı adresi aç | Hâlâ açılıyorsa giriş kontrolü yok, diğer adresleri de böyle dene |
+
+### E. Yazı yazılan bir kutu var
+
+Arama, yorum, isim, mesaj, hesap makinesi fark etmez. Önce `merhaba` yaz, ne olduğuna bak. Sonra bunları **tek tek** yaz:
+
+| Sıra | Yaz | Böyle olursa | Açık |
+|---|---|---|---|
+| 1 | `'` | Hata verdi, sayfa bozuldu | [SQL Injection](#6-sql-injection) |
+| 2 | `{{7*7}}` | `49` yazdı | [SSTI](#11-ssti) |
+| 3 | `<b>test</b>` | **Kalın** yazdı | [XSS](#7-xss) |
+| 4 | `; id` | `uid=33(www-data)` gibi bir yazı geldi | [Command Injection](#8-command-injection) |
+
+**Kutunun ne istediği de ipucudur:**
+
+| Kutu bunu istiyor | Önce bunu dene |
+|---|---|
+| IP, "ping atalım", alan adı | `127.0.0.1; ls` → [Command Injection](#8-command-injection) |
+| Link, "sayfayı getirelim", resim adresi | `http://127.0.0.1/` → [SSRF](#12-ssrf) |
+| "Yöneticiye mesaj", "hatayı bildir" | `<b>test</b>` → [XSS](#7-xss), flag yöneticinin çerezindedir |
+| Dosya adı | `../../../../etc/passwd` → [LFI](#9-lfi-dosya-okuma) |
+| XML | [XXE](#13-xxe) |
+| Parola veya anahtar, siteye istek gitmiyor | Cevap `.js` dosyasında: [19](#19-karışık-javascript) |
+
+**Kutu izin vermiyorsa** (kısa, kapalı, yalnızca sayı): sağ tık → `İncele` → `maxlength`, `disabled` veya `type="number"` yazısını sil.
+
+### F. Adres çubuğunda değer var
+
+| Gördüğün | Yaz | Böyle olursa |
+|---|---|---|
+| `?id=5`, `/user/3`, `/fatura/12` | `0`, `1`, `2`, `9999` | Başkasının sayfası açılırsa [IDOR](#14-idor-ve-yetki) |
+| `?id=5` | `5'` | Hata verirse [SQL Injection](#6-sql-injection) |
+| `?page=about.php`, `?file=`, `?lang=tr` | `../../../../etc/passwd` | `root:x:0:0` görünürse [LFI](#9-lfi-dosya-okuma) |
+| `?url=`, `?link=`, `?img=http...` | `http://127.0.0.1/` | İç sayfa gelirse [SSRF](#12-ssrf) |
+| `?name=ali`, `?ad=` | `{{7*7}}`, sonra `<b>test</b>` | [SSTI](#11-ssti), [XSS](#7-xss) |
+| `?admin=false`, `?debug=0` | `true`, `1` | Yeni bir şey çıkarsa oku |
+| `?id=MTI=` gibi garip yazı | CyberChef'te `From Base64` | Çöz, değiştir, geri çevir |
+| `?next=`, `?redirect=` | [17](#17-diğer-tarzlar) | |
+
+Yazdığın satır çalışmıyorsa adres çubuğu işaretleri bozmuştur: `#` yerine `%23`, `&` yerine `%26`, boşluk yerine `%20` yaz.
+
+### G. Çerez var
+
+`F12` → `Application` (Firefox'ta `Storage`) → `Cookies`. Değere çift tıkla, değiştir, sayfayı yenile.
+
+| Çerez böyleyse | Yap |
+|---|---|
+| `admin=0`, `role=user`, `giris=false` | `1`, `admin`, `true` yap |
+| `dXNlcg==` gibi harf ve sayı, sonunda `=` olabilir | Base64: CyberChef'te çöz, değiştir, `To Base64` ile geri çevir |
+| `eyJhbGci` veya `eyJ0eXAi` ile başlıyor | [JWT](#15-jwt-ve-çerezler) |
+| Adı `session`, `eyJ` veya `.eJ` ile başlıyor | [Flask çerezi](#flask-çerezi) (Python sitesi) |
+| 32 veya 64 karakter, yalnızca `0-9` ve `a-f` | Hash: [CrackStation](https://crackstation.net/). `admin` kelimesinin aynı hash'ini yaz |
+| `PHPSESSID`, `connect.sid`, `JSESSIONID` | Değiştirmeye uğraşma, rastgeledir. Ama sitenin dilini söyler: [4](#4-site-hangi-dille-yazılmış) |
+| Başka bir şey | [Diğer çerezler](#diğer-çerezler) |
+
+Aynı yerde `Local Storage` bölümüne de bak.
+
+### H. Dosya yükleniyor
+
+1. Küçük, gerçek bir resim yükle. **Nereye gitti?** Resme sağ tık → yeni sekmede aç, adresine bak.
+2. Site PHP mi? ([4](#4-site-hangi-dille-yazılmış)) PHP ise zararsız deneme dosyasını yükle: [10](#10-dosya-yükleme). `49` yazarsa doğru yoldasın.
+3. Kabul etmiyorsa [10](#10-dosya-yükleme)'daki engel tablosu.
+4. Yalnızca SVG, DOCX veya XML alıyorsa [XXE](#13-xxe).
+5. Yüklediğin resmin bilgilerini gösteriyorsa açık dosya adında veya EXIF'te olabilir: dosya adını `test'.jpg` ve `{{7*7}}.jpg` yap.
+
+### I. "Giremezsin" diyor
+
+| Yazan | Yap |
+|---|---|
+| "Yönetici değilsin" | Çerez → [G](#g-çerez-var) |
+| "Yalnızca telefondan", "yalnızca X tarayıcısı", "yalnızca bizim siteden", "yalnızca yerelden" | Burp'te bir satır ekle → [3](#3-burp-suite)'teki tablo |
+| `403 Forbidden`, `401 Unauthorized` | [14](#14-idor-ve-yetki)'ün sonundaki yollar |
+| "Bu yöntem kabul edilmiyor", `405` | Burp'te `GET` yerine `POST` → [3](#3-burp-suite) |
+| Düğme gri, tıklanmıyor | Sağ tık → `İncele` → `disabled` yazısını sil |
+
+### J. Yazılım adı veya sürümü var
+
+**Sürümü bul:** Wappalyzer, sayfanın en altı, kaynak koddaki `generator` satırı, `/readme.html`, `/CHANGELOG.txt`, `F12` → `Network` → ilk satır → `Server` ve `X-Powered-By`.
+
+**Sonra ara:**
+
+1. Google: `AD SURUM vulnerability` ve `AD SURUM CVE`
+2. Terminal, internetsiz çalışır: `searchsploit AD SURUM` → [nasıl okunur?](VM_Linux.md#52-searchsploit-ile)
+3. WordPress ise → [17](#17-diğer-tarzlar)
+
+Yalnızca çok eski sürümler işe yarar. Her şey güncelse açık yazılımda değil, soruyu hazırlayanın yazdığı sayfadadır: [E](#e-yazı-yazılan-bir-kutu-var), [F](#f-adres-çubuğunda-değer-var).
+
+### K. Alışveriş, para, kupon var
+
+1. Miktarı `-1`, `0`, `0.01`, `99999999` yap. Kutu izin vermiyorsa Burp ile değiştir.
+2. İsteğin içinde **fiyat** da gidiyor mu? Burp'te bak, `1` yap.
+3. Kuponu iki kez kullan. "Kullanıldı" diyorsa [aynı anda çok istek](#17-diğer-tarzlar) (yasak değilse).
+4. Bakiyen çerezde mi? [G](#g-çerez-var)
+
+### L. Tıklanacak hiçbir şey yok
+
+1. [İlk 2 dakika](#her-soruda-ilk-2-dakika) listesini eksiksiz yaptın mı? Cevap genelde oradadır.
+2. Sayfadaki yazıyı oku: tarayıcı adı, robot, çerez, kurabiye, dil, tarih gibi bir kelime geçiyorsa ipucudur → [3](#3-burp-suite)'teki tablo.
+3. `F12` → `Network` → sayfayı yenile → her satırın `Headers` bölümüne bak.
+4. Bütün `.js` ve `.css` dosyalarını aç. Kod karışıksa [19](#19-karışık-javascript).
+5. Sayfayı kaydedip [FlagLens'e ver](#1-tarayıcıyla-bak).
+6. Resimleri indir: [Stego rehberi](Stego.md)
+7. Gizli sayfa ara: [A](#a-site-açılmıyor-veya-bomboş)
 
 ## Otomatik tarama yasaksa
 
@@ -40,13 +210,13 @@ Birinci sütun yasaksa bunları yap:
 |---|---|
 | `gobuster`, `ffuf` | [1](#1-tarayıcıyla-bak)'deki adres listesi, `robots.txt`, `sitemap.xml`, `.js` dosyalarının içindeki adresler |
 | `sqlmap` | [6](#6-sql-injection)'daki giriş satırları ve `Elle: UNION` |
-| `hydra` | [16](#16-giriş-ekranı)'daki hazır parolalar. Yarışmada parola genelde sitede bir yerde yazar |
+| `hydra` | [B](#b-giriş-login-sayfası-var) maddesindeki hazır parolalar. Yarışmada parola genelde sitede bir yerde yazar |
 | `nikto`, `wpscan` | Sayfa altındaki sürüm yazısı, Wappalyzer, Google |
 | `sstimap` | [11](#11-ssti)'deki satırlar |
 
 **Kod verildiyse** siteyi kendi bilgisayarında çalıştır ([18](#18-kaynak-kod-verildiyse)). Orası senin, istediğin aracı kullanabilirsin. Çalışan isteği bulunca asıl siteye bir kez gönderirsin.
 
-**Yarışmadan önce kur:**
+## Yarışmadan önce kur
 
 ```bash
 sudo apt install burpsuite gobuster ffuf sqlmap hydra nikto wpscan webshells pipx
@@ -56,6 +226,18 @@ git clone https://github.com/swisskyrepo/PayloadsAllTheThings
 ```
 
 Sonuncusu her açık türü için hazır örnekler içerir, internet kapalıyken çok işe yarar.
+
+Tarayıcına [Wappalyzer](https://www.wappalyzer.com/) eklentisini de ekle.
+
+## Türünü biliyorsan doğrudan git
+
+| | | |
+|---|---|---|
+| [SQL Injection](#6-sql-injection) | [XSS](#7-xss) | [Command Injection](#8-command-injection) |
+| [LFI, dosya okuma](#9-lfi-dosya-okuma) | [Dosya yükleme](#10-dosya-yükleme) | [SSTI](#11-ssti) |
+| [SSRF](#12-ssrf) | [XXE](#13-xxe) | [IDOR ve yetki](#14-idor-ve-yetki) |
+| [JWT ve çerez](#15-jwt-ve-çerezler) | [Giriş ekranı](#16-giriş-ekranı) | [Diğer tarzlar](#17-diğer-tarzlar) |
+| [Kaynak kod verildiyse](#18-kaynak-kod-verildiyse) | [Karışık JavaScript](#19-karışık-javascript) | [Örnek çözümler](#20-örnek-çözümler) |
 
 ## 1. Tarayıcıyla bak
 
@@ -67,7 +249,6 @@ Sonuncusu her açık türü için hazır örnekler içerir, internet kapalıyken
 | Çerezler | `F12` → `Application` (Firefox'ta `Storage`) → `Cookies` | `admin=0`, `role=user`, Base64 metin |
 | Gelen cevaplar | `F12` → `Network` → sayfayı yenile → ilk satır → `Headers` | `X-Flag` gibi garip başlıklar |
 | Konsol | `F12` → `Console` | Yazılmış mesajlar |
-
 | Bütün dosyalarda arama | `F12` → `Ctrl+Shift+F` | Flag formatı, `admin`, `api`, `secret`, `atob` |
 | Sayfanın hafızası | `F12` → `Application` → `Local Storage` | `role`, `token`, Base64 metin |
 
@@ -94,8 +275,6 @@ curl -i http://challenge.site/
 /backup   /backup.zip   /index.php.bak   /index.php~   /.git/HEAD   /.env
 ```
 
-**Çerez değiştirme:** Çerezin değerine çift tıkla, `0` yerine `1`, `user` yerine `admin`, `false` yerine `true` yaz, sayfayı yenile. Değer Base64 ise önce CyberChef'te çöz, değiştir, `To Base64` ile geri çevir.
-
 ## 2. Siteyi kullan ve değerleri değiştir
 
 - Adreste `?id=5` varsa `0`, `1`, `2`, `-1`, `9999` dene. Başkasının sayfası açılabilir.
@@ -104,9 +283,6 @@ curl -i http://challenge.site/
 - Formdaki uzunluk sınırını kaldır: kutuya sağ tık → `İncele` → `maxlength` veya `disabled` yazısını sil.
 - Giriş yaptıysan çıkış yapıp aynı adresi tekrar aç. Açılıyorsa yetki kontrolü yoktur.
 - Gizli alanlara bak: `<input type="hidden" name="admin" value="0">` → `1` yap, formu gönder.
-- Basit parolaları dene: `admin:admin`, `admin:password`, `admin:123456`, `test:test`
-
-[Wappalyzer](https://www.wappalyzer.com/) eklentisi sitenin hangi yazılımı ve sürümü kullandığını gösterir. Sürümü Google'da `vulnerability` kelimesiyle arat.
 
 ## 3. Burp Suite
 
@@ -140,31 +316,7 @@ curl -i http://challenge.site/
 curl -A 'iPhone' -H 'X-Forwarded-For: 127.0.0.1' -b 'admin=1' http://challenge.site/
 ```
 
-## 4. Ne görüyorsun, ne deneyeceksin?
-
-Tek tek dene, cevaptaki **değişikliğe** bak. Bir şey değiştiyse doğru yoldasın.
-
-| Gördüğün | Dene | Böyle olursa | Git |
-|---|---|---|---|
-| Giriş formu, arama kutusu, `?id=1` | `'` | Hata verirse veya sayfa bozulursa | [SQL Injection](#6-sql-injection) |
-| Yazdığın şey ekranda aynen çıkıyor | `{{7*7}}` | `49` yazarsa | [SSTI](#11-ssti) |
-| Yazdığın şey ekranda aynen çıkıyor | `<b>test</b>` | Kalın yazarsa | [XSS](#7-xss) |
-| "Yöneticiye mesaj gönder", "linki bildir" | `<b>test</b>` | Mesajı bir bot okuyorsa | [XSS](#7-xss) |
-| "IP yaz, ping atalım" | `127.0.0.1; ls` | Dosya listesi gelirse | [Command Injection](#8-command-injection) |
-| `?page=about.php`, `?file=`, `?lang=tr` | `../../../../etc/passwd` | `root:x:0:0` görünürse | [LFI](#9-lfi-dosya-okuma) |
-| Dosya veya resim yükleme | Küçük bir `.php` yükle | Yüklenen dosya açılıyorsa | [Dosya yükleme](#10-dosya-yükleme) |
-| "Adres ver, sayfayı getirelim", `?url=` | `http://127.0.0.1/` | İç sayfa gelirse | [SSRF](#12-ssrf) |
-| XML gönderiliyor, SVG veya DOCX yükleniyor | [13](#13-xxe) örneği | Dosya içeriği gelirse | [XXE](#13-xxe) |
-| `?id=5`, `/user/5`, `/fatura/12` | Sayıyı değiştir | Başkasının sayfası açılırsa | [IDOR](#14-idor-ve-yetki) |
-| Çerez `eyJ` ile başlıyor | Çöz ve değiştir | İçinde `user`, `admin` varsa | [JWT ve çerez](#15-jwt-ve-çerezler) |
-| Yalnızca giriş ekranı var | `admin:admin` | | [Giriş ekranı](#16-giriş-ekranı) |
-| Hiçbiri | | | [Dizin keşfi](#5-dizin-ve-dosya-keşfi), [Diğer tarzlar](#17-diğer-tarzlar) |
-
-**Yazdığın satır çalışmıyorsa:** Adres çubuğunda `&`, `#`, `+` ve boşluk bozulur. `#` yerine `%23`, `&` yerine `%26`, boşluk yerine `%20` yaz veya CyberChef `URL Encode` kullan.
-
-**Elindeki örnekler yetmediyse:** Uzun listeler ve hepsini otomatik deneyen komutlar → [Wordlistler](Wordlistler/README.md#web-payload-listeleri). Türün adını [PortSwigger Academy](https://portswigger.net/web-security/all-topics) sayfasında aç.
-
-### Site hangi dille yazılmış?
+## 4. Site hangi dille yazılmış?
 
 Hangi satırların işe yarayacağını bu belirler. `F12` → `Network` → ilk satır → `Headers` bölümüne ve çerez adına bak.
 
@@ -176,7 +328,9 @@ Hangi satırların işe yarayacağını bu belirler. `F12` → `Network` → ilk
 | `JSESSIONID` çerezi, `Whitelabel Error Page` | Java | [XXE](#13-xxe), [SSRF](#12-ssrf) |
 | `csrftoken` çerezi, sarı hata sayfası | Python (Django) | Hata sayfasındaki adres listesi, [IDOR](#14-idor-ve-yetki) |
 
-**Hata mesajı ipucudur.** Bilerek saçma bir değer yaz (`'`, `abc`, boş) ve mesajı **sonuna kadar oku**:
+### Hata mesajı ne diyor?
+
+Bilerek saçma bir değer yaz (`'`, `abc`, boş) ve mesajı **sonuna kadar oku**:
 
 | Mesajda bu varsa | Anlamı |
 |---|---|
@@ -185,6 +339,8 @@ Hangi satırların işe yarayacağını bu belirler. `F12` → `Network` → ilk
 | `failed to open stream`, `include(` | [LFI](#9-lfi-dosya-okuma) var, dosyanın yolu da yazar |
 | `jinja2.exceptions`, `TemplateSyntaxError` | [SSTI](#11-ssti) var |
 | `Traceback`, dosya yolu, kod satırı | Kodun bir parçasını görüyorsun: değişken adlarını ve gizli adresleri not et |
+
+**Elindeki örnekler yetmediyse:** Uzun listeler ve hepsini otomatik deneyen komutlar → [Wordlistler](Wordlistler/README.md#web-payload-listeleri). Türün adını [PortSwigger Academy](https://portswigger.net/web-security/all-topics) sayfasında aç.
 
 ## 5. Dizin ve dosya keşfi
 
@@ -583,15 +739,7 @@ Sırayla: içini okur, anahtarı bulur, yeni çerez üretir. Anahtar [SSTI](#11-
 
 ## 16. Giriş ekranı
 
-Sırayla:
-
-1. Kaynak kod (`Ctrl+U`) ve `.js` dosyaları: parola orada olabilir.
-2. Hazır parolalar: `admin:admin`, `admin:password`, `admin:123456`, `test:test`, `guest:guest`. Program adı yazıyorsa Google'da `PROGRAM default password`.
-3. [SQL Injection](#6-sql-injection) satırları.
-4. Kayıt ol, normal kullanıcıyla gir, [IDOR](#14-idor-ve-yetki) ve [çerez](#15-jwt-ve-çerezler) dene.
-5. `admin` yerine `admin ` (sonunda boşluk) veya `Admin` adıyla kayıt ol.
-6. "Şifremi unuttum" sayfası: gelen linkte `?user=` veya basit bir sayı var mı?
-7. Mesajlara bak: "böyle bir kullanıcı yok" ile "parola yanlış" farklıysa doğru kullanıcı adını bulmuşsundur.
+Önce [B](#b-giriş-login-sayfası-var) maddesindeki adımları bitir. Hiçbiri olmadıysa:
 
 **Parola denetme** (yasak değilse). `Hatali` yerine yanlış girişte sayfada çıkan kelimeyi yaz:
 
@@ -777,6 +925,7 @@ curl -H 'X-Rol: yonetici' http://challenge.site/gizli-panel
 
 ## Takıldım
 
+- [ ] [Ne görüyorsun?](#ne-görüyorsun) tablosunda ekranıma uyan **bütün** maddeleri denedim.
 - [ ] Kaynak kodu ve **bütün** `.js` dosyalarını okudum.
 - [ ] Çerezleri ve `Local Storage` içini çözüp değiştirdim.
 - [ ] Sayfayı kaydedip FlagLens'e verdim.
