@@ -30,6 +30,8 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 | Windows sanal makine (`.ova`, `.vmdk`) | [VM_Windows](VM_Windows.md) |
 | Akıllı kontrat, `.sol`, RPC adresi, `0x...` adres | [Blockchain](Blockchain.md) |
 | Firmware, sinyal kaydı, MQTT, Arduino, Flipper | [IoT](IoT.md) |
+| Bulut adresi (`s3`, `blob`), `AKIA...` anahtarı, Terraform, Kubernetes, Docker imajı | [Cloud](Cloud.md) |
+| Windows ağı (domain, DC), BloodHound dosyası, `.ldif` | [Active Directory](AD.md) |
 | Sohbet botu, yapay zekâ modeli | [AI](AI.md) |
 | Parolalı ZIP, QR kod, diğer her şey | [Misc](Misc.md) |
 | İç içe açılan ZIP, RAR, 7z (matruşka) | [Hazır script: icicezip](HazirScriptler/misc/icicezip/README.md) |
