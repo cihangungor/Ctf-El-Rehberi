@@ -92,6 +92,25 @@ Bulunan parola `--show` çıktısında ilk iki noktadan sonra yazar. Son komut p
 john --incremental=digits hash.txt
 ```
 
+**Parolanın kuralı verildiyse** ("7 haneli, ilk ikisi rakam, bir küçük harf..."): Her hane için bir işaret yaz, liste hazırlamana gerek kalmaz.
+
+| İşaret | Anlamı |
+|---|---|
+| `?d` | Rakam |
+| `?l` | Küçük harf |
+| `?u` | Büyük harf |
+| `?s` | İşaret (`!`, `@`, `_`) |
+| `?a` | Hepsi (çok yavaş) |
+
+İki rakam, iki büyük, bir küçük, iki büyük harf için:
+
+```bash
+john --mask='?d?d?u?u?l?u?u' hash.txt
+john --show hash.txt
+```
+
+Bildiğin harfleri aynen yaz: `pendik` ve 4 rakam için `--mask='pendik?d?d?d?d'`
+
 **Kendi kelime listen varsa** (soru ipuçlarından):
 
 ```bash
