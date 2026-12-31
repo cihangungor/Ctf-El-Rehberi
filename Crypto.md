@@ -6,18 +6,48 @@ Kripto sorularında sana anlamsız bir metin, sayı veya sembol verilir. Görevi
 >
 > İnternet sitelerini ve araçları yarışma kuralları izin veriyorsa kullan.
 
-## Ne verildi, nereye gideceğim?
+## Elinde ne var?
 
-| Elindeki | İlk açacağın araç | Bölüm |
+Metnin **görünüşüne** bak, uyan satıra git.
+
+| Görünüş | Örnek | Git |
 |---|---|---|
-| Anlamsız bir metin | CyberChef → `Magic` | [1](#1-cyberchef) |
-| Magic bulamadı | dCode → Cipher Identifier | [2](#2-dcode) |
-| Semboller, şekiller, garip harfler | dCode → Symbols Ciphers | [2](#2-dcode) |
-| Çok sayıda metin veya uzun çıktı | FlagLens | [3](#3-flaglens) |
-| 32, 40 veya 64 karakterlik `5f4dcc3b...` | CrackStation | [5](#5-hash-md5-sha-1-sha-256) |
-| `n`, `e`, `c` sayıları veya `.pem`, `.pub` dosyası | dCode RSA, RsaCtfTool, Devglan | [6](#6-rsa) |
-| Key ve IV verilmiş, "AES" yazıyor | CyberChef → `AES Decrypt` | [7](#7-aes) |
-| Hiçbiri | Google | [8](#8-google-araması) |
+| Harf ve rakam karışık, sonunda `=` olabilir | `Q1RGe2tvbGF5fQ==` | CyberChef `Magic` → [1.1](#11-magic--önce-bunu-dene) |
+| Yalnızca `0-9` ve `a-f` | `4354467b...` | `Magic` → [1.1](#11-magic--önce-bunu-dene) |
+| Yine `0-9` ve `a-f` ama **tam 32, 40 veya 64 karakter** | `5f4dcc3b5aa7...` | Hash → [5](#5-hash-md5-sha-1-sha-256) |
+| 0 ve 1'ler, sayılar, nokta ve çizgi, `%43%54` | `67 84 70` | `Magic` → [1.1](#11-magic--önce-bunu-dene) |
+| Flag'e benziyor ama harfler yanlış | `FWI{nrodb_vrux}` | Sezar, Vigenère → [2.3](#23-en-sık-çıkan-şifreler) |
+| Harfler doğru ama yerleri karışık | `CkyrT{oa_ouFls}` | Rail Fence → [2.3](#23-en-sık-çıkan-şifreler) |
+| Uzun, kelimelere bölünmüş ama okunmayan metin | | Yerine koyma → [2.3](#23-en-sık-çıkan-şifreler) |
+| Semboller, şekiller, bilinmeyen alfabe | | [2.2](#22-symbols-ciphers--semboller-ve-şekiller) |
+| `n`, `e`, `c` sayıları veya `.pem`, `.pub` dosyası | `n = 6539...` | RSA → [6](#6-rsa) |
+| `Key` ve `IV` verilmiş, "AES" yazıyor | | [7](#7-aes) |
+| `U2FsdGVkX1` ile başlıyor veya dosyanın başında `Salted__` yazıyor | | Parolayla şifrelenmiş → [7](#openssl-ile-şifrelenmiş-dosya) |
+| `eyJ` ile başlıyor | `eyJhbGci...` | JWT → [Web rehberi](Web.md#15-jwt-ve-çerezler) |
+| Yalnızca `+ - < > [ ] . ,` | `++++[>+++<-]` | Brainfuck → [2.3](#23-en-sık-çıkan-şifreler) |
+| Şifreleyen kod (`.py`, `.c`) ve çıktısı | | [CodingLens](MyCtfTools/CodingLens/README.md) |
+| Çok sayıda metin veya uzun dosya | | FlagLens → [3](#3-flaglens) |
+| Hiçbiri | | [8. Google araması](#8-google-araması) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] **Soru başlığını oku.** Şifrenin adı veya anahtarı çoğu zaman oradadır ("Sezar'ın mektubu" gibi).
+- [ ] **FlagLens'e ver.** Metni `challenge.txt` dosyasına kaydet: `flaglens quick challenge.txt yarismaformati` ([3](#3-flaglens))
+- [ ] **CyberChef `Magic`** dene ([1.1](#11-magic--önce-bunu-dene)).
+
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir: `stmctf`, `bayraksende`, `mebrobot` gibi.
+
+### Bir şey çıktı ama flag değil. Ne görüyorsun?
+
+| Çıkan sonuç | Yap |
+|---|---|
+| Yine kodlanmış bir metin | Bir kat daha var. Sonucu yeniden `Magic`'e ver |
+| `XYZ{...}` şekli var, harfler yanlış | Sezar, Atbash, Vigenère → [2.3](#23-en-sık-çıkan-şifreler) |
+| Baştan sona ters: `}...{FTC` | CyberChef `Reverse` |
+| Anlamsız karakterler, kutucuklar | XOR olabilir → [4](#4-xor) |
+| `PK` ile başlıyor | ZIP dosyasıdır. CyberChef'te kaydet düğmesine bas, `.zip` adıyla kaydet, aç |
+| `PNG`, `JFIF` yazısı | Resimdir. Kaydet, aç → [Stego](Stego.md) |
+| Normal bir kelime | Flag o kelime olabilir, formatın içine yaz. Ya da başka bir şifrenin anahtarıdır |
 
 ## 1. CyberChef
 
@@ -234,6 +264,17 @@ IV   : 0000000000000000
 2. İkisinin de yanındaki listeyi **`UTF8`** yap. Olmazsa `Hex` dene.
 3. `Mode` olarak `CBC` seç. IV verilmediyse `ECB` dene.
 4. Metin Base64 ise en üste `From Base64` ekle, `AES Decrypt` içindeki `Input` değerini `Raw` yap.
+
+### OpenSSL ile şifrelenmiş dosya
+
+Dosya `Salted__`, metin `U2FsdGVkX1` ile başlıyorsa **parola** gerekir. Parola soruda bir yerdedir (`elma` yerine onu yaz):
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -in challenge.enc -k elma
+```
+
+- Metin ise (`U2FsdGVkX1...`) dosyaya kaydet, komutun sonuna `-a` ekle.
+- `bad decrypt` derse `-pbkdf2` kısmını silip tekrar dene (eski sürümle şifrelenmiştir).
 
 ## 8. Google araması
 

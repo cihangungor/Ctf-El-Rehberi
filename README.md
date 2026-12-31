@@ -3,6 +3,12 @@ Bu repo CTF yarışmalarında ai yasaklayan yarışmalara özel yapılmıştır.
 
 > **⚠️ Yarışma başlamadan flag formatını öğren.** Rehberlerdeki komutlarda `yarismaformati{` yazan yere kendi yarışmanın formatını yaz: `stmctf{`, `bayraksende{`, `mebrobot{` gibi. Değiştirmezsen flag'i gözden kaçırırsın.
 
+## Nasıl kullanılır?
+
+1. Aşağıdaki tabloda **elindekini** bul, rehberi aç.
+2. Her rehber aynı şekilde başlar: **Elinde ne var? → İlk 2 dakika → Ne görüyorsun?**
+3. Gördüğün satırdaki bağlantıya tıkla, adımları sırayla dene. Açığın veya şifrenin adını bilmen gerekmez.
+
 ## Rehberler
 
 | Elindeki | Rehber |

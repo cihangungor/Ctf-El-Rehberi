@@ -10,9 +10,35 @@ Sana Windows kurulu bir sanal makine verilir. Onu açar, Kali'den bulur, içeri 
 
 - [ ] [1. Makineyi aç ve bul](#1-makineyi-aç-ve-bul)
 - [ ] [2. Açık kapılara bak](#2-açık-kapılara-bak)
-- [ ] [3. İçeri gir](#3-makineye-gir)
-- [ ] [4. İlk flag'i al](#4-birinci-flagi-al)
+- [ ] [3. Makineye gir](#3-makineye-gir)
+- [ ] [4. Birinci flag'i al](#4-birinci-flagi-al)
 - [ ] [5. Administrator ol](#5-administrator-ol)
+
+## Ne görüyorsun?
+
+Takıldığın yerdeki satırı bul.
+
+**Dışarıdayım:**
+
+| Gördüğün | Git |
+|---|---|
+| Mavi ekran, açılmıyor, çok yavaş | [1](#1-makineyi-aç-ve-bul) |
+| Windows giriş ekranı parola istiyor | Normaldir. Kali'den bul → [1](#1-makineyi-aç-ve-bul) |
+| nmap "Host seems down" diyor | Komuta `-Pn` ekle → [2](#2-açık-kapılara-bak) |
+| 445 açık | Sürüm eskiyse (7, XP, 2008) → [Bilindik sürümler](#bilindik-sürümler). Değilse paylaşımlara bak → [2.1](#21-dosya-paylaşımı-445) |
+| 80 veya 8080 açık | Önce siteye bak → [VM_Linux, web adımları](VM_Linux.md#41-web-sitesi-varsa) |
+| Paylaşımda bir dosya buldum | İndir, oku. İçinde parola ara → [2.1](#21-dosya-paylaşımı-445) |
+| Kullanıcı adı ve parola buldum | [3](#3-makineye-gir) |
+| Sitede komut çalıştırabiliyorum | [Reverse shell, Windows](ReverseShell.md#35-windows) |
+
+**İçerideyim:**
+
+| Gördüğün | Git |
+|---|---|
+| `meterpreter >` | [4](#4-birinci-flagi-al), sonra `getsystem` → [5.1](#51-önce-otomatik-dene) |
+| `C:\>` veya `PS C:\>` | [4](#4-birinci-flagi-al) |
+| "Access is denied" | Yetkin az → [5](#5-administrator-ol) |
+| `nt authority\system` | En yetkili sensin, bütün flag'leri oku |
 
 ## 1. Makineyi aç ve bul
 

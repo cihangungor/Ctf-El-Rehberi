@@ -4,6 +4,8 @@ Sana bir fotoğraf, kullanıcı adı, site veya kısa bir hikâye verilir. Cevab
 
 > **Sınır:** Yalnızca yarışma için hazırlanmış hesapları araştır. Gerçek kişilere mesaj atma, hesaplara girmeye çalışma, bulduğun kişisel bilgileri paylaşma.
 
+## Elinde ne var?
+
 | Elindeki | Git |
 |---|---|
 | Fotoğraf: "Burası neresi?" | [1](#1-fotoğraf-burası-neresi) |
@@ -12,6 +14,25 @@ Sana bir fotoğraf, kullanıcı adı, site veya kısa bir hikâye verilir. Cevab
 | Silinmiş veya değişmiş sayfa | [4](#4-silinmiş-sayfa) |
 | Uçak, gemi, Wi-Fi, plaka, koordinat | [5](#5-özel-ipuçları) |
 | Yalnızca bir cümle veya isim | [6](#6-google-ile-arama) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] **Soru metnindeki her isim, tarih ve sayıyı** tırnak içinde Google'da arat → [6](#6-google-ile-arama)
+- [ ] **Dosya verildiyse** `exiftool challenge.jpg` yaz: konum, tarih, yazar adı çıkabilir.
+- [ ] **Cevap nasıl yazılacak?** Yer adı mı, koordinat mı, tarih mi? Formatı şimdiden oku.
+
+### Ne görüyorsun?
+
+| Gördüğün | Yap |
+|---|---|
+| Fotoğrafta tabela, dükkân adı | Adı ve telefon kodunu Google Haritalar'da arat → [1](#1-fotoğraf-burası-neresi) |
+| Bina, heykel, manzara; yazı yok | Yalnızca o parçayı kırp, görselle ara → [1](#1-fotoğraf-burası-neresi) |
+| Uçak, gemi, plaka, Wi-Fi adı | [5](#5-özel-ipuçları) |
+| `exiftool` içinde bir isim | Kullanıcı adı olabilir → [2](#2-kullanıcı-adı) |
+| Hesap bulundu ama içi boş | Aynı adı diğer sitelerde ara, eski haline bak → [2](#2-kullanıcı-adı), [4](#4-silinmiş-sayfa) |
+| "Bu sayfa bulunamadı", "artık yok" | [4](#4-silinmiş-sayfa) |
+| GitHub hesabı | Eski kayıtlara (`Commits`) bak → [2](#2-kullanıcı-adı) |
+| Alan adı var, site boş | DNS `TXT` kaydı → [3](#3-site-veya-alan-adı) |
 
 ## 1. Fotoğraf: "Burası neresi?"
 

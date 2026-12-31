@@ -4,13 +4,30 @@ Sana bir sunucuya giriş bilgisi verilir. Görevin sunucunun içinde flag'i bulm
 
 > Yalnızca yarışmanın verdiği sunucuda dene. Başka yarışmacıların dosyalarını silme veya değiştirme.
 
+## Ne görüyorsun?
+
 | Durum | Git |
 |---|---|
 | Sunucuya bağlanacağım | [1](#1-bağlan) |
 | Flag nerede bilmiyorum | [2](#2-flagi-ara) |
 | Dosyayı buldum ama okuyamıyorum | [3](#3-dosyayı-okuyamıyorum) |
 | "Permission denied" diyor, root olmam gerek | [4](#4-yetki-yükseltme) |
+| `sudo -l` bir program gösterdi | [4.1](#41-sudo--ilk-bak) |
+| `ls`, `cat` gibi komutlar yok veya yasak | [3](#3-dosyayı-okuyamıyorum) |
+| Bir parola buldum | Diğer kullanıcılarda dene: `su - kullanici`. İsimler: `ls /home` |
+| Garip, okunmayan metin buldum | [Crypto rehberi](Crypto.md) |
+| Yarışmanın kendi programı var | [Reverse rehberi](Reverse.md) |
 | Sunucuda servis, Docker veya veritabanı var | [5](#5-başka-nereye-bakmalıyım) |
+
+### Her soruda: ilk 2 dakika
+
+Bağlandıktan sonra ([1](#1-bağlan)) sırayla yaz:
+
+- [ ] `ls -la`: gizli dosyalar dahil ne var?
+- [ ] `id`: ben kimim, hangi gruplardayım?
+- [ ] `sudo -l`: root olarak ne çalıştırabilirim?
+- [ ] `cat ~/.bash_history`: benden önce ne yazılmış?
+- [ ] `ls -la /home /opt /tmp`: başka kim var, ne bırakmış?
 
 ## 1. Bağlan
 

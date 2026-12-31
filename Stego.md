@@ -6,24 +6,49 @@ Bu rehber, temel ve orta seviye CTF sorularında resim, ses ve diğer dosyalara 
 >
 > **Yarışma kuralları:** Bu rehberi, internet sitelerini ve araçları ancak organizasyon izin veriyorsa kullan. Özellikle dCode Cipher Identifier yapay zekâ kullanır. AI yasaklı finallerde açıkça izin verilmedikçe kullanma. Yarışma dosyalarını izinsiz üçüncü taraf sitelerine yükleme. Kurulumları mümkünse yarışmadan önce yap; paketler zaten yüklüyse tekrar kurmana gerek yok.
 
-## İçindekiler
+## Elinde ne var?
 
-| Karşılaştığın durum | Gitmen gereken bölüm |
+Adım adım, soldan sağa dene. Bir sonraki adıma ancak öncekinden bir şey çıkmadıysa geç.
+
+| Dosya | Sırayla |
 |---|---|
-| Nereden başlayacağımı bilmiyorum | [1. İlk kontroller](#1-ilk-kontroller) |
-| Dosya açılmıyor veya `file` sonucu `data` | [2. Dosya başlığı onarımı](#2-dosya-başlığı-onarımı-magic-bytes) |
-| Resmin içine başka dosya saklanmış | [3. Binwalk](#3-binwalk) |
-| JPG/BMP/WAV içinde şifreli veri | [4. Steghide ve StegCracker](#4-steghide-ve-stegcracker) |
-| PNG/BMP içinde gizli metin | [5. Zsteg](#5-zsteg) |
-| Renklerin içine gizli resim veya yazı | [6. StegSolve](#6-stegsolve-ve-renk-kanalları) |
-| QR kod veya barkod | [7. ZBar](#7-zbar-qr-kod-ve-barkod) |
-| PNG hata veriyor | [8. PNGCheck](#8-pngcheck) |
-| Ses dosyası, bip sesleri, Morse | [9. Ses analizi](#9-ses-analizi-spektrogram-ve-morse) |
-| Hareketli GIF | [10. GIF](#10-gif-karelerini-ayırma) |
-| Anlamsız veya kodlanmış yazı | [11. CyberChef ve dCode](#11-kodlanmış-ve-şifreli-metinler) |
-| Resmi hızlıca birçok yöntemle incelemek istiyorum | [12. Aperi'Solve](#12-aperisolve) |
+| PNG | [İlk kontroller](#1-önce-bunlara-bak) → [Zsteg](#5-zsteg) → [Binwalk](#3-binwalk) → [StegSolve](#6-stegsolve-ve-renk-kanalları) → [PNGCheck](#8-pngcheck) |
+| JPG, JPEG | [İlk kontroller](#1-önce-bunlara-bak) → [Steghide](#4-steghide-ve-stegcracker) (önce boş parola) → [Binwalk](#3-binwalk) → [StegCracker](#43-stegcracker--rockyou-ile-parola-deneme) |
+| BMP | [İlk kontroller](#1-önce-bunlara-bak) → [Zsteg](#5-zsteg) → [Steghide](#4-steghide-ve-stegcracker) → [StegSolve](#6-stegsolve-ve-renk-kanalları) |
+| GIF | [Karelere ayır](#10-gif-karelerini-ayırma) → [Binwalk](#3-binwalk) |
+| WAV, MP3 ve diğer sesler | [Dinle ve spektrograma bak](#9-ses-analizi-spektrogram-ve-morse) → [Steghide](#4-steghide-ve-stegcracker) (yalnızca WAV) → [Binwalk](#3-binwalk) |
+| Video | [Misc rehberi, Video](Misc.md#9-video) |
+| Word, Excel, PowerPoint | [2.5](#25-word-excel-ve-powerpoint-dosyalarını-incele) |
+| Açılmayan dosya, `file` sonucu `data` | [Dosya başlığı onarımı](#2-dosya-başlığı-onarımı-magic-bytes) |
+| Birbirine benzeyen iki resim | İkisini aynı klasöre koy, [StegoLens](MyCtfTools/StegoLens/README.md)'e klasörü ver |
 
-## 1. İlk kontroller
+### Her soruda: ilk 2 dakika
+
+- [ ] **Dosyayı aç, bak veya dinle.** Köşedeki küçük yazı, QR kod, bip sesi var mı?
+- [ ] **Soru başlığını oku.** Parola veya yöntem ipucu olabilir.
+- [ ] **StegoLens'e ver.** Aşağıdaki işlerin çoğunu kendisi dener: `stegolens quick resim.png yarismaformati` ([StegoLens](MyCtfTools/StegoLens/README.md))
+- [ ] **Üç komut:** `file resim.png`, `strings resim.png`, `exiftool resim.png` → [1](#1-önce-bunlara-bak)
+
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir: `stmctf`, `bayraksende`, `mebrobot` gibi.
+
+### Ne görüyorsun?
+
+| Gördüğün | Git |
+|---|---|
+| `file` farklı bir tür gösterdi: adı `.png`, içi `JPEG` | Uzantısını düzelt → [1.1](#11-file--dosyanın-gerçek-türünü-öğren) |
+| `exiftool` içinde garip bir not veya kelime | Parola olabilir → [4](#4-steghide-ve-stegcracker). Kodlanmışsa → [11](#11-kodlanmış-ve-şifreli-metinler) |
+| `strings` sonunda dosya adı veya `PK` | İçinde ZIP saklı → [3](#3-binwalk) |
+| Dosya görüntüsüne göre çok büyük | İçinde başka dosya olabilir → [3](#3-binwalk) |
+| Resim açılıyor ama alt kısmı eksik veya hata veriyor | [8](#8-pngcheck), [2](#2-dosya-başlığı-onarımı-magic-bytes) |
+| QR kod veya barkod | [7](#7-zbar-qr-kod-ve-barkod) |
+| Resim tek renk, karıncalı veya çok soluk | Renk kanalları → [6](#6-stegsolve-ve-renk-kanalları) |
+| Bip sesleri: kısa, uzun, kısa | Morse → [9.4](#94-morse-kodu) |
+| Cızırtı, anlamsız gürültü | Spektrogram → [9](#9-ses-analizi-spektrogram-ve-morse) |
+| Steghide parola istiyor | Önce boş bırak, sonra → [4.2](#42-şifreyi-nerede-aramalıyım) |
+| Bir metin çıktı ama okunmuyor | [11](#11-kodlanmış-ve-şifreli-metinler), [Crypto rehberi](Crypto.md) |
+| Hiçbir şey yok, internet serbest | [12. Aperi'Solve](#12-aperisolve) |
+
+## 1. Önce bunlara bak
 
 ### 1.1. File — Dosyanın gerçek türünü öğren
 
@@ -639,20 +664,6 @@ Resim üzerinde birden fazla steganografi analizini tek sayfada yapar. Renk katm
 5. Gerekirse `Deep analysis` seçeneğini dene. Daha uzun sürebilir.
 
 Otomatik analiz flag'i her zaman bulmaz. İnternet kapalıysa rehberdeki yerel araçları kullan.
-
-## Hangi dosyaya hangi araç?
-
-| Dosya | Öncelikli araçlar |
-|---|---|
-| PNG | file, strings, exiftool, binwalk, zsteg, pngcheck, StegSolve |
-| JPEG/JPG | file, strings, exiftool, binwalk, steghide, stegcracker |
-| BMP | file, strings, zsteg, steghide, StegSolve |
-| WAV | file, strings, exiftool, steghide, Audacity, SoX |
-| GIF | file, strings, exiftool, binwalk, ImageMagick |
-| QR | zbarimg |
-| Açılmayan dosya | file, xxd, hexedit |
-| DOCX/XLSX/PPTX | file, unzip, strings |
-| Kodlanmış metin | base64, xxd, CyberChef (izin varsa) |
 
 ## Son kontrol listesi
 

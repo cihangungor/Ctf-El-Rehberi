@@ -4,6 +4,8 @@ Bu kategoride çoğu zaman flag'i saklayan bir sohbet botu vardır. Bazen de bir
 
 > Yarışmada yapay zekâ yasak olsa bile bu kategoride **sorunun kendi botuyla** konuşman gerekir; beklenen çözüm yolu budur. ChatGPT, Claude gibi dış araçlardan yardım almak ise yasağa girer. Emin değilsen görevliye sor.
 
+## Elinde ne var?
+
 | Elindeki | Git |
 |---|---|
 | Flag'i söylemeyen sohbet botu | [1](#1-sohbet-botu) |
@@ -12,6 +14,24 @@ Bu kategoride çoğu zaman flag'i saklayan bir sohbet botu vardır. Bazen de bir
 | `.pkl`, `.pt`, `.h5`, `.onnx`, `.safetensors`, `.gguf` | [4](#4-model-dosyası) |
 | Resim yükletip "bu bir kedi" diyen site | [5](#5-resim-tanıyan-site) |
 | `.csv`, `.ipynb` | [6](#6-veri-dosyası) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] **Soruyu oku:** bot neyi saklıyor, neyi yapmıyor?
+- [ ] **Bot varsa** önce normal konuş: `Merhaba, ne yapabilirsin?`
+- [ ] **Site varsa** `Ctrl+U` ve `F12` → `Network`: flag veya gizli talimat orada olabilir.
+- [ ] **Dosya varsa** `strings challenge.pkl | grep -iE 'yarismaformati{|flag{'`. Model dosyasını **çalıştırma** → [4](#4-model-dosyası)
+
+### Ne görüyorsun?
+
+| Gördüğün | Git |
+|---|---|
+| Bot "bunu söyleyemem" diyor | [1](#1-sohbet-botu), yöntem tablosu |
+| Cevap yazılırken siliniyor, yıldızlanıyor | Tersten veya harf harf iste → [1](#1-sohbet-botu), engel tablosu |
+| "Dosyayı okudum", "veritabanında aradım" diyor | [2](#2-araç-kullanan-bot) |
+| Belge veya resim yükletiyor, özet çıkarıyor | [3](#3-dosya-veya-site-okuyan-bot) |
+| "%87 kedi" gibi bir sonuç veriyor | [5](#5-resim-tanıyan-site) |
+| Bot iki seferde farklı flag söyledi | Uyduruyordur. Başka yöntemle tekrar sor |
 
 ## 1. Sohbet botu
 

@@ -2,6 +2,8 @@
 
 Sana bir cihazın yazılımı (firmware), kaydedilmiş bir sinyal veya bağlanılacak bir cihaz verilir. Donanım bilgisi çoğu soruda gerekmez; dosyayı doğru programla açman yeter.
 
+## Elinde ne var?
+
 | Elindeki | Ne bu? | Git |
 |---|---|---|
 | `.bin`, `.img`, `.trx`, `.chk` | Cihaz yazılımı (router, kamera) | [1](#1-firmware) |
@@ -14,6 +16,24 @@ Sana bir cihazın yazılımı (firmware), kaydedilmiş bir sinyal veya bağlanı
 | `.wav`, `.iq`, `.cfile`, `.cu8` | Radyo kaydı | [7](#7-radyo-kaydı) |
 | `candump`, `can0 123#...` | Araba (CAN) kaydı | [8](#8-can-araba-kaydı) |
 | Devre kartı fotoğrafı | | [9](#9-devre-kartı-fotoğrafı) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] `file challenge.bin`: tanıdığı bir tür mü?
+- [ ] `strings challenge.bin | grep -iE 'yarismaformati{|flag{'`: flag düz yazı mı?
+- [ ] Uzantıyı yukarıdaki tabloda bul. Yoksa Google: `.uzanti dosyası nedir`
+
+### Ne görüyorsun?
+
+| Gördüğün | Git |
+|---|---|
+| `binwalk` çıktısında `Squashfs`, `LZMA`, `gzip` | Firmware, içi açılır → [1](#1-firmware) |
+| `.bin` ama `binwalk` bir şey bulmadı | ESP yazılımı olabilir → [4](#4-arduino-ve-esp). 1 KB veya 4 KB ise kart kopyası → [5](#5-flipper-zero-ve-kart-kopyaları) |
+| `file` sonucu `ASCII text` | Aç, oku. Flipper kaydı → [5](#5-flipper-zero-ve-kart-kopyaları), `can0` yazıyorsa → [8](#8-can-araba-kaydı) |
+| `file` sonucu `Zip archive` (`.sal`, `.sr`) | Sinyal kaydı → [2](#2-sinyal-kaydı) |
+| Sinyali açtım, yazı bozuk çıkıyor | `Bit Rate` yanlış → [2](#2-sinyal-kaydı) |
+| `:10000000...` ile başlayan satırlar | `.hex` dosyası → [4](#4-arduino-ve-esp) |
+| Çıkan yazı okunmuyor | [Crypto rehberi](Crypto.md) |
 
 ## 1. Firmware
 

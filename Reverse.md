@@ -1,6 +1,6 @@
 # Tersine Mühendislik (Reverse) — CTF El Rehberi
 
-Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'i veya doğru parolayı bulmaktır. Çoğu soruda yol aynıdır: **türünü öğren, doğru araçla aç, içindeki yazılara ve kontrol noktasına bak.**
+Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'i veya doğru parolayı bulmaktır. Önce elindeki dosyayı, sonra programı açınca ne gördüğünü tabloda bul.
 
 > Örneklerde dosya adı `challenge.exe`. Komutlarda bunu sana verilen dosyanın adıyla değiştir.
 >
@@ -10,30 +10,54 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 >
 > Android (APK) soruları ayrı rehberde: [Mobil.md](Mobil.md)
 
-## Yol haritası
+## Elinde ne var?
 
-1. [DIE ile türüne bak](#1-die-ile-türüne-bak)
-2. [Yazılara (strings) bak](#2-yazılara-strings-bak)
-3. [UPX varsa aç](#3-upx-varsa-aç)
-4. Türüne uygun aracı kullan:
+| Elindeki | Git |
+|---|---|
+| `.exe`, `.dll` veya uzantısız Linux programı | Aşağıdaki ilk 2 dakika |
+| `.apk` | [Mobil rehberi](Mobil.md) |
+| `.jar`, `.class` (Java) | JADX ile aç, okunur kod çıkar → [Mobil rehberi, JADX](Mobil.md#1-jadx-ile-aç) |
+| `.pyc` (Python) | [4.2](#42-python-programı), 2. adım |
+| Oyun: "1 milyon puan topla" | [9](#9-oyunlar-cheat-engine) |
+| Kaynak kodu: `.py`, `.c`, `.java`, bozuk kod | [CodingLens](MyCtfTools/CodingLens/README.md) |
+| Şifreleyen program **ve** şifrelenmiş metin veya dosya | İkisini aynı klasöre koy, klasörü [ReverseLens](MyCtfTools/ReverseLens/README.md)'e ver. Dosya şifrelenmişse [ZararliLens](MyCtfTools/ZararliLens/README.md) |
+| Zararlı yazılım: "hangi adrese bağlanıyor?" | [ZararliLens](MyCtfTools/ZararliLens/README.md) |
+| Program **ve** `nc adres port` | [Pwn rehberi](Pwn.md) |
 
-| DIE ne gösterdi? | Program | Araç | Bölüm |
+### Her soruda: ilk 2 dakika
+
+- [ ] **ReverseLens'e ver:** `reverselens quick challenge.exe yarismaformati` → [8](#8-reverselens)
+- [ ] **DIE ile türüne bak** → [1](#1-die-ile-türüne-bak)
+- [ ] **Yazılarına bak** → [2](#2-yazılara-strings-bak)
+
+### DIE ne gösterdi?
+
+| Gördüğün | Program | Araç | Git |
 |---|---|---|---|
+| `Packer: UPX` | Paketlenmiş | Önce UPX ile aç, sonra DIE'a **tekrar** bak | [3](#3-upx-varsa-aç) |
 | `PE` + `.NET` | Windows, C# | dnSpy | [4.1](#41-net-programı--dnspy) |
 | `PE` veya `ELF` + `PyInstaller` | Python | pyinstxtractor + PyLingual | [4.2](#42-python-programı) |
 | `PE` + `C/C++`, `MinGW`, `Visual C++` | Windows, C/C++ | Ghidra | [4.3](#43-cc-programı--ghidra) |
 | `ELF` + `GCC` | Linux, C/C++ | ltrace, sonra Ghidra | [5](#5-linux-elf) |
-| `Packer: UPX` | Paketlenmiş | Önce UPX ile aç, sonra DIE'a tekrar bak | [3](#3-upx-varsa-aç) |
 
 `PE` Windows programı (EXE), `ELF` Linux programı demektir.
 
-> **Kolay yol:** Önce [ReverseLens](#8-reverselens) dene. Bulamazsa yukarıdaki sırayla elle ilerle.
->
-> **Zararlı yazılım sorusu mu?** (C2 adresi, indirdiği dosya, şifrelenmiş dosyayı geri açma) [ZararliLens](MyCtfTools/ZararliLens/README.md) kullan.
->
-> **Kaynak kodu mu verildi?** (`.py`, `.c`, `.java` ve şifreli çıktısı, ya da bozuk kod) [CodingLens](MyCtfTools/CodingLens/README.md) kullan.
->
-> **Oyun mu verildi?** [Oyunlar](#9-oyunlar-cheat-engine)
+### Programı açınca ne görüyorsun?
+
+Sanal makinede çalıştır.
+
+| Gördüğün | Yap |
+|---|---|
+| Parola veya lisans anahtarı soruyor | Linux: `ltrace` → [5](#5-linux-elf). Windows: "Yanlış" mesajını Ghidra'da bul → [6](#6-ghidra-windows-ve-linux) |
+| "Yanlış parola" deyip kapanıyor | Kontrolü ters çevir → [7](#7-patch-kontrolü-tersine-çevir) |
+| Doğru parolayı buldum, flag çıkmadı | Flag parolanın kendisi olabilir, formatın içine yaz |
+| Hiçbir şey yazmıyor, hemen kapanıyor | Terminalden çalıştır. Yine boşsa yazılarına ve kullanılmayan fonksiyonlara bak → [6](#6-ghidra-windows-ve-linux) |
+| "Debugger detected", "sanal makinede çalışmaz" | Bu mesajın kontrolünü ters çevir → [7](#7-patch-kontrolü-tersine-çevir). ReverseLens bunu kendisi geçer |
+| Çok uzun bekletiyor | Bekleme komutu (`Sleep`) var. ReverseLens beklemez |
+| Hiç çalışmıyor: "cannot execute", `ARM` | Çalıştırman gerekmez, kodu oku → [6](#6-ghidra-windows-ve-linux) |
+| Yazıların hepsi anlamsız | Paketlenmiş olabilir → [3](#3-upx-varsa-aç) |
+
+> **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir: `stmctf`, `bayraksende`, `mebrobot` gibi.
 
 ## 1. DIE ile türüne bak
 

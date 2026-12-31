@@ -1,23 +1,60 @@
 # Forensics (Adli Bilişim) — CTF El Rehberi
 
-Sana bir disk kopyası, bellek dökümü, log veya veritabanı verilir. Tabloda dosyanı bul, ilgili bölüme git.
+Sana bir disk kopyası, bellek dökümü, log veya veritabanı verilir. Önce dosyanı, sonra sorunun ne istediğini tabloda bul.
 
 > Örnek adlar: `challenge.img`, `challenge.raw`. Kendi dosyanın adıyla değiştir. Dosyanın bir kopyasıyla çalış.
 
+## Elinde ne var?
+
 | Dosya | Ne bu? | Git |
 |---|---|---|
-| `.img`, `.dd`, `.E01`, `.iso`, `.vmdk` | Disk kopyası | [2](#2-disk) |
+| `.img`, `.dd`, `.E01`, `.ad1`, `.iso`, `.vmdk` | Disk kopyası | [2](#2-disk) |
 | `.raw`, `.mem`, `.vmem`, `.dmp` (genelde 1 GB ve üstü) | Bellek (RAM) dökümü | [3](#3-bellek-ram) |
 | `access.log`, `auth.log` | Linux logları | [4](#4-linux-logları) |
 | `.evtx` | Windows olay kaydı | [5](#5-windows-olay-kaydı-evtx) |
 | `.db`, `.sqlite`, `History` | Veritabanı, tarayıcı geçmişi | [6](#6-veritabanı-ve-tarayıcı-geçmişi) |
 | `.pdf`, `.docx`, `.docm` | Şüpheli belge | [7](#7-belge) |
 | `.pcap`, `.pcapng` | Ağ trafiği | [Network rehberi](Network.md) |
+| Telefon klasörleri (`data/data/...`) | Android imajı | [Mobil rehberi](Mobil.md#7-telefon-imajı-verildiyse) |
 | Resim, ses | | [Stego rehberi](Stego.md) |
+| Uzantısı yok, bilmiyorum | `file challenge` yaz | Sonucu bu tabloda ara |
 
 `.raw` hem disk hem bellek olabilir. `mmls challenge.raw` bölüm listesi gösteriyorsa disktir.
 
 > **Soruyu dikkatli oku.** Cevap her zaman gizli bir flag değildir. "Saldırganın IP adresi nedir?" gibi sorularda cevabı bulup flag formatına sen yazarsın.
+
+### Her soruda: ilk 2 dakika
+
+- [ ] **ForensicsLens'e ver.** Silinenleri çıkarır, flag arar, inceleme raporu yazar → [1](#1-her-dosyada-önce-bunu-dene)
+- [ ] **Raporu aç:** `less forensicslens_sonuc/inceleme.txt`. Bilgi sorularının çoğunun cevabı buradadır.
+- [ ] **Soruyu tekrar oku:** senden flag mi, yoksa bir bilgi mi istiyor? (IP, dosya adı, saat)
+
+### Soru ne soruyor?
+
+| Soru | Nereye bak |
+|---|---|
+| "Silinen dosyada ne vardı?" | [2.1](#21-en-kısa-yol-silinenler-dahil-her-şeyi-çıkar), [2.2](#22-yalnızca-silinen-dosyaları-gör) |
+| "Kullanıcı hangi siteye girdi, ne indirdi?" | [6](#6-veritabanı-ve-tarayıcı-geçmişi) |
+| "Hangi komut yazıldı?" | Windows: olay 4104 → [5](#5-windows-olay-kaydı-evtx), PowerShell geçmişi → [2.5](#25-diskin-içinde-nereye-bakmalıyım). Linux: `.bash_history` |
+| "Hangi program çalışıyordu?", "zararlı hangisi?" | Bellek → [3](#3-bellek-ram). Olay kaydı → [5](#5-windows-olay-kaydı-evtx) |
+| "Kullanıcının parolası ne?" | Bellek → [3](#3-bellek-ram), `windows.hashdump` |
+| "Saldırganın IP adresi?" | Log → [4](#4-linux-logları). Bellek → [3](#3-bellek-ram), `windows.netscan`. Olay 4624, 4625 → [5](#5-windows-olay-kaydı-evtx) |
+| "Hangi USB takıldı?", "hangi program kuruldu?" | ForensicsLens raporu |
+| "Saat kaçta oldu?" | [8](#8-saat-ve-tarih). Saat dilimine dikkat |
+| "Belge ne yapıyor?" | [7](#7-belge) |
+| Yalnızca "flag'i bul" | [1](#1-her-dosyada-önce-bunu-dene), sonra dosya türünün bölümü |
+
+### Ne görüyorsun?
+
+| Gördüğün | Yap |
+|---|---|
+| `mmls` bölüm listesi verdi | Disktir → [2](#2-disk) |
+| `mmls` hata verdi | Tek bölümlük disk olabilir: `-o 2048` yazmadan dene. Dosya 1 GB ve üstüyse bellektir → [3](#3-bellek-ram) |
+| Klasörler boş, dosya yok | Silinmiştir → [2.1](#21-en-kısa-yol-silinenler-dahil-her-şeyi-çıkar) |
+| Dosya çıktı ama açılmıyor | `file dosya` yaz. Uzantısı değiştirilmiş olabilir |
+| Parolalı ZIP veya belge | [Misc rehberi](Misc.md#2-parolalı-dosyalar) |
+| `-enc` ve çok uzun bir metin | PowerShell → [5](#5-windows-olay-kaydı-evtx) sonu |
+| `.locked`, `.enc`, "dosyaların şifrelendi" notu | [ZararliLens](MyCtfTools/ZararliLens/README.md) |
 
 ## 1. Her dosyada önce bunu dene
 

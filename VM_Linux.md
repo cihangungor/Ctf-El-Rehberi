@@ -12,8 +12,40 @@ Sana `.ova` veya `.vmdk` uzantılı bir sanal makine verilir. Onu açar, Kali'de
 - [ ] [2. Kali ile aynı ağa koy](#2-kali-ile-aynı-ağa-koy)
 - [ ] [3. IP adresini bul](#3-ip-adresini-bul)
 - [ ] [4. Açık kapılara bak](#4-açık-kapılara-bak)
-- [ ] [5. İçeri gir](#5-makineye-gir)
+- [ ] [5. Makineye gir](#5-makineye-gir)
 - [ ] [6. Root ol](#6-root-ol)
+
+## Ne görüyorsun?
+
+Takıldığın yerdeki satırı bul.
+
+**Dışarıdayım:**
+
+| Gördüğün | Git |
+|---|---|
+| Makine açılmıyor, hata veriyor | [1](#1-makineyi-aç) |
+| Makine açıldı, giriş ekranı parola istiyor | Normaldir, oradan girmeyeceksin. Kali'den bul → [2](#2-kali-ile-aynı-ağa-koy), [3](#3-ip-adresini-bul) |
+| `netdiscover` hedefi göstermiyor | Ağ ayarı → [2](#2-kali-ile-aynı-ağa-koy) |
+| IP'yi buldum, ne yapacağım? | [4](#4-açık-kapılara-bak) |
+| nmap kapıları listeledi | [Hangi kapıda ne yapacağım?](#hangi-kapıda-ne-yapacağım) |
+| 80, 443 veya 8080 açık | Önce siteye bak → [4.1](#41-web-sitesi-varsa) |
+| nmap program adı ve sürümü gösterdi | [Bilindik sürümler](#bilindik-sürümler), yoksa [5.2](#52-searchsploit-ile) |
+| 21 veya 445 açık | Parolasız girmeyi dene, dosyaları indir → [tablo](#hangi-kapıda-ne-yapacağım) |
+| Yalnızca 22 ve 80 açık | Kullanıcı adı ve parola sitededir → [4.1](#41-web-sitesi-varsa) |
+| Site bir ada yönleniyor (`abc.local`), açılmıyor | Adı tanıt: `echo '10.0.2.5 abc.local' \| sudo tee -a /etc/hosts` |
+| Kullanıcı adı veya parola buldum | [5](#5-makineye-gir) |
+| Sitede komut çalıştırabiliyorum, dosya yükleyebiliyorum | [Reverse shell](ReverseShell.md) |
+
+**İçerideyim:**
+
+| Gördüğün | Git |
+|---|---|
+| `$` işareti geldi | İlk flag: `cat /home/*/user.txt`, sonra [6](#6-root-ol) |
+| "Permission denied" | Yetkin az → [6](#6-root-ol) |
+| `sudo -l` bir program gösterdi | [6.2](#62-gtfobins-nasıl-kullanılır) |
+| linPEAS çok uzun çıktı verdi | Yalnızca sarı üstüne kırmızı satırlar → [6.1](#61-önce-otomatik-tara-linpeas) |
+| Başka bir kullanıcı var | Bulduğun parolayı onda da dene: `su kullanici` |
+| `#` işareti veya `uid=0` | Root oldun: `cat /root/*.txt` |
 
 ## 1. Makineyi aç
 

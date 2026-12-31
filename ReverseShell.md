@@ -14,6 +14,18 @@ Sitede komut çalıştırabiliyorsun veya dosya yükleyebiliyorsun, şimdi makin
 - [ ] [4. Terminali düzelt](#4-terminali-düzelt)
 - [ ] [5. Flag'i al, yetki yükselt](#5-artık-içeridesin-sırada-ne-var)
 
+## Ne görüyorsun?
+
+| Gördüğün | Git |
+|---|---|
+| Sitede komut çalışıyor (`id` yazınca `uid=33` geldi) | [1](#1-kendi-ip-adresini-öğren) → [2](#2-dinlemeye-başla) → [3.1](#31-linuxta-komut-çalıştırabiliyorum) |
+| Siteye dosya yükleyebiliyorum, PHP çalışıyor | [1](#1-kendi-ip-adresini-öğren) → [2](#2-dinlemeye-başla) → [3.2](#32-php-dosyası-yükleyebiliyorum) |
+| Tomcat veya WordPress yönetim paneline girdim | [3.3](#33-tomcat), [3.4](#34-wordpress) |
+| Hedef Windows | [3.5](#35-windows) |
+| `nc` penceresinde hiçbir şey olmuyor | [Bağlantı gelmiyor](#bağlantı-gelmiyor) |
+| `$` geldi ama `sudo`, `su`, yön tuşları çalışmıyor | [4](#4-terminali-düzelt) |
+| İçerideyim, ne yapacağım? | [5](#5-artık-içeridesin-sırada-ne-var) |
+
 ## 1. Kendi IP adresini öğren
 
 ```bash

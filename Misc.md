@@ -1,8 +1,10 @@
 # Misc (Karışık) — CTF El Rehberi
 
-Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili bölüme git.
+Başka kategoriye uymayan sorular buraya konur. Açığın veya şifrenin adını bilmene gerek yok: elindekini ve gördüğünü bul, ilgili bölüme git.
 
 > Örneklerdeki `challenge.zip` gibi adları sana verilen dosyanın adıyla değiştir. Komutları dosyanın bulunduğu klasörde çalıştır.
+
+## Elinde ne var?
 
 | Elindeki | Git |
 |---|---|
@@ -18,6 +20,27 @@ Başka kategoriye uymayan sorular buraya konur. Tabloda elindekini bul, ilgili b
 | Garip, anlamsız metin | [Crypto rehberi](Crypto.md) |
 | Video | [9](#9-video) |
 | Resim veya ses | [Stego rehberi](Stego.md) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] **Soru başlığını ve açıklamasını oku.** Parola veya yöntemin adı orada olabilir.
+- [ ] **`file challenge`** yaz. Uzantıya değil bu sonuca inan → [1](#1-dosyayı-tanı)
+- [ ] **StegoLens'e ver.** Dosyanın içini, iç içe arşivleri ve kodlanmış yazıları kendisi arar: `stegolens quick challenge yarismaformati` ([StegoLens](MyCtfTools/StegoLens/README.md))
+
+### Ne görüyorsun?
+
+| Gördüğün | Git |
+|---|---|
+| "Enter password", "Wrong password" | [2](#2-parolalı-dosyalar) |
+| Soruda parolanın kuralı yazıyor ("7 haneli, ilk ikisi rakam") | [2](#2-parolalı-dosyalar), `--mask` bölümü |
+| ZIP açıldı, içinden yine ZIP çıktı | [3](#3-matruşka-iç-içe-zip) |
+| "Headers Error", "Unexpected end", "Can not open as archive" | [Arşiv açılmıyor](#arşiv-açılmıyor) |
+| `file` sonucu `data` | [Stego rehberi, dosya başlığı](Stego.md#2-dosya-başlığı-onarımı-magic-bytes) |
+| Metin dosyası boş görünüyor ama boyutu sıfır değil | [5](#5-görünmeyen-metin) |
+| `=`, `#`, `█` veya 0 ve 1'lerden oluşan kare | Yazıyla çizilmiş QR → [4](#4-qr-kod-ve-barkod) |
+| Bağlanınca çok hızlı matematik sorusu soruyor | [7](#7-nc-ile-bağlanılan-sorular) |
+| Klasörde `.git` var veya "eski sürüm" deniyor | [6](#6-git-deposu) |
+| Bir şey çıktı ama okunmuyor | [Crypto rehberi](Crypto.md) |
 
 ## 1. Dosyayı tanı
 

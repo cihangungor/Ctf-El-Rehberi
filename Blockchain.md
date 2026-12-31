@@ -6,6 +6,8 @@ Sana bir akıllı kontrat (blockchain üzerinde çalışan küçük program) ver
 
 **Tek cümlede bilmen gereken:** Blockchain'de **hiçbir şey gizli değildir**. Kodda `private` yazan bilgiyi de okuyabilirsin.
 
+## Elinde ne var?
+
 | Elindeki | Git |
 |---|---|
 | RPC adresi, özel anahtar ve kontrat adresi | [1](#1-hazırlık) → [2](#2-kontrata-bak) → [3](#3-koda-bak-ne-görüyorsun) |
@@ -13,6 +15,23 @@ Sana bir akıllı kontrat (blockchain üzerinde çalışan küçük program) ver
 | Yalnızca `.sol` dosyası | [3](#3-koda-bak-ne-görüyorsun) |
 | `0x...` ile başlayan adres veya işlem | [5](#5-adres-veya-işlem-verildiyse) |
 | 12 veya 24 kelime | [5](#5-adres-veya-işlem-verildiyse) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] `.sol` dosyasında **`isSolved()`** fonksiyonunu bul: senden ne istediği orada yazar.
+- [ ] Kodda `private` kelimesini ara: "gizli" bilgi aslında okunabilir → [2](#2-kontrata-bak)
+- [ ] Yarışmanın verdiği RPC adresi, anahtar ve kontrat adresini bir yere not et → [1](#1-hazırlık)
+
+### Ne görüyorsun?
+
+| Gördüğün | Git |
+|---|---|
+| `password`, `secret`, `key` adlı değişken | [2](#2-kontrata-bak) |
+| `owner` var, onun yerine geçmen isteniyor | [3](#3-koda-bak-ne-görüyorsun), `setOwner` satırı |
+| Kontrattaki bütün parayı alman isteniyor | [3](#3-koda-bak-ne-görüyorsun), son beş satır |
+| `revert` hatası | Bir koşul tutmadı, koddaki `require` satırını oku → [4](#4-fonksiyon-çağır-değiştiren-işlem) |
+| "connection refused", cevap yok | Süresi dolmuş: yeni `instance` aç, adresleri yenile → [1](#1-hazırlık) |
+| `isSolved` sonucu `true` | Flag'i al → [4](#4-fonksiyon-çağır-değiştiren-işlem) sonu |
 
 ## 1. Hazırlık
 

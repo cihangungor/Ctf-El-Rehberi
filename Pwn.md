@@ -4,23 +4,43 @@ Sana bir program ve genellikle bir `nc adres port` verilir. Program sunucuda ça
 
 > Programı sanal makinede çalıştır. Örnek dosya adı `challenge`.
 
-**Yarışmadan önce kur:**
+Pwn en zor kategorilerden biridir. Bu rehber **kolay soruları** ve doğru başlangıcı anlatır. 20 dakikada ilerleyemezsen başka soruya geç.
+
+## Elinde ne var?
+
+| Elindeki | Yap |
+|---|---|
+| Program ve `nc adres port` | Aşağıdaki ilk 2 dakika |
+| Program, `.c` kodu ve `nc adres port` | **Önce kodu oku**, açık çoğu zaman orada görünür → [3](#3-ghidrada-tehlikeli-noktayı-bul) tablosu |
+| Yalnızca `nc adres port` | [1](#1-bağlan-ve-oyna). Matematik sorusu soruyorsa [Misc rehberi](Misc.md#7-nc-ile-bağlanılan-sorular) |
+| Yalnızca program, `nc` yok | Bu pwn değildir → [Reverse rehberi](Reverse.md) |
+| Program ve `libc.so.6` | ret2libc sorusudur → [6](#6-daha-ileri-sorular) |
+
+### Her soruda: ilk 2 dakika
+
+- [ ] **Bağlan, normal kullan.** Ne sorduğunu not et → [1](#1-bağlan-ve-oyna)
+- [ ] **Garip değerler yaz:** `-1`, `0`, `99999999999`
+- [ ] **Pwn karnesini çıkar:** `reverselens quick challenge yarismaformati` → [2](#2-programa-bak)
+
+### Ne görüyorsun?
+
+| Gördüğün | Anlamı | Git |
+|---|---|---|
+| 200 tane `A` yazınca `Segmentation fault` | Taşma var | [4.1](#41-taşma-buffer-overflow) |
+| `*** stack smashing detected ***` | Taşma var ama koruma da var | [6](#6-daha-ileri-sorular), `Canary` satırı |
+| `%p` yazınca `0x7ffc...` gibi bir şey çıktı | Format string | [4.2](#42-format-string) |
+| Karnede `ÇAĞRILMAYAN FONKSİYON` yazıyor | ret2win | [7](#7-ret2win-çağrılmayan-fonksiyona-gitmek) |
+| Karnede "değişken var, ... ile karşılaştırılıyor" | O değişkenin üzerine yaz | [4.1](#41-taşma-buffer-overflow) |
+| Eksi sayı yazınca paran arttı | Sayı hatası, flag'i satın al | [1](#1-bağlan-ve-oyna) |
+| Menüde "ekle, sil, düzenle, göster" | Heap sorusu, zordur | [6](#6-daha-ileri-sorular) |
+| Parola soruyor | Program içinde yazıyor olabilir | [Reverse rehberi](Reverse.md) |
+| Kendi bilgisayarımda oldu | | [5. Sunucuya gönder](#5-sunucuya-gönder) |
+
+## Yarışmadan önce kur
 
 ```bash
 sudo apt install checksec gdb python3-pwntools
 ```
-
-Pwn en zor kategorilerden biridir. Bu rehber **kolay soruları** ve doğru başlangıcı anlatır. 20 dakikada ilerleyemezsen başka soruya geç.
-
-## Sırayla yap
-
-1. [Bağlan ve oyna](#1-bağlan-ve-oyna)
-2. [Programa bak](#2-programa-bak)
-3. [Ghidra'da tehlikeli noktayı bul](#3-ghidrada-tehlikeli-noktayı-bul)
-4. [Belirtiyi dene](#4-belirtiyi-dene)
-5. [Sunucuya gönder](#5-sunucuya-gönder)
-6. [Hangi tür, nereden öğrenirim?](#6-daha-ileri-sorular)
-7. [ret2win: çağrılmayan fonksiyona gitmek](#7-ret2win-çağrılmayan-fonksiyona-gitmek)
 
 ## 1. Bağlan ve oyna
 

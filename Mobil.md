@@ -4,20 +4,36 @@ Sana `.apk` dosyası verilir. Kolay soruların çoğu uygulamayı hiç çalışt
 
 > Örnek dosya adı `challenge.apk`. Çalıştırman gerekirse kendi telefonunda değil, emülatörde aç.
 
-> **Kolay yol:** Önce [MobilLens](MyCtfTools/MobilLens/README.md) dene, bulamazsa aşağıdaki sırayla elle ilerle:
->
-> ```bash
-> mobillens quick challenge.apk stmctf
-> ```
->
-> Soru paket adı, izin, sunucu adresi, API anahtarı gibi bir bilgi istiyorsa `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku. Uygulama bir sunucuya bağlanıyorsa [API bölümüne](#8-uygulama-sunucuya-bağlanıyorsa-api) geç.
+## Elinde ne var?
 
-## Sırayla yap
+| Elindeki | Git |
+|---|---|
+| `.apk` | Aşağıdaki ilk 2 dakika |
+| `.xapk`, `.apks` | ZIP'tir: `7z x challenge.xapk -oicerik`. İçinden çıkan en büyük `.apk` ile devam et |
+| `.ipa` (iPhone) | ZIP'tir: `7z x challenge.ipa -oicerik`, sonra `grep -raiE 'yarismaformati{\|flag{' icerik` |
+| Klasörler veya `.tar`: `data/data/...` | [7. Telefon imajı](#7-telefon-imajı-verildiyse) |
+| APK ve sunucu adresi | [8. API](#8-uygulama-sunucuya-bağlanıyorsa-api) |
 
-1. [JADX ile aç](#1-jadx-ile-aç), `flag` ara
-2. [Dört yere bak](#2-dört-yere-bak)
-3. [Gördüğüne göre ilerle](#3-ne-görüyorsun)
-4. Hâlâ yoksa [emülatörde çalıştır](#5-emülatörde-çalıştır)
+### Her soruda: ilk 2 dakika
+
+- [ ] **MobilLens'e ver:** `mobillens quick challenge.apk yarismaformati` ([MobilLens](MyCtfTools/MobilLens/README.md))
+- [ ] **Soru bilgi mi istiyor?** (paket adı, izin, sunucu adresi, API anahtarı) `mobillens_sonuc/uygulama_raporu.txt` dosyasını oku.
+- [ ] **JADX ile aç, `flag` ara** → [1](#1-jadx-ile-aç), sonra [dört yere bak](#2-dört-yere-bak)
+
+### Uygulamayı açınca ne görüyorsun?
+
+Emülatörde aç → [5](#5-emülatörde-çalıştır)
+
+| Gördüğün | Yap |
+|---|---|
+| Parola kutusu, internetsiz çalışıyor | Doğru parola kodun içindedir → [3](#3-ne-görüyorsun) |
+| Giriş ekranı, "sunucuya bağlanılamadı" | Flag sunucudadır → [8](#8-uygulama-sunucuya-bağlanıyorsa-api) |
+| Boş ekran veya yalnızca "Merhaba" | Gizli ekran olabilir: Manifest'te `exported="true"` → [5](#5-emülatörde-çalıştır) |
+| "Root tespit edildi", "emülatörde çalışmaz" | Kontrolü ters çevir → [6](#6-kodu-değiştir-patch) |
+| Düğmeye çok kez basmanı istiyor | Sayıyı kodda bul, değiştir → [6](#6-kodu-değiştir-patch) |
+| Hiç açılmıyor | Açman gerekmez, kodu oku → [1](#1-jadx-ile-aç) |
+
+Kodu açtın ama ne yaptığını anlamadın mı? → [3. Kodda ne görüyorsun?](#3-ne-görüyorsun)
 
 ## 1. JADX ile aç
 
