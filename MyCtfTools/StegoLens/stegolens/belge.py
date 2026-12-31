@@ -56,6 +56,7 @@ def pdf(m, i):
         gorulen += 1
     # hiçbir sayfada kullanılmayan nesneler
     import zlib
+    gorunmez = []                                   # görünmez yazı kipi (3 Tr) veya içi boş harf dizileri: aralık sayılarına veri saklanabilir
     for x in re.finditer(rb"stream\r?\n", v):
         s = v[x.end():]
         e = s.find(b"endstream")
@@ -71,8 +72,20 @@ def pdf(m, i):
             m.dosya(a, i, "PDF'te saklı sıkıştırılmış dosya")
         elif len(a) < 3_000_000:
             m.metin(a, i, "PDF nesnesinin içi", sozcuk=False)
+            if a.count(b"TJ") and (b"3 Tr" in a or a.count(b"()") > 3) and len(a) < 200_000:
+                gorunmez.append(a)
         if not m.vakit():
             return
+    sayi = [[int(n) for n in re.findall(rb"(?<![\d.])-?\d+(?![\d.])", re.sub(rb"\((?:\\.|[^\\)])*\)", b" ", d))] for a in gorunmez[:40] for d in re.findall(rb"\[((?:\((?:\\.|[^\\)])*\)|[^\]])*)\]\s*TJ", a) if b"()" in d]
+    bol = [[n for n in d if 0 <= n < 256] for d in sayi if sum(0 <= n < 256 for n in d) >= max(4, len(d) * 0.7)]
+    if sayi:
+        for d in bol:
+            m.metin(bytes(d), i, "PDF'teki görünmez yazının harf aralıkları")
+        for ad, d in (("", sum(bol, [])), (", bütün sayılar", [n & 255 for d in sayi for n in d])):
+            if len(d) >= 4:
+                m.metin(bytes(d), i, "PDF'teki görünmez yazının harf aralıkları" + ad)
+        y = m.t.cikti(i.guvenli() + "_harf_araliklari.txt", "\n".join(" ".join(map(str, d)) for d in sayi))
+        m.bilgi("PDF'TE GÖRÜNMEZ YAZI BLOKLARI VAR", f"{i.kisa()}: {len(gorunmez)} blokta harf yok, yalnızca aralık sayıları var. Veri bu sayılarda saklı olabilir: {m.t.klasor}/arac_ciktilari/{i.guvenli()}_harf_araliklari.txt")
     if var("pdftoppm"):
         d = m.gecici.klasor()
         calistir(["pdftoppm", *sifre, "-r", "100", "-l", "20" if m.derin else "4", "-png", y, os.path.join(d, "s")], 90)
@@ -297,7 +310,7 @@ def zip_ac(m, i, t):
         toplam += len(d)
         if ofis and u.filename.endswith((".xml", ".rels", ".vml")):
             m.metin(d, i, f"Belgenin içindeki {u.filename}", sozcuk=False)
-            y = re.sub(rb"<[^>]+>", b"", re.sub(rb"</(?:w:p|a:p|row|c|si|t)>", b"\n", d))
+            y = re.sub(rb"<[^>]+>", b"", re.sub(rb"<w:tab/>", b"\t", re.sub(rb"<w:br/>", b"\n", re.sub(rb"</(?:w:p|a:p|row|c|si)>" if b"<w:tab/>" in d else rb"</(?:w:p|a:p|row|c|si|t)>", b"\n", d))))
             m.metin(y, i, f"Belgenin içindeki {u.filename} yazısı")
             if u.filename.endswith("workbook.xml") and re.search(rb'state="(?:very)?hidden"', d, re.I):
                 m.not_al(f"{i.yer}: gizlenmiş Excel sayfası var. LibreOffice'te sayfa adına sağ tıkla, 'Sayfayı Göster' de.")
@@ -538,6 +551,26 @@ def parola_dene(m, i, t, adlar, ac, denenen):
 
 # ==================== steghide, outguess, stegsnow ====================
 
+def steghide_yeniden(m):
+    """Sonradan çözülen yazılar (başka dosyadan çıkan cümle, kırılan parola) steghide parolası olabilir"""
+    for x in list(m.steg_bekle):
+        i, y, gor = x
+        yeni = [p for p in m.parolalar(2000) if p not in gor][:400]
+        gor.update(yeni)
+        if not yeni or not m.vakit():
+            continue
+        d = m.gecici.klasor()
+        c = os.path.join(d, "cikan")
+        o, h, _ = calistir(["stegseek", "-f", y, m.gecici.yaz(("\n".join(yeni) + "\n").encode("utf-8", "replace"), ".txt"), c], min(30, m.kalan() + 5))
+        if os.path.exists(c):
+            g = re.search(rb'passphrase: "(.*?)"\r?\n', o + h) or re.search(rb'passphrase: "(.*?)"', o + h)
+            a = re.search(rb'original filename: "(.*?)"', (o + h).lower())
+            p = g.group(1).decode("utf-8", "replace") if g else "?"
+            m.dosya(oku(c), i, f"steghide ile çıkar (parola {p!r}, dosyalardan çözülen yazı)", ad=a.group(1).decode("utf-8", "replace") if a else "steghide_cikan", goster=100)
+            m.not_al(f"{i.yer}: steghide parolası: {p}")
+            m.steg_bekle.remove(x)
+
+
 def steghide(m, i, t):
     """Önce boş parola, sonra dosyalardaki kelimeler, sonra rockyou."""
     son = {"jpg": ".jpg", "wav": ".wav", "bmp": ".bmp", "au": ".au"}[t]
@@ -573,6 +606,8 @@ def steghide(m, i, t):
                 m.dosya(oku(c), i, f"steghide ile çıkar (parola {x!r}, {ad})", ad=a.group(1).decode("utf-8", "replace") if a else "steghide_cikan", goster=100)
                 m.not_al(f"{i.yer}: steghide parolası: {x}")
                 return
+        if len(m.steg_bekle) < 12:
+            m.steg_bekle.append((i, y, set(p)))
     else:
         m.eksik("stegseek")
         if var("steghide"):

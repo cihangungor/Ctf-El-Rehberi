@@ -3,6 +3,7 @@ import base64
 import io
 import os
 import random
+import re
 import shutil
 import struct
 import subprocess
@@ -427,6 +428,11 @@ def uret():
     ct = '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'
     m = F("docx_gizli_yazi")
     ekle("docx_gizli_yazi", "docx", zp({"[Content_Types].xml": ct, "word/document.xml": W % ("<w:r><w:rPr><w:vanish/></w:rPr><w:t>" + "</w:t></w:r><w:r><w:t>".join(m[i:i + 4] for i in range(0, len(m), 4)) + "</w:t></w:r>")}))
+    # belgenin altındaki boşluk ve sekmeler "Whitespace" dilinde program: çalışınca yandaki resmin steghide parolasını yazıyor
+    pr = "Bos satira iyi bak!"
+    ws = "".join("   " + bin(ord(h))[2:].replace("0", " ").replace("1", "\t") + "\n\t\n  " for h in pr) + "\n\n\n"
+    par = "".join("<w:p>" + "".join("<w:r><w:tab/></w:r>" if x == "\t" else f'<w:r><w:t xml:space="preserve">{x}</w:t></w:r>' for x in re.findall(r"\t| +", sat)) + "</w:p>" for sat in ws.split("\n"))
+    ekle("word_bosluklar", "zip", zp({"notlar.docx": zp({"[Content_Types].xml": ct, "word/document.xml": W % "<w:r><w:t>Toplanti notlari: kantin fiyatlari konusuldu.</w:t></w:r></w:p>" + par + "<w:p>"}), "manzara.jpg": steghide(J, ".jpg", F("word_bosluklar"), pr)}))
     ekle("docx_resim", "docx", zp({"[Content_Types].xml": ct, "word/document.xml": W % "", "word/media/image1.png": png(lsb(A, n("docx_resim") + b"\0"))}))
     ekle("svg_gizli", "svg", '<svg xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9"/><desc>' + b64("svg_gizli").decode() + "</desc></svg>")
     # ---- metin

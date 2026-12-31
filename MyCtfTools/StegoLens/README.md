@@ -77,18 +77,18 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 
 | Tür | Yöntemler |
 |---|---|
-| PNG, BMP, TIFF, WEBP | Alt bitler (bütün kanal, bit ve yönler), asal numaralı pikseller, gizli QR ve yazı, belirli aralıktaki piksellere gizlenmiş resim, saydam bölge, palet, değiştirilmiş yükseklik/genişlik, bozuk başlık ve parçalar, metin parçaları |
-| JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler ve onların Base64 / Hex çözülmüş hali, rockyou), outguess, jsteg |
+| PNG, BMP, TIFF, WEBP | Alt bitler (bütün kanal, bit ve yönler), asal numaralı pikseller, gizli QR ve yazı, belirli aralıktaki piksellere gizlenmiş resim, saydam bölge, palet, değiştirilmiş yükseklik/genişlik (ortaya çıkan bölümü kesip okur), bozuk başlık ve parçalar, metin parçaları |
+| JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler ve onların Base64 / Hex çözülmüş hali, yandaki dosyalardan çözülen yazılar, rockyou), outguess, jsteg |
 | Renkli kutucuklar | Her karenin renk değerlerini yazıya veya dosyaya çevirir |
 | GIF | Tek karelik gizli görüntü, kare süreleri, kareleri yan yana ve üst üste koyma, yorum |
 | Numaralı resim parçaları (`part0.png`, `part1.png`...) | Yan yana, alt alta veya ızgara olarak birleştirir |
 | İki resim | XOR, fark, toplam (aynı zip içindekiler de) |
 | Ses | Spektrogram (sürekli uğultunun altında kalan yazıyı temizler), Mors (ters çevrilmiş de olur), telefon tuşları, alt bitler, iki kanalın farkı, SSTV, telsiz yazısı (PSK31, QPSK31), modem sesi, albüm kapağı, steghide |
 | Video | Tek karelik gizli görüntü, yanıp sönen noktalar (0 ve 1), siyah beyaz noktalardan oluşan videodaki gizli dosya, altyazı, ek dosya, videonun sesi |
-| PDF, Office | Görünmeyen yazı, eski sürüm, ek dosya, içindeki resimler, gizli bilgi |
+| PDF, Office | Görünmeyen yazı, Word'de boşluk ve sekmelerle yazılmış program (Whitespace dili), eski sürüm, ek dosya, içindeki resimler, gizli bilgi |
 | QR kod | Ters renkli, saydam, soluk, bölünmüş. Ortası boyanmış veya köşesi silinmiş olanı kutu kutu okuyup hata düzeltme kodlarıyla tamamlar |
 | Metin | Görünmez karakterler, stegsnow |
-| Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, yaygın parolalar, sonra rockyou |
+| Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, spektrogramda okuduğu yazı, yaygın parolalar, sonra rockyou |
 | Adı bir işlem olan zip (`12 + 30.zip`, `[682 gab 856]`) | İşlemin sonucunu parola olarak dener. İşaretin yerine uydurma kelime yazılmışsa hangi kelimenin hangi işlem olduğunu kendisi bulur. İç içe yüzlerce zip varsa hepsini sırayla açar |
 | Her dosya | Sonuna veya içine eklenmiş dosya, ters çevrilmiş veya XOR'lanmış dosya, iç içe arşiv |
 

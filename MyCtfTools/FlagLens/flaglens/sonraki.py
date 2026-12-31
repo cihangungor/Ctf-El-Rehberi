@@ -137,6 +137,19 @@ def toplayicidan(t, notlar=True):
         c.append(Durum(SON + 0.1, "Resimde flag'e benzeyen bir yazı buldum", "Harfleri kesin okuyamadım, karıştırmış veya eksik okumuş olabilirim", f"Şu resmi aç, flag'i gözünle oku ve kendin yaz: `{y}`", f"Yazı net değilse aynı resmin diğer hallerine bak: {t.klasor}/gozle_bak/"))
     if t.parcalar:
         c.append(Durum(SON + 0.2, "Flag'in bir parçasını buldum", "Kalan parçası bu dosyada çıkmadı", "Aşağıdaki FLAG PARÇALARI bölümüne bak, eksik parçayı sorunun diğer dosyalarında ara", "Soruda birden çok dosya varsa hepsini tek klasöre koyup klasörü ver"))
+    if getattr(t, "kesik", None):
+        k = t.kesik
+        bas, son = next((x for _, x in k if "{" in x and "}" not in x), ""), next((x for _, x in k if "}" in x and "{" not in x), "")
+        c.append(Durum(SON + 0.08, "Resmin yüksekliği küçük yazılmış, alt tarafı gizlenmiş. O bölümü geri getirip kestim" + (f". Okuyabildiğim: {' ve '.join(x for _, x in k if x)[:200]}" if any(x for _, x in k) else ""),
+                       "Harfleri kesin okuyamadım" + (", flag iki resme bölünmüş görünüyor" if bas and son else ""), *[f"{'Bunu da' if j else 'Şu resmi'} aç, gözünle oku: `{y}`" for j, (y, _) in enumerate(k[:4])],
+                       "Yazılar flag'in parçalarıysa sırayla birleştir" if len(k) > 1 and not (bas and son) else "",
+                       f"Parçaları birleştir: `{bas}{son}` gibi olmalı, harfleri resimden düzelt" if bas and son else ""))
+    ac = [(y, z) for y, _, z in getattr(t, "cikan", ()) if any(str(x).startswith("Parolayı dene (") for x in z)]
+    if ac:
+        par = next(x for x in ac[0][1] if str(x).startswith("Parolayı dene ("))[15:-1]
+        gor = [y for y, _ in ac if str(y).lower().endswith((".png", ".jpg", ".bmp", ".gif", ".webp"))] or [y for y, _ in ac]
+        c.append(Durum(SON + 0.35, f"Parolalı arşivi açtım (parola: {par}), içinden {len(ac)} dosya çıktı", "Çıkanlarda okunur bir flag göremedim", *[f"{'Bunu da aç' if j else 'Şu dosyayı aç, gözünle bak'}: `{y}`" for j, y in enumerate(gor[:3])],
+                       "Şekillerden oluşan bir şifreyse ve yanında tablosu varsa harf harf karşılaştır"))
     iyi = [x for x in t.gozle if x[0] >= 95 and ("cikan_dosyalar" in str(x[1]) or "uğultusu silinmiş" in str(x[2]))]      # spektrogram gibi her dosyada çıkanlar sayılmaz
     if iyi:
         _, d, a = max(iyi, key=lambda x: x[0])
@@ -150,6 +163,9 @@ def toplayicidan(t, notlar=True):
     if getattr(t, "egriler", None):
         from .egri import durum as egri_durum
         c += [egri_durum(r, t.klasor) for r in t.egriler]
+    pdf = next((d for ad, d in getattr(t, "bilgi", ()) if ad == "PDF'TE GÖRÜNMEZ YAZI BLOKLARI VAR"), None)
+    if pdf:
+        c.append(Durum(YOL + 0.3, "PDF'te görünmeyen, içi boş yazı blokları buldum. Yalnızca harf aralığı sayıları var", "Sayıları doğrudan harfe çevirdim, okunur çıkmadı. Şifreli olabilir", f"Sayılara bak: `{str(pdf[0] if isinstance(pdf, list) else pdf).rsplit(': ', 1)[-1]}`", "0-255 arası sayılardan oluşan satırlar asıl veri, küçük ve eksili olanlar şaşırtma olabilir", "CyberChef: From Decimal, sonra XOR Brute Force veya sorudaki kelimeyle XOR", uzun=False))
     if getattr(t, "gizliler", None):
         c.append(gizli_durum(t.gizliler))
     if getattr(t, "jwtler", None):

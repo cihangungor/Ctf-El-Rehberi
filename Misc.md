@@ -260,7 +260,7 @@ cat -A challenge.txt | head -30
 |---|---|---|
 | Satır sonlarında çok sayıda boşluk ve `^I` | stegsnow | `sudo apt install stegsnow`, sonra `stegsnow -C challenge.txt` |
 | `M-bM-^@M-^K` gibi tekrarlar | Görünmez karakter | [Zero-width çözücü](https://330k.github.io/misc_tools/unicode_steganography.html) → metni yapıştır → `Decode` |
-| Yalnızca boşluk ve sekme | Whitespace dili | [dCode Whitespace](https://www.dcode.fr/whitespace-language) |
+| Yalnızca boşluk ve sekme (Word belgesinin altında da olabilir) | Whitespace dili | [FlagLens](MyCtfTools/FlagLens/README.md) veya [dCode Whitespace](https://www.dcode.fr/whitespace-language) |
 
 `stegsnow` parola isterse: `stegsnow -C -p 'parola' challenge.txt`
 

@@ -4,6 +4,7 @@ Sık çıkan soruları senin yerine çözen scriptler. Kod bilmen gerekmez. Konu
 
 | Kategori | Klasör | Ne zaman? |
 |---|---|---|
+| Crypto | [rsa-iliskili-mesaj](crypto/rsa-iliskili-mesaj/README.md) | RSA: aynı `N` ve `e` ile iki şifreli sayı, ikinci mesaj `m + d` gibi |
 | Misc | [icicezip](misc/icicezip/README.md) | Arşivin içinden arşiv çıkıyor (matruşka) |
 | Misc | [arsiv](misc/arsiv/README.md) | Tek bir RAR, 7z, ZIP: tanınmıyor, açılmıyor, parola istiyor, parçalı |
 | Misc | [qr](misc/qr/README.md) | Binlerce QR kod, köşesi silinmiş QR, yazı olarak verilmiş QR |
@@ -28,6 +29,7 @@ Son komut "No such file" derse liste zaten açıktır.
 | Klasör | pip |
 |---|---|
 | icicezip, arsiv | Gerekmez, yukarıdaki araçlar yeter |
+| rsa-iliskili-mesaj | `python-flint`: `pip install python-flint --break-system-packages` |
 | qr, video | `opencv-python`, `pyzbar`. Kali'de yukarıdaki `apt` komutu ikisini de kurar |
 
 ## Nasıl kullanılır?

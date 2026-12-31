@@ -794,6 +794,11 @@ class Motor:
         for m in re.finditer(r"[+\-<>\[\].,\s]{30,}", yazi):
             for ad, c in C.brainfuck(m.group(0)):
                 self.cocuk(c, ad, i)
+        if not ikili and "\t" in yazi:
+            for ad, c in C.whitespace_ara(yazi):
+                if not i.tahmin and not self.hedef and not any(c.decode("utf-8", "replace").strip() in x for x in self.gizliler):
+                    self.gizliler[c.decode("utf-8", "replace").strip()] = (i.dosya, i.satir, i.zincir + (ad,))
+                self.cocuk(c, ad, i)
         if "Ook" in yazi:
             o = re.findall(r"Ook[.?!]", yazi)
             for ad, c in C.brainfuck([C.OOK.get((a, b), "") for a, b in zip(o[::2], o[1::2])]):

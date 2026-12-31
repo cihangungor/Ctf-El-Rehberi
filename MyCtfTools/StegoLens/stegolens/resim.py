@@ -363,6 +363,42 @@ def goruntu_bak(m, i, liste, ocr=6, sakla=8):
 
 # ==================== ana akış ====================
 
+def kesik_bolum(m, i, d, ad, h):
+    """Yüksekliği küçük yazılmış resim onarılınca altta ortaya çıkan bölüm: yazı oradadır. Kes, büyüt, oku"""
+    try:
+        im = ac(d)
+        if im.mode in ("RGBA", "LA", "PA"):             # saydam zemini beyaz yap
+            z = Image.new("RGBA", im.size, "white")
+            z.alpha_composite(im.convert("RGBA"))
+            im = z
+        g = np.asarray(im.convert("L"))[max(0, h - 2):]
+    except Exception:
+        return
+    if g.shape[0] < 8 or im.width < 16:
+        return
+    val, say = np.unique(g, return_counts=True)
+    fark = np.abs(g.astype(int) - int(val[say.argmax()])) > 24
+    sat, sut = np.flatnonzero(fark.sum(1) > 0), np.flatnonzero(fark.sum(0) > 0)
+    if len(sat) < 4 or len(sut) < 4:
+        return
+    if fark.mean() < 0.2:                               # düz zeminde yazı: çevresindeki boşluğu at
+        g = g[max(0, sat[0] - 12):sat[-1] + 13, max(0, sut[0] - 12):sut[-1] + 13]
+    k = max(1, min(6, 1800 // max(1, g.shape[1]), 900 // max(1, g.shape[0])))
+    if k > 1:
+        g = np.asarray(Image.fromarray(g).resize((g.shape[1] * k, g.shape[0] * k), Image.LANCZOS))
+    y = m.sakla(g, i, "resmin kesilmiş bölümü", 100)
+    z = int(np.bincount(g.reshape(-1), minlength=256).argmax())
+    net = np.where(np.abs(g.astype(int) - z) > 50, 0, 255).astype(np.uint8)          # zemin beyaz, geri kalan siyah
+    for a, b in ((0, 16 * k), (len(net) - 16 * k, len(net))):                      # JPG'nin yarım kalan ilk ve son blok sırası
+        if ad.startswith("JPG") and len(net) > 60 * k:
+            net[a:b] = 255
+    okunan = [t.strip() for _, t in yazi_oku(m, [(0, g), (1, net)])]
+    for t in okunan:
+        m.ocr_metni(t, i, (ad, "Kesilmiş bölümü oku"), lambda: y)
+    en = max((x.strip() for t in okunan for x in t.split("\n")), key=lambda x: (("{" in x) + ("}" in x), sum(c.isalnum() for c in x) if len(x) < 200 else 0), default="")
+    m.t.kesik.append((y, en))
+
+
 def incele(m, i, t):
     v = i.v
     if t == "png":
@@ -374,10 +410,13 @@ def incele(m, i, t):
                 m.metin(d, i, ad)
         for ad, d in onar:
             m.dosya(d, i, ad, onarim=True)
+            if "gerçek boyutunu" in ad:
+                kesik_bolum(m, i, d, ad, struct.unpack(">I", v[20:24])[0])
     elif t == "bmp":
         r = yapi.bmp_boyut(v)
         if r:
             m.dosya(r[1], i, r[0], onarim=True, goster=99)
+            kesik_bolum(m, i, r[1], r[0], abs(struct.unpack("<i", v[22:26])[0]))
             return
     elif t == "jpg":
         for ad, d in yapi.jpg_metinleri(v):
@@ -478,7 +517,9 @@ def jpg_ozel(m, i, im):
             dolu = np.nonzero(alt.std(1) > 1.5)[0]
             if len(dolu) > 24:
                 y = h - h % 16 + 16 + int(dolu[-1]) + 1
-                m.dosya(v[:sof + 5] + struct.pack(">H", y) + v[sof + 7:], i, f"JPG'nin gerçek yüksekliğini geri getir ({h} yazıyordu, doğrusu yaklaşık {y})", onarim=True)
+                d, ad = v[:sof + 5] + struct.pack(">H", y) + v[sof + 7:], f"JPG'nin gerçek yüksekliğini geri getir ({h} yazıyordu, doğrusu yaklaşık {y})"
+                m.dosya(d, i, ad, onarim=True)
+                kesik_bolum(m, i, d, ad, h - h % 16 + 18)
         except Exception:
             pass
     from . import jpegkat

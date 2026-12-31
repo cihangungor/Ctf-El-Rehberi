@@ -204,6 +204,7 @@ Soruda `n`, `e`, `c` adlı büyük sayılar veya bir anahtar dosyası verilir.
 |---|---|
 | `n`, `e`, `c` (veya `p`, `q`, `d`) sayıları | dCode RSA, olmazsa RsaCtfTool |
 | `n` ikiden çok asal sayının çarpımı ("bir sürü asal kullandım") | [FlagLens](MyCtfTools/FlagLens/README.md), 1 dakika sürebilir. İnternet varsa [Alpertron](https://www.alpertron.com.ar/ECM.HTM): `n` sayısını yapıştır, çarpanlarını verir |
+| Aynı `n` ve `e` ile **iki** şifreli sayı, ikinci mesaj birincinin değişmişi (`m + d`) | Hazır script: [rsa-iliskili-mesaj](HazirScriptler/crypto/rsa-iliskili-mesaj/README.md) |
 | Fazladan bir değer (`p+q`, `p^q`, `C*n + 2*k`) veya Python kodu ve çıktısı | [CodingLens](MyCtfTools/CodingLens/README.md): kodu ve çıktıyı aynı klasöre koy, klasörü ver |
 | Açık anahtar (`BEGIN PUBLIC KEY`) ve şifreli dosya | [FlagLens](MyCtfTools/FlagLens/README.md): ikisini aynı klasöre koy, klasörü ver. Olmazsa RsaCtfTool |
 | Özel anahtar (`BEGIN PRIVATE KEY`) ve Base64 metin | [FlagLens](MyCtfTools/FlagLens/README.md) (yine klasörü ver) veya Devglan |

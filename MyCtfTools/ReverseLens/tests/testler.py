@@ -16,6 +16,8 @@ SORULAR = {"soru_kayit_mutex": ["Global\\KEDI_2024", "Software\\KEDI\\Ayarlar", 
           "soru_pwn_ret2win": ["dönüş adresine: 40 bayt", "ÇAĞRILMAYAN FONKSİYON: kazandin", "ret2win: çağrılmayan", "PIE: KAPALI"],
           "soru_pwn_degisken": ["Kutudan 44 bayt sonra", "0x41424344 ile", "komşu değişkeni değiştirme"]}
 
+OZEL = {"hex_anahtar": "STMCTF{6865785f696c655f79617a696c616e21}"}                 # flag dosya adı değil
+
 
 def dene(is_):
     y, mod = is_
@@ -50,7 +52,7 @@ if __name__ == "__main__":
                 eksik = [c for c in SORULAR[ad] if c not in r]
                 iyi = not eksik and not k and not h
             else:
-                eksik, iyi = "", list(k) == ["STMCTF{" + ad + "}"] and not h
+                eksik, iyi = "", list(k) == [OZEL.get(ad, "STMCTF{" + ad + "}")] and not h
             ok += iyi
             print("TAMAM" if iyi else "SORUN", ad, sn, "sn", "" if iyi else (list(k), eksik, h))
     print(ok, "/", len(ds))

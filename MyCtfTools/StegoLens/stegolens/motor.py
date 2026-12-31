@@ -39,6 +39,7 @@ class Motor:
         self.bas = time.time()
         self.kuyruk, self.no, self.gorulen = [], 0, set()
         self.dosyalar, self.bekleyen, self.kokler = [], [], []
+        self.steg_bekle = []                            # steghide parolası bulunamayan resimler: (iş, geçici dosya, denenenler)
         self.not_al, self.parolalar, self.yaz = self.t.not_al, self.t.parolalar, self.t.yaz
         self.kirilan = set()
         self.sakli, self._dil, self.son_durum = {}, None, ""
@@ -223,6 +224,8 @@ class Motor:
             sure = max(12, min(self.kalan(), 240 if self.derin else 30))
             for v, yer, z in self.t.tara(sure, self.gruplar()):
                 self.dosya(v, Is(b"", yer, z[:-1], len(z) - 1), z[-1])
+            if self.steg_bekle and not self.t.ayir()[0]:
+                belge.steghide_yeniden(self)
             for b in self.bekleyen:
                 if self.vakit() and belge.parola_dene(self, *b):
                     b[4].add(None)

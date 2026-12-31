@@ -55,6 +55,7 @@ class Toplayici:
         self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
         self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
         self.eksik, self.bilgi = {}, []
+        self.kesik = []                                 # onarılan resimlerin ortaya çıkan bölümü: (dosya, okunan yazı)
         self.bozuk_qr, self.okunan, self.egriler, self.kirilan, self.depolar, self.jwtler, self.gizliler = [], {}, [], {}, [], {}, {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
         self.parcalar = {}                              # tamamlanmamış flag parçaları
@@ -262,6 +263,8 @@ class Toplayici:
                 if s not in b:
                     b.append(s)
         for y, (ad, _, z) in m.okunanlar.items():
+            if len(y) <= 60 and "\n" not in y and len(self.sozcukler) < 5000:      # çözülen kısa cümle, yandaki resmin parolası olabilir
+                self.sozcukler.setdefault(y, 0)
             if "http" in y:
                 yer, on = self.belgeler.get(str(ad), (str(ad), ()))[:2]
                 self.link(y, yer, tuple(on) + tuple(z))

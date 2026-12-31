@@ -346,5 +346,86 @@ def brainfuck(kod, sinir=3_000_000):
         yield "Brainfuck çalıştır", bytes(c)
 
 
+def whitespace(kod, sinir=300_000):
+    """Whitespace dili: yalnızca boşluk, sekme ve satır sonu komuttur"""
+    k = "".join({" ": "S", "\t": "T", "\n": "L"}.get(c, "") for c in kod)
+    p, etiket, es = 0, {}, []
+
+    def sayi():
+        nonlocal p
+        e = k.find("L", p)
+        if e < 0:
+            raise ValueError
+        x, p = k[p:e], e + 1
+        return x
+    IS = [("SS", "it", 1), ("SLS", "kop", 0), ("STS", "sec", 1), ("SLT", "yer", 0), ("SLL", "at", 0), ("STL", "kay", 1), ("TSSS", "+", 0), ("TSST", "-", 0), ("TSSL", "*", 0), ("TSTS", "/", 0), ("TSTT", "%", 0),
+          ("TTS", "koy", 0), ("TTT", "al", 0), ("LSS", "et", 2), ("LST", "cagir", 2), ("LSL", "git", 2), ("LTS", "sifir", 2), ("LTT", "eksi", 2), ("LTL", "don", 0), ("LLL", "bitir", 0), ("TLSS", "harf", 0), ("TLST", "rakam", 0), ("TLTS", "oku", 0), ("TLTT", "okus", 0)]
+    try:
+        while p < len(k):
+            for d, ad, a in IS:
+                if k.startswith(d, p):
+                    p += len(d)
+                    x = sayi() if a else None
+                    if a == 1:
+                        x = (int(x[1:].replace("S", "0").replace("T", "1") or "0", 2) * (-1 if x[:1] == "T" else 1)) if x else 0
+                    if ad == "et":
+                        etiket[x] = len(es)
+                    es.append((ad, x))
+                    break
+            else:
+                break
+    except ValueError:
+        pass
+    y, h, c, don, i, n = [], {}, bytearray(), [], 0, 0
+    try:
+        while i < len(es) and n < sinir and len(c) < 20000:
+            ad, x = es[i]
+            i += 1
+            n += 1
+            if ad == "it": y.append(x)
+            elif ad == "kop": y.append(y[-1])
+            elif ad == "sec": y.append(y[-1 - x])
+            elif ad == "yer": y[-1], y[-2] = y[-2], y[-1]
+            elif ad == "at": y.pop()
+            elif ad == "kay": y[-1 - x:-1] = []
+            elif ad in "+-*/%":
+                b, a = y.pop(), y.pop()
+                y.append(a + b if ad == "+" else a - b if ad == "-" else a * b if ad == "*" else a // b if ad == "/" else a % b)
+            elif ad == "koy":
+                b, a = y.pop(), y.pop()
+                h[a] = b
+            elif ad == "al": y.append(h.get(y.pop(), 0))
+            elif ad == "cagir":
+                don.append(i)
+                i = etiket[x]
+            elif ad == "git" or ad in ("sifir", "eksi") and (lambda v: v == 0 if ad == "sifir" else v < 0)(y.pop()): i = etiket[x]
+            elif ad == "don": i = don.pop()
+            elif ad == "bitir": break
+            elif ad == "harf": c += chr(y.pop()).encode("utf-8") if y[-1] > 255 else bytes([y.pop()])
+            elif ad == "rakam": c += b"%d" % y.pop()
+            elif ad in ("oku", "okus"): h[y.pop()] = 0
+    except (IndexError, KeyError, ValueError, ZeroDivisionError, OverflowError):
+        pass
+    if len(c) >= 3 and len(set(c)) > 2 and sum(32 <= b < 127 or b in b"\r\n\t" or b > 0xC2 for b in c) == len(c):
+        yield "Whitespace dilindeki programı çalıştır (boşluk ve sekmeler)", bytes(c)
+
+
+def whitespace_ara(yazi):
+    """Whitespace programı dosyanın tamamı da olabilir, normal bir yazının altındaki boş görünen bölüm de"""
+    yazi = yazi.replace("\r\n", "\n")
+    if yazi.count("\t") < 12 or yazi.count("\n") < 6:
+        return
+    g = [m.group(0) for m in re.finditer(r"[ \t\n]{40,}", yazi)]
+    ay = [g_[k:] for g_ in sorted(g, key=len, reverse=True)[:3] for k in [0] + [m.end() for m in re.finditer("\n", g_)][:3]]
+    if len(yazi) < 300_000:
+        ay.append(yazi)
+    gor = set()
+    for x in ay:
+        for ad, c in whitespace(x):
+            if c not in gor:
+                gor.add(c)
+                yield ad, c
+
+
 OOK = {("Ook.", "Ook?"): ">", ("Ook?", "Ook."): "<", ("Ook.", "Ook."): "+", ("Ook!", "Ook!"): "-",
        ("Ook!", "Ook."): ".", ("Ook.", "Ook!"): ",", ("Ook!", "Ook?"): "[", ("Ook?", "Ook!"): "]"}

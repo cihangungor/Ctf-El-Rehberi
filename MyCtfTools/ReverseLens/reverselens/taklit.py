@@ -64,6 +64,9 @@ class Taklit:
                 uc.mem_write(b.adres + self.kayma, bytes(b.veri))
         for a, n in ((YIGIN, YIGIN_BOY), (OBEK, OBEK_BOY), (SAHTE, SAHTE_BOY), (ORTAM, ORTAM_BOY)):
             uc.mem_map(a, n, UC_PROT_ALL)
+        self.tls = self._tls_oku(k)                     # iş parçacığı belleği (Nim, Rust, C++ thread_local): fs yazmacının hemen altında
+        self.tls_boy = min(ORTAM - SAHTE - SAHTE_BOY, max(0x10000, len(self.tls) + 0x4FFF & ~0xFFF))
+        uc.mem_map(ORTAM - self.tls_boy, self.tls_boy, UC_PROT_ALL)
         uc.mem_write(SAHTE, b"\xc3" * 0x100)
         uc.mem_write(SON, b"\xf4" * 16)
         self.veri_ad, self.this, self.secici_son = {}, False, ORTAM + 0x18000
@@ -208,6 +211,36 @@ class Taklit:
         """Programın içindeki fonksiyonu sahte olana yönlendir (jmp)"""
         h = self.sahte(ad)
         self.uc.mem_write(a, b"\xe9" + struct.pack("<i", h - a - 5) if abs(h - a) < 1 << 31 else b"\x48\xb8" + struct.pack("<Q", h) + b"\xff\xe0")
+
+    @staticmethod
+    def _tls_oku(k):
+        """ELF PT_TLS bölümünün ilk hâli, hizalanmış boyda"""
+        v = bytes(k.v)
+        if v[:4] != b"\x7fELF" or len(v) < 64:
+            return b""
+        try:
+            if v[4] == 2:
+                o, (n, e) = struct.unpack_from("<Q", v, 32)[0], struct.unpack_from("<HH", v, 54)[::-1]
+                for i in range(min(n, 64)):
+                    t, _, f, _, _, fb, mb, h = struct.unpack_from("<IIQQQQQQ", v, o + i * e)
+                    if t == 7:
+                        break
+                else:
+                    return b""
+            else:
+                o, (n, e) = struct.unpack_from("<I", v, 28)[0], struct.unpack_from("<HH", v, 42)[::-1]
+                for i in range(min(n, 64)):
+                    t, f, _, _, fb, mb, _, h = struct.unpack_from("<IIIIIIII", v, o + i * e)
+                    if t == 7:
+                        break
+                else:
+                    return b""
+        except struct.error:
+            return b""
+        if not 0 < mb < 0xE0000 or fb > mb:
+            return b""
+        h = max(1, h)
+        return v[f:f + fb].ljust(mb, b"\0").ljust(-(-mb // h) * h, b"\0")
 
     def _ortam(self):
         """TLS, TEB, PEB, dosya nesneleri"""
@@ -542,6 +575,9 @@ class Taklit:
         if self.obek_en > OBEK:
             uc.mem_write(OBEK, b"\0" * (self.obek_en - OBEK))
         uc.mem_write(ORTAM, self.ortam_ilk)
+        uc.mem_write(ORTAM - self.tls_boy, b"\0" * self.tls_boy)
+        if self.tls and len(self.tls) <= self.tls_boy:
+            uc.mem_write(ORTAM + 0x2000 - len(self.tls), self.tls)
         self.obek = self.obek_en = OBEK
         self.zincir_son = ORTAM + 0x80000
         self.tuzak, self.cagri_say, self.okuma, self.bos_okuma, self.gk = 0, 0, 0, 0, 0

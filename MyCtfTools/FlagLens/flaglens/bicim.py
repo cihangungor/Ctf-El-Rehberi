@@ -68,8 +68,17 @@ KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[
 SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|try[ _-]?harder|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
 
 
+# harf yerine rakam yazılmış tuzaklar için: ayraçsız, küçük harfli hâlinde aranır (n0t_r3al → notreal)
+SAHTE_DUZ = re.compile(r"fake(?:decoy|flag|one)|(?:its|isa|thisisa)fake|decoyflag|notreal(?!l)|nottherealflag|nota?flag|obviousone|too(?:long|short|easy|obvious)tobe|flagtrap|notthisone|redherring|bubir(?:tuzak|yem|sahte)|(?:tuzak|yem)flag|gercekdegil|asilflagdegil")
+_LEET = str.maketrans("034@5$7!", "oeaassti")
+
+
 def sahte(flag):
-    return SAHTE.search(flag[flag.find("{") + 1:].rstrip("}").strip()) is not None if "{" in flag else False
+    if "{" not in flag:
+        return False
+    g = flag[flag.find("{") + 1:].rstrip("}").strip()
+    d = re.sub(r"[^a-z0-9]", "", g.lower().translate(_LEET))
+    return SAHTE.search(g) is not None or any(SAHTE_DUZ.search(d.replace("1", x)) for x in "il")
 
 
 def tekrar(ad, govde):

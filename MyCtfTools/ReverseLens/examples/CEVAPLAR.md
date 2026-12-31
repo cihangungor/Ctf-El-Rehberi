@@ -14,6 +14,7 @@
 | `csharp_uretilen_kod.exe` | `STMCTF{csharp_uretilen_kod}` | sayı dizisini al → diziyi çöz: XOR 0x75 |
 | `girdi_xor_kontrol` | `STMCTF{girdi_xor_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{girdi_xor_kontrol}) |
 | `hata_ayiklayici` | `STMCTF{hata_ayiklayici}` | koda gömülü diziyi al → diziyi çöz: XOR 0x21 |
+| `hex_anahtar` | `STMCTF{6865785f696c655f79617a696c616e21}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{6865785f696c655f79617a696c616e21}) |
 | `java_kontrol.jar` | `STMCTF{java_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_kontrol}) |
 | `java_xorshift.jar` | `STMCTF{java_xorshift}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_xorshift}) |
 | `javascript_karisik.js` | `STMCTF{javascript_karisik}` | _0x1 dizisindeki yazıları kullanım sırasıyla birleştir  →  Baştan sona ters çevir |

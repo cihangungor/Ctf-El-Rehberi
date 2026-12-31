@@ -129,6 +129,10 @@ def spektrograma_bak(m, i, x, hz, ek=""):
         buyuk = Image.fromarray(t).resize((g.shape[1], min(400, max(160, t.shape[0] * 3))), Image.LANCZOS)
         kucuk = ImageOps.expand(ImageOps.autocontrast(buyuk.filter(ImageFilter.GaussianBlur(2))).resize((buyuk.width * 2 // 5, buyuk.height * 2 // 5), Image.LANCZOS), 20, 255)
         liste[:0] = [(99, f"spektrogram{ek}, uğultusu silinmiş", np.asarray(buyuk)), (50, f"spektrogram{ek}, uğultusu silinmiş ve yumuşatılmış", np.asarray(kucuk))]
+    if g.mean() < 110:                                      # koyu zeminde çizgili (tarama satırlı) parlak harfler: yumuşat, siyah beyaz yap
+        y = ImageOps.invert(ImageOps.autocontrast(im.filter(ImageFilter.GaussianBlur(5)), cutoff=(20, 0.5)))
+        y = y.resize((im.width * 3 // 10, im.height * 3 // 10), Image.LANCZOS).point(lambda v: 0 if v < 128 else 255)
+        liste.insert(len(liste) - 1, (40, f"spektrogram{ek}, yumuşatılmış", np.asarray(ImageOps.expand(y, 20, 255))))
     h = g.shape[0]
     # yazı çoğu zaman tek bir frekans bandındadır: bant bant büyüt
     for a, b, ad in ((0, h // 2, "üst yarı"), (h // 4, 3 * h // 4, "orta"), (h // 2, h, "alt yarı"), (0, h // 4, "en üst")):

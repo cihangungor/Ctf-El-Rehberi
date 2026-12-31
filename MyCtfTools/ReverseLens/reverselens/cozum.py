@@ -396,6 +396,7 @@ class Cozucu:
         on = [x.encode() + b"{" for x in self.m.b.parantezli[:2]] if self.m.b.verildi else []
         bic = re.search(b"(?i)" + re.escape(on[0]), self.i.v) if on else None
         bic = bic.group(0) if bic else on[0] if on else b""
+        on = list(dict.fromkeys([bic] + on)) if bic else on      # programdaki yazılışı: hiCTF{
         uz = self._uzunluk(lambda v: self.kos(*self._girdi([v] * 4), izle=True, sinir=400_000, sure=1.0)) or ()
         for y, self.tek in self.denet.coz(kos, [b""] + on, min(self.son, time.time() + (45 * self.yavas if not self.uzun else 200)), puan, bicim=bic, ipucu=uz, yavas=self.yavas):
             s = self.kos(*self._girdi([y] + list(ISARET[1:4])))
@@ -455,7 +456,8 @@ class Cozucu:
         yeni = self._yeni(c)
         eski = {x.group(0).lower() for r in (OLUMLU, OLUMSUZ) for x in r.finditer(self.cikti0)}
         kotu = {x.group(0).lower() for x in OLUMSUZ.finditer(yeni)}
-        iyi = {x.group(0).lower() for x in OLUMLU.finditer(yeni)} - eski | {x.group(0) for x in self.m.b.desen.finditer(yeni) if x.group(0) not in self.cikti0}
+        ters = [x.span() for x in re.finditer(rb"(?i)\b(?:in|un|not |isn't |yanl\w* |de[g\xc4]\S* )(?:correct|valid|accept|success|solved|authenticated|right)\w*", yeni)]     # "Incorrect" içindeki "correct"
+        iyi = {x.group(0).lower() for x in OLUMLU.finditer(yeni) if not any(a <= x.start() < b for a, b in ters)} - eski | {x.group(0) for x in self.m.b.desen.finditer(yeni) if x.group(0) not in self.cikti0}
         if not yeni.strip() or kotu and not iyi or kotu & eski and not self.m.b.desen.search(yeni):
             return False
         if not iyi and self._tek_dogru(s, girdi):

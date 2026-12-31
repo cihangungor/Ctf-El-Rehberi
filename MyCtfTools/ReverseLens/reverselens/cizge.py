@@ -33,8 +33,103 @@ AKTIF = [None]
 ZORLA = [False]                                     # denetleyici aranırken: eşitlik karşılaştırmaları tutmuş gibi davran
 
 
+_OLUR = {}
+
+
+def _olur_mu(k, n, v):
+    """Girdinin en çok iki harfine bağlı küçük bir hesap v olabilir mi? "x*x+1 dörde bölünür mü" gibi hiç tutmayan sahte koşulları ayıkla"""
+    kon, bak, ks = [], [n], set()
+    while bak:
+        i = bak.pop()
+        if i in ks:
+            continue
+        ks.add(i)
+        if len(ks) > 400:
+            return True
+        if k.op[i] != "src":
+            bak += [x[0] for x in (k.a[i], k.b[i]) if isinstance(x, tuple)]
+    kon = sorted(ks)
+    src = [i for i in kon if k.op[i] == "src"]
+    if not src or len(kon) < 3:
+        return True
+    cok = len(src) > 2 or len(kon) > 40
+    yer = {i: j for j, i in enumerate(kon)}
+    im = (v,) + tuple((k.op[i],) + tuple((yer[x[0]],) if isinstance(x, tuple) else id(x) if isinstance(x, dict) else x for x in (k.a[i], k.b[i])) if k.op[i] != "src" else "s" for i in kon)
+    if im in _OLUR:
+        return _OLUR[im]
+    if len(_OLUR) > 4000:
+        return True
+
+    def hesap(*g):
+        d = dict(zip(src, g))
+        for i in kon:
+            if i in d:
+                continue
+            x, y = k.a[i], k.b[i]
+            x = d[x[0]] if isinstance(x, tuple) else x
+            if k.op[i] == "tab":
+                d[i] = y.get(x)
+                if d[i] is None:
+                    raise ValueError
+            else:
+                d[i] = F[k.op[i]](x, d[y[0]] if isinstance(y, tuple) else y)
+        return d[n]
+    if cok:                                         # çok harfe bağlı: her zaman aynı kalan bitler v ile çelişiyorsa hiç tutmaz
+        B = {}
+
+        def bil(x):
+            return B[x[0]] if isinstance(x, tuple) else (-1, x)
+        for i in kon:
+            op = k.op[i]
+            if op == "src":
+                B[i] = (~0xFF, 0)
+                continue
+            if op == "tab":
+                B[i] = (0, 0)
+                continue
+            (m1, v1), (m2, v2) = bil(k.a[i]), bil(k.b[i])
+            if op == "&":
+                m = m1 & m2 | m1 & ~v1 | m2 & ~v2
+                d = v1 & v2
+            elif op == "|":
+                m = m1 & m2 | m1 & v1 | m2 & v2
+                d = v1 | v2
+            elif op == "^":
+                m, d = m1 & m2, v1 ^ v2
+            elif op == "<<" and m2 == -1 and 0 <= v2 < 256:
+                m, d = m1 << v2 | (1 << v2) - 1, v1 << v2
+            elif op == ">>" and m2 == -1 and 0 <= v2 < 4096:
+                m, d = m1 >> v2, v1 >> v2
+            elif op in "+-":
+                if m1 == m2 == -1:
+                    m = -1
+                else:
+                    m = m1 & m2
+                    m = (1 << ((m + 1) & -(m + 1)).bit_length() - 1) - 1       # alttan kesintisiz bilinen bitler
+                d = v1 + v2 if op == "+" else v1 - v2
+            else:
+                m = d = 0
+            B[i] = (m, d & m)
+        m, d = B[n]
+        _OLUR[im] = o = not (d ^ v) & m
+        return o
+    o = False
+    for g in ([(x,) for x in range(256)] if len(src) == 1 else [(x, y) for x in range(33, 127) for y in range(33, 127)]):
+        try:
+            if hesap(*g) == v:
+                o = True
+                break
+        except (ValueError, ZeroDivisionError, KeyError, TypeError):
+            continue
+    _OLUR[im] = o
+    return o
+
+
 def zorla_mi(k, a, b):
     """Bu karşılaştırma şifrenin denetimi mi, yoksa satır sonu / boşluk gibi biçim denetimi mi?"""
+    for x, y in ((a, b), (b, a)):
+        if isinstance(x, tuple) and not isinstance(y, tuple) and isinstance(y, int) and k.op[x[0]] != "src" and not _olur_mu(k, x[0], y):
+            return False
     for x, y in ((a, b), (b, a)):
         if isinstance(x, tuple) and not isinstance(y, tuple):
             n = x[0]

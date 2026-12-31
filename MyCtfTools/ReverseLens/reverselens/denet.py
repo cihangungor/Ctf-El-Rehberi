@@ -79,15 +79,59 @@ def coz(kos, onekler, son, puan=None, en=3, bicim=b"", ipucu=(), yavas=1.0):
             g = random.Random(L)
             p = on + bytes(g.choice(HARF) for _ in range(L - len(on)))
             y, k = yurut(kos, p)
-            if not k:
-                continue
+            q = on + bytes(g.choice(b"0123456789") for _ in range(L - len(on)))     # program Hex bekliyorsa harfli girdiyi hemen reddeder
+            y2, k2 = yurut(kos, q)
+            yol = [(y, k, False)] if k else []
+            if k2 and y2.op != y.op and len(y2.op) > 0.8 * len(y.op):      # harf ve rakam ayrı yoldan geçiyor
+                yol.insert(0 if len(y2.op) > 1.3 * len(y.op) + 8 else 1, (y2, k2, True))
             bas = {i: c for i, c in enumerate(on)}
             ter = {**dict(enumerate(bicim)), L - 1: 125} if bicim and L > len(bicim) + 1 else {}
-            s = Yay(y, min(son, time.time() + 15 * yavas), lambda i: (bas[i],) if i in bas else range(32, 127), ter)
-            try:
-                c = s.coz(k, en)
-            except (TimeoutError, RecursionError, MemoryError):
-                c = getattr(s, "cev", [])
-            c = [bytes(d.get(i, 63) for i in range(L)) for d in c]
-            for x in sorted(set(c), key=lambda x: (not (bicim and x.startswith(bicim) and x.endswith(b"}")), -(puan(x) if puan else 0))):
-                yield x, len(set(c)) == 1
+            for y, k, onalti in yol:
+                yield from _yoldan(y, k, onalti, L, on, bas, ter, son, en, puan, bicim, yavas)
+
+
+def hafiflet(y, k, L):
+    """Denklemlerin bir kısmı bütün girdinin özeti (SHA-256 gibi) ise onları ve işlemlerini ayır: kalanlar girdiyi çoğu zaman tek başına belirler"""
+    kon = []
+    for n, _, _ in k:
+        ks, bak = set(), [n]
+        while bak:
+            i = bak.pop()
+            if i not in ks:
+                ks.add(i)
+                if y.op[i] != "src":
+                    bak += [x[0] for x in (y.a[i], y.b[i]) if isinstance(x, tuple)]
+        kon.append(ks)
+    az = [i for i in range(len(k)) if len(kon[i]) < 1500]
+    if len(az) == len(k) or len(az) < L // 3:
+        return None
+    from .cizge import Kayit
+    kal = sorted(set().union(*(kon[i] for i in az)))
+    no = {n: j for j, n in enumerate(kal)}
+    z = Kayit()
+    f = lambda x: (no[x[0]],) if isinstance(x, tuple) else x
+    for n in kal:
+        z.op.append(y.op[n])
+        z.a.append(y.a[n] if y.op[n] == "src" else f(y.a[n]))
+        z.b.append(y.b[n] if y.op[n] in ("src", "tab") else f(y.b[n]))
+        z.d.append(y.d[n])
+    return z, [(no[k[i][0]],) + tuple(k[i][1:]) for i in az]
+
+
+def _yoldan(y, k, onalti, L, on, bas, ter, son, en, puan, bicim, yavas):
+    """Kaydedilen bir yürütmeden aday girdiler"""
+    y, k = (hafiflet(y, k, L) if len(y.op) > 3000 else None) or (y, k)
+    c = []
+    for hexli in ((True, False) if onalti else (False,)):
+        s = Yay(y, min(son, time.time() + 15 * yavas), lambda i: (bas[i],) if i in bas else [*range(48, 64), *([125] if i == L - 1 else [])] if hexli else range(32, 127), ter)
+        try:
+            c = s.coz(k, en)
+        except (TimeoutError, RecursionError, MemoryError):
+            c = getattr(s, "cev", [])
+        if c:
+            break
+    c = [bytes(d.get(i, 63) for i in range(L)) for d in c]
+    if onalti:                                  # rakam yolundan çözüldü: 9'dan sonrası ':;<=>?' çıkar, bunlar a-f
+        c = [x[:len(on)] + bytes(b + 39 if 58 <= b <= 63 and i + len(on) not in ter else b for i, b in enumerate(x[len(on):])) for x in c]
+    for x in sorted(set(c), key=lambda x: (not (bicim and x.startswith(bicim) and x.endswith(b"}")), -(puan(x) if puan else 0))):
+        yield x, len(set(c)) == 1

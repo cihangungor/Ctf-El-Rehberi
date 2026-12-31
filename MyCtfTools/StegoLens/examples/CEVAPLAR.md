@@ -87,6 +87,7 @@
 | `SESMORSGURULTU.wav` | `STMCTF{SESMORSGURULTU}` | Mors sesini çöz |
 | `soluk_yazi.png` | `STMCTF{soluk_yazi}` | Şuna bak: zemin rengine çok yakın renkle yazılanlar  →  Resimdeki yazıyı oku (OCR) |
 | `steghide_base64_parola.jpg` | `STMCTF{steghide_base64_parola}` | steghide ile çıkar. Parola resmin `Artist` bilgisinde Base64 ile yazılı (`Mor_Kedi!77`) |
+| `word_bosluklar.zip` | `STMCTF{word_bosluklar}` | Word belgesinin altı boş görünür, oradaki boşluk ve sekmeler "Whitespace" dilinde bir programdır. Yazdırdığı cümle (`Bos satira iyi bak!`) resmin steghide parolası |
 | `steghide_bos.jpg` | `STMCTF{steghide_bos}` | steghide ile çıkar (parola boş) |
 | `steghide_ipucu.jpg` | `STMCTF{steghide_ipucu}` | steghide ile çıkar (parola '?', dosyadaki kelimeler) |
 | `steghide_rockyou.jpg` | `STMCTF{steghide_rockyou}` | steghide ile çıkar (parola '?', rockyou) |

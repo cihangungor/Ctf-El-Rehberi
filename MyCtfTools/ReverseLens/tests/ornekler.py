@@ -3,6 +3,7 @@ Gerekenler: gcc, gcc-multilib, mingw-w64, mono-mcs, default-jdk, upx-ucl, rustc
 Bayrak her zaman STMCTF{dosya_adı}"""
 import base64
 import os
+import random
 import struct
 import subprocess
 import sys
@@ -200,6 +201,28 @@ unsigned char d[]={%s};
 int main(){DWORD s=0;GetVolumeInformationA("C:\\\\",0,0,&s,0,0,0,0);printf("Lisans kontrol ediliyor...\\n");
 if(s!=0x1923CAFE){puts("Bu bilgisayar kayitli degil");return 1;}
 for(int i=0;i<sizeof d;i++)putchar(d[i]^((s>>(i%%4*8))&255));puts("");return 0;}""" % ",".join(str(ord(q) ^ 0x1923CAFE >> i % 4 * 8 & 255) for i, q in enumerate(B(a))), ".exe", "x86_64-w64-mingw32-gcc", "-Os", "-s")
+
+# ---- 32 haneli hex anahtar: tablo + toplama turları, sahte koşul, iş parçacığına özel bellek (thread local)
+a = "hex_anahtar"
+random.seed(33)
+tab = list(range(256))
+random.shuffle(tab)
+kr = [[random.randrange(256) for _ in range(16)] for _ in range(6)]
+st = list(b"hex_ile_yazilan!")
+for t in kr:
+    st = [tab[(p + q) & 255] for p, q in zip(st, t)]
+hedef_hex = "STMCTF{" + b"hex_ile_yazilan!".hex() + "}"
+c(a, """#include <string.h>
+static const unsigned char S[256]={%s},K[6][16]={%s},H[16]={%s};
+static __thread unsigned char d[9000];
+int hx(int c){return c>='0'&&c<='9'?c-'0':c>='a'&&c<='f'?c-'a'+10:-1;}
+int main(){char s[128];volatile int z;printf("Anahtar: ");if(!fgets(s,128,stdin))return 1;s[strcspn(s,"\\n")]=0;
+if(strlen(s)!=40||memcmp(s,"STMCTF{",7)||s[39]!='}'){puts("Bicim hatali.");return 2;}
+for(int i=0;i<16;i++){int p=hx(s[7+2*i]),q=hx(s[8+2*i]);if(p<0||q<0){puts("Bicim hatali.");return 2;}d[8000+i]=p<<4|q;}
+z=d[8000];if((z*z+1)%%4==0){puts("ulasilamaz");return 9;}
+for(int t=0;t<6;t++)for(int i=0;i<16;i++)d[8000+i]=S[(unsigned char)(d[8000+i]+K[t][i])];
+unsigned char f=0;for(int i=0;i<16;i++)f|=d[8000+i]^H[i];
+puts(f?"Incorrect.":"Access granted.");return f!=0;}""" % (",".join(map(str, tab)), ",".join("{" + ",".join(map(str, t)) + "}" for t in kr), ",".join(map(str, st))), "", "gcc", "-O1", "-s")
 
 # ---- oyunlar: skor yetmeyince flag çıkmaz
 a = "oyun_skor"
