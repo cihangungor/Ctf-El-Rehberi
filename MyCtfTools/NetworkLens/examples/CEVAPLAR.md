@@ -10,6 +10,7 @@
 | `dns_base32.pcap` | `STMCTF{dns_base32}` | DNS sorgularındaki yalnızca ilk parçaları birleştir  →  Base32 |
 | `dns_numarali_hex.pcap` | `STMCTF{dns_numarali_hex}` | DNS sorgularını numarasına göre sırala, birleştir  →  Hex |
 | `dns_resim.pcap` | `STMCTF{dns_resim}` | DNS sorgularındaki yalnızca ilk parçaları birleştir  →  Hex  →  QR kodu oku |
+| `dns_tekrar.pcap` | `STMCTF{dns_tekrar}` | Yeniden gönderilen DNS sorgularını at, adların başındaki parçaları birleştir  →  Hex |
 | `dns_txt.pcap` | `STMCTF{dns_txt}` | DNS TXT cevaplarını birleştir  →  Base64 |
 | `eposta_eki.pcap` | `STMCTF{eposta_eki}` | E-postanın eki: r.zip  →  ZIP içindeki not.txt |
 | `ftp_resim.pcap` | `STMCTF{ftp_resim}` | FTP ile inen dosya: resim.png  →  LSB: b1,rgb,msb,xy |

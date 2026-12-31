@@ -239,7 +239,7 @@ class Motor:
             self.t.tara(max(12, min(self.kalan(), 120 if self.derin else 20)), self.gruplar())
         for i, t, adlar, ac, _ in self.bekleyen:
             y = i.yol or i.yer
-            self.not_al(f"{y}: {'KeePass parola kasası' if t == 'kdbx' else 'parolalı ' + ('belge' if t in ('odf', 'pdf') else 'arşiv')}{' (' + ', '.join(adlar[:3]) + ')' if adlar else ''}. Dosyalardaki kelimeler parola olarak denendi, açılmadı. Kırmak için: Misc.md, 2. bölüm (Parolalı dosyalar)")
+            self.not_al(f"{y}: {'KeePass parola kasası' if t == 'kdbx' else 'parolalı ' + ('belge' if t in ('odf', 'pdf') else 'arşiv')}{' (' + ', '.join(adlar[:3]) + ')' if adlar else ''}. Dosyalardaki kelimeler ve en yaygın parolalar denendi, açılmadı. {belge.kirma(t, y)}")
         if not self.vakit():
             self.not_al(f"Süre doldu ({self.sure} sn), bazı adımlar yapılmadı." + ("" if self.derin else " deep daha uzun dener."))
 
@@ -353,7 +353,7 @@ class Motor:
             d = k.lstrip(b"\0\r\n ")
             if yapi.tur(d) or len(d) >= 4:
                 if yapi.tur(d):
-                    self.dosya(d, i, ad)
+                    self.dosya(d, i, ad, goster=97 if yapi.tur(d) in yapi.RESIM else 0)
                 else:
                     self.bilgi("DOSYANIN SONUNDA FAZLADAN VERİ VAR", f"{i.kisa()}: bayt {b} ({len(k)} bayt)")
                     if not yapi.gomulu(b"\0" + d, None) or len(d) < 5000:
@@ -375,7 +375,7 @@ class Motor:
                     resim.ac(d)
                 except Exception:
                     continue
-            self.dosya(d, i, f"İçine gömülü {x.upper()} dosyası (bayt {k})")
+            self.dosya(d, i, f"İçine gömülü {x.upper()} dosyası (bayt {k})", goster=97 if t in yapi.RESIM and x in yapi.RESIM else 0)
 
 
 KARISAN = {"S": "5$", "T": "7I1", "M": "N", "C": "G(", "F": "EP", "O": "0Q", "I": "1l|", "L": "1I", "E": "F", "B": "8", "A": "4", "G": "6C", "H": "N", "P": "F"}

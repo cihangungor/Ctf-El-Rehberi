@@ -46,12 +46,17 @@ def incele(m, i):
     a = paket.akislar(p)
     m.kyt = m.an.bak(m, i, k, p, a)                     # ag_analizi.txt
     ozet(m, i, a)
-    sorgu, cevap = [], []
+    sorgu, cevap, son = [], [], {}
     for x in p:
         if x.proto == "udp" and (53 in (x.sport, x.dport) or 5353 in (x.sport, x.dport) or 5355 in (x.sport, x.dport)):
             d = paket.dns(x.veri)
             if d:
                 if not d[0]:
+                    iz = str((x.src, x.sport, bytes(x.veri[:2]), d[1][:1]))
+                    if x.dport == 53 and x.zaman - son.get(iz, -99) < 60:       # cevap gelmeyince aynı sorgu yeniden gönderilir
+                        son[iz] = x.zaman
+                        continue
+                    son[iz] = x.zaman
                     sorgu += [(x.zaman, x.src, ad, t) for ad, t in d[1]]
                 cevap += d[2]
                 if d[0] and not any(q[2] == d[1][0][0] for q in sorgu[-300:]):

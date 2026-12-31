@@ -318,31 +318,31 @@ def qr_oku(m, resimler):
     return c
 
 
-def _ocr(m, g, psm, dil):
+def _ocr(m, g, psm, dil, buyut=True):
     h, w = g.shape
     if g.mean() < 110:
         g = 255 - g
     im = Image.fromarray(g)
-    kat = 2 if h < 700 and w < 1500 else 1
+    kat = 2 if h < 700 and w < 1500 and buyut else 1
     if kat > 1:
         im = im.resize((w * kat, h * kat), Image.LANCZOS)
     elif max(h, w) > 3500:
         im.thumbnail((3500, 3500))
-    p = m.gecici.yaz(_png(ImageOps.expand(im, 20, 255)), ".png")
+    p = m.gecici.yaz(_png(ImageOps.expand(im, 20, 255) if buyut else im), ".png")
     v = calistir(["tesseract", p, "stdout", "--psm", str(psm), "-l", dil], 45, env={**os.environ, "OMP_THREAD_LIMIT": "1"})[0]
     os.remove(p)
     return v.decode("utf-8", "replace").strip()
 
 
-def yazi_oku(m, resimler):
-    """OCR: [(anahtar, gri dizi)] → [(anahtar, metin)]"""
+def yazi_oku(m, resimler, asil=()):
+    """OCR: [(anahtar, gri dizi)] → [(anahtar, metin)]. asil: çizimin içine serpiştirilmiş yazı için bir de olduğu gibi okunur"""
     if not var("tesseract"):
         m.eksik("tesseract")
         return []
     dil = m.ocr_dil()
-    isler = [(k, g, psm) for psm in (6, 11) for k, g in resimler]
+    isler = [(k, g, 12) for k, g in asil] + [(k, g, psm) for psm in (6, 11) for k, g in resimler]
     with ThreadPoolExecutor(max(2, min(4, os.cpu_count() or 2))) as h:
-        return [(k, t) for (k, _, _), t in zip(isler, h.map(lambda x: _ocr(m, x[1], x[2], dil) if m.vakit() else "", isler)) if len(re.sub(r"\W", "", t)) >= 3]
+        return [(k, t) for (k, _, _), t in zip(isler, h.map(lambda x: _ocr(m, x[1], x[2], dil, x[2] != 12) if m.vakit() else "", isler)) if len(re.sub(r"\W", "", t)) >= 3]
 
 
 def goruntu_bak(m, i, liste, ocr=6, sakla=8):
@@ -351,7 +351,7 @@ def goruntu_bak(m, i, liste, ocr=6, sakla=8):
     for k, t in sorted(c.items(), key=lambda x: liste[x[0]][1] != "resmin kendisi"):
         y = "" if liste[k][1] == "resmin kendisi" else m.sakla(liste[k][2], i, liste[k][1], 100)
         m.metin(t, i, *(() if liste[k][1] == "resmin kendisi" else (f"Şuna bak: {liste[k][1]}",)), "QR kodu oku", dosya=y)
-    for k, t in yazi_oku(m, [(k, g) for k, (_, _, g) in enumerate(liste[:ocr])]):
+    for k, t in yazi_oku(m, [(k, g) for k, (_, _, g) in enumerate(liste[:ocr])], [(k, g) for k, (_, ad, g) in enumerate(liste) if ad == "resmin kendisi" and 5000 < g.size < 4_000_000] if ocr else ()):
         ad = liste[k][1]
         m.ocr_metni(t, i, () if ad == "resmin kendisi" else (f"Şuna bak: {ad}",), lambda k=k: m.sakla(liste[k][2], i, liste[k][1], 95))
     say = 0

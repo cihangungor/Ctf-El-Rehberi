@@ -19,6 +19,8 @@ from .rapor import KRapor
 SONUC = "codinglens_sonuc"
 YURUR = ("py", "c", "cpp", "java", "cs", "asm")
 
+SAGE = re.compile(r"\b(?:EllipticCurve|GF)\s*\(")
+
 
 class Motor(rm.Motor):
     def __init__(self, *a):
@@ -81,6 +83,14 @@ class Motor(rm.Motor):
             if self.b.guven(f, False) == "kesin" and not re.search(r"[\"'`]\s*[+,]|\n|%\w|\{", g):
                 self.t.flag(f.decode("utf-8", "replace"), "olasi" if YERTUT.search(g) or len(g) < 4 else "kesin", f"{i.kisa()}, {s.encode('utf-8', 'replace').count(10, 0, m.start()) + 1}. satır", i.zincir)
         from reverselens import betik
+        if t == "py" and SAGE.search(s) and not re.search(r"(?m)^\s*(?:def|class)\s+(?:EllipticCurve|GF)\b", s):
+            from flaglens import egri
+            r = egri.coz(s, self.derin)                 # SageMath kodu yürütülmez, eğri doğrudan çözülür
+            if r:
+                for nasil, c in r["acik"]:
+                    self.metin(c, i, nasil)
+                self.t.egri_ekle(i.kisa(), r)
+            return
         if t not in YURUR:
             self.not_al(f"{i.kisa()}: {ad} kodu yürütülemez, yalnızca içindeki yazılara ve dizilere bakıldı.")
             betik.temizle(self, i, i.v, t)

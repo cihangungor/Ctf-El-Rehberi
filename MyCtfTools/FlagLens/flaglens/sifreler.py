@@ -1,6 +1,7 @@
 """Şifreler. Flag'in nasıl başladığını ("stmctf{") bildiğimiz için anahtarı deneyerek değil, hesaplayarak buluruz."""
 import base64
 import itertools
+import math
 import re
 import time
 
@@ -523,10 +524,41 @@ def karisik(t, bicim, derin=False, kelimeler=()):
 
 # ==================== 6) SAYI DİZİLERİ ====================
 
+def kuralli_sayilar(d, bicim):
+    """Her 3. sayıyı al, 123'e bölümünden kalanı ASCII yap: adım ve bölen flag'in başlangıcından hesaplanır"""
+    if not 12 <= len(d) <= 60_000 or max(d) < 128:
+        return
+    for ip in bicim.ipler:
+        k = ip.rstrip(b"{")
+        if len(k) < 4:
+            k = ip                                      # "ctf{": kısa adda parantez de tutmalı
+        for adim in range(1, 13 if len(d) < 10_000 else 7):
+            for j in range(len(d) - (len(k) - 1) * adim):
+                g = 0
+                for q, h in enumerate(k):
+                    g = math.gcd(g, d[j + q * adim] - h)
+                    if 0 < g < 90:
+                        break
+                else:
+                    p = d[j % adim::adim]
+                    en = max(k)
+                    for m in [g] + [g // x for x in range(2, 60) if g % x == 0] if g else [0]:
+                        if m and m <= en:
+                            break
+                        c = bytes(y if y < 256 else 0 for y in ((x % m if m else x) for x in p))
+                        if sum(32 <= y < 127 or y in b"\n\t\r" for y in c) >= len(c) * 0.97 and k in c:
+                            ad = (f"Her {adim}. sayıyı al ({j % adim + 1}. sayıdan başla)" if adim > 1 else "") + (f"{', ' if adim > 1 else 'Her sayının '}{m} ile bölümünden kalanı al" if m else "")
+                            if adim > 1 or m:
+                                yield ad + ", ASCII", c
+                            return
+
+
 def sayilar(d, bicim):
     """[83, 84, ...] gibi sayı dizisinden yazı. (işlem, bayt, süslü parantezsiz mi)"""
     if len(d) < 5:
         return
+    for ad, c in kuralli_sayilar(d, bicim):
+        yield ad, c, False
     if all(0 <= x <= 255 for x in d):
         yield "Ondalık (ASCII kodu)", bytes(d), False
     if all(set(str(x)) <= set("01234567") for x in d):

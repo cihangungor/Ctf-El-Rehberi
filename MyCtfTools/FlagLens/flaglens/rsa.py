@@ -2,10 +2,11 @@
 import base64
 import itertools
 import math
+import os
 import re
 import time
 
-DEGER = re.compile(r"(?i)(?<![A-Za-z0-9_])(n|e|c|p|q|d|m|phi|dp|dq|modulus|exponent|(?:encrypted|enc|cipher|[sş]ifreli)[_ ]?(?:flag|text|message|msg|mesaj|metin|bayrak)?|(?:flag|msg|message)[_ ]?enc(?:rypted)?|ct)[_ ]?(\d{0,2})\s*(?:=|:|->)\s*(0x[0-9a-f]+|\d+)(?![0-9a-z.])")
+DEGER = re.compile(r"(?i)(?<![A-Za-z0-9_])(n|e|c|p|q|d|m|phi|dp|dq|modulus|exponent|(?:encrypted|enc|cipher|[sş]ifreli)[_ ]?(?:flag|text|message|msg|mesaj|metin|bayrak)?|(?:flag|msg|message)[_ ]?enc(?:rypted)?|ct)[_ ]?(\d{0,2})\s*(?:=|:|->)\s*(0x[0-9a-f]+(?![0-9a-z.])|\d+(?![0-9a-z.])|b?[\"'][0-9a-f]{16,}[\"']|(?=[0-9]*[a-f])[0-9a-f]{32,}(?![0-9a-z.]))")
 ADLAR = {"modulus": "n", "exponent": "e", "cipher": "c", "ciphertext": "c", "ct": "c"}
 
 
@@ -15,7 +16,8 @@ def oku(yazi):
     for ad, no, x in DEGER.findall(yazi):
         ad = ADLAR.get(ad.lower(), ad.lower())
         ad = ad if len(ad) < 4 or ad == "phi" else "c"  # "Encrypted Flag: 123..."
-        x = int(x, 16) if x[:2].lower() == "0x" else int(x) if len(x) < 20_000 else None
+        t = re.sub(r"^b?[\"']|[\"']$", "", x)
+        x = int(x, 16) if x[:2].lower() == "0x" else None if len(t) >= 20_000 else int(t) if t.isdigit() else int(t, 16)
         if x is not None:
             y = d.setdefault(ad, [])
             if (no, x) not in y:
@@ -133,11 +135,11 @@ def _rho(n, son):
                 return g
 
 
-def _ecm(n, son, b1=2000, tur=400):
-    """Eliptik eğri yöntemi (Montgomery): 25 basamağa kadar olan çarpanları bulur."""
+def _ecm_tur(n, son, b1=2000, tur=400, tohum=7):
+    """Eliptik eğri yöntemi (Montgomery), tek çekirdek"""
     from math import gcd, isqrt
     import random
-    g0 = random.Random(7)
+    g0 = random.Random(tohum)
     asal = [True] * (b1 * 50 + 1)
     for i in range(2, isqrt(len(asal)) + 1):
         if asal[i]:
@@ -208,6 +210,46 @@ def _ecm(n, son, b1=2000, tur=400):
     return None
 
 
+def _ecm_is(x):
+    return _ecm_tur(*x)
+
+
+def _ecm(n, son):
+    """25 basamağa kadar olan asal çarpanları bulur. Sınır yavaş yavaş büyür; uzarsa bütün çekirdekler çalışır."""
+    tohum = 7
+    g = _ecm_tur(n, min(son, time.time() + 0.5), 1000, 40, tohum)
+    if g or time.time() > son:
+        return g
+
+    def isler():
+        t = tohum
+        for b1, kac in ((3000, 16), (8000, 40), (30000, 100_000)):
+            for _ in range(kac):
+                t += 1
+                yield n, son, b1, 4 if b1 < 30000 else 2, t
+    cekirdek = min(4, os.cpu_count() or 1)
+    if cekirdek > 1 and son - time.time() > 2:
+        try:
+            import multiprocessing
+            with multiprocessing.get_context("fork").Pool(cekirdek) as havuz:
+                bekleyen, kaynak = [], isler()
+                while time.time() < son:
+                    while len(bekleyen) < cekirdek + 1:
+                        bekleyen.append(havuz.apply_async(_ecm_is, (next(kaynak),)))
+                    for b in [b for b in bekleyen if b.ready()]:
+                        bekleyen.remove(b)
+                        if b.get():
+                            return b.get()
+                    time.sleep(0.02)
+                return None
+        except (OSError, ValueError, ImportError):
+            pass
+    for x in isler():
+        g = _ecm_tur(*x)
+        if g or time.time() > son:
+            return g
+
+
 def carpanlar(n, son):
     """Asal çarpanlar (bulunabildiği kadar; kalan parça asal olmayabilir)"""
     c, kuyruk = [], [n]
@@ -267,7 +309,7 @@ def _wiener(e, n):
 
 
 def _asal(n):
-    return n > 3 and n % 2 == 1 and all(pow(a, n - 1, n) == 1 for a in (2, 3, 5, 7, 11))
+    return n in (2, 3, 5, 7, 11) or n > 3 and n % 2 == 1 and all(pow(a, n - 1, n) == 1 for a in (2, 3, 5, 7, 11))
 
 
 def coz(yazi, derin=False):
@@ -369,7 +411,7 @@ def coz(yazi, derin=False):
                 for ad, f in (("n küçük bir çarpana bölünüyor", _kucuk_carpan), ("p ve q birbirine çok yakın (Fermat)", _fermat), ("p-1 küçük çarpanlardan oluşuyor (Pollard p-1)", _p_eksi_1), ("n küçük, çarpanlarına ayrıldı", _rho), ("n'nin kısa bir asal çarpanı var (ECM)", _ecm)):
                     if f is _rho and n.bit_length() > (110 if derin else 90):
                         continue
-                    p = f(n, time.time() + pay / 4 * (2 if f is _rho else 1))
+                    p = f(n, time.time() + pay / 4 * (2 if f is _rho else 5 if f is _ecm and n.bit_length() <= 1100 else 1))
                     if p and 1 < p < n:
                         nasil = ad
                         break
@@ -383,18 +425,29 @@ def coz(yazi, derin=False):
                 if x == 1 and all(map(_asal, set(carpan) - {2, 3})):
                     phi = math.prod(y ** (carpan.count(y) - 1) * (y - 1) for y in set(carpan))
                 elif x == 1:                            # üçten çok çarpan: küçükleri ayır
-                    y, h = n, []
-                    while y > 1 and not _asal(y):
-                        z = _kucuk_carpan(y, time.time() + pay / 4) or (_rho(y, time.time() + pay / 4) if y.bit_length() < 100 else None) or _ecm(y, time.time() + pay / 4)
-                        if not z or z == y:
-                            break
-                        while y % z == 0:
-                            h.append(z)
-                            y //= z
-                    if y == 1 or _asal(y):
-                        h += [y] if y > 1 else []
-                        if all(map(_asal, set(h) - {2, 3})):
-                            phi = math.prod(z ** (h.count(z) - 1) * (z - 1) for z in set(h))
+                    h, y, sinir = [], [n], time.time() + pay * 9
+                    while y and time.time() < sinir:
+                        z = y.pop()
+                        if not _asal(z):
+                            k = p if z == n else _kucuk_carpan(z, time.time() + 0.3) or (_rho(z, time.time() + 2) if z.bit_length() < 100 else None) or _ecm(z, sinir)
+                            if not k or k == z:
+                                y.append(z)
+                                break
+                            y = sorted(y + [k, z // k], reverse=True)       # küçük parça önce
+                            continue
+                        h.append(z)
+                        ara = math.prod(set(h))
+                        if len(h) >= 2 and y:           # mesaj kısaysa çarpanların bir kısmı yeter
+                            for e in denenen:
+                                x = _ters(e, math.prod(q - 1 for q in set(h)))
+                                for c in C if x else ():
+                                    m = bayt(pow(c, x, ara))
+                                    if len(m) >= 6 and all(32 <= q < 127 for q in m):
+                                        yield f"RSA: n çok sayıda küçük asal çarpandan oluşuyor, {len(h)} çarpanı mesajı çözmeye yetti (ECM)", m
+                                        return
+                    if not y and all(map(_asal, h)):
+                        phi = math.prod(z ** (h.count(z) - 1) * (z - 1) for z in set(h))
+                        nasil = f"n {len(h)} asal çarpandan oluşuyor (ECM)" if len(h) > 2 else nasil
         for e in denenen:
             x = _ters(e, phi) if phi else _wiener(e, n) if e.bit_length() > n.bit_length() / 2 else None
             if x:

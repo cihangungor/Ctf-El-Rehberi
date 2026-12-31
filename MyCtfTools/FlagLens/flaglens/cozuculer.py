@@ -207,7 +207,7 @@ SEMBOLLU = [b85, b91, b45]
 # ---------- Bütün metne uygulananlar ----------
 
 def tum_metin(v):
-    if b"%" in v and re.search(rb"(?:%[0-9A-Fa-f]{2}){2}|%25[0-9A-Fa-f]{2}", v):
+    if b"%" in v and re.search(rb"(?:%[0-9A-Fa-f]{2}){2}|%25[0-9A-Fa-f]{2}|%7[Bb].+%7[Dd]", v):
         yield "URL Decode", urllib.parse.unquote_to_bytes(v)
     if b"&" in v and re.search(rb"&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]{2,8});", v):
         yield "HTML Entity", html.unescape(v.decode("utf-8", "replace")).encode("utf-8", "replace")

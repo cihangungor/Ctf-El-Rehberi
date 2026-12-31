@@ -140,8 +140,12 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 | Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
 | XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
-| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, n = p³, verilen p, q, d, `p+q` veya `p^q` |
+| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, çok sayıda asaldan oluşan n, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, n = p³, verilen p, q, d, `p+q` veya `p^q` |
 | RSA dosyaları | Anahtar (`.pem`, `.pub`), site sertifikası (`.crt`) veya özel anahtar ile şifreli dosyayı (`flag.enc`) aynı klasöre koy, klasörü ver. İkisini kendisi eşleştirir |
+| Eliptik eğri | `y^2 = x^3 + ...` ve noktalar yazıyorsa: gizli sayıyı ve ECDH ortak anahtarını bulur. Eğri küçükse veya bilinen bir zayıflığı varsa kırılır. Yazılmamış `p` ve `b` değerlerini noktalardan hesaplar |
+| Hash | MD5, SHA-1, SHA-256, SHA-512: dosyadaki kelimeleri ve yaygın parolaları dener. `$zip2$`, `$6$` gibi parola özetlerini tanır, hazır `john` komutunu yazar |
+| Sayı dizisi | "Her 3 sayıdan birini al, 123'e bölümünden kalana bak" gibi kurallar: adımı ve böleni kendisi bulur |
+| Harita | Komşuluk matrisi veya yol listesi (JSON): en kısa yolu bulur, durakları harfe çevirir |
 | Shamir | Sır birkaç paya (share) bölünmüşse yeterli pay varsa birleştirir |
 | İki benzer metin | Aradaki farklı harfler |
 | Etiketli zincir | `base32:...` gibi, başında sıradaki işlemin adı yazan iç içe kodlama (yüzlerce kat olabilir) |
@@ -155,7 +159,7 @@ Flag çıkmadı ama okunur bir cümle veya link çözüldüyse **ÇÖZÜLEN YAZI
 Hiçbir araç her flag'i bulamaz. Şunlar için ilgili kategorinin rehberine geç:
 
 - Resmin, sesin veya videonun **içine** gizlenmiş veri (LSB, steghide, spektrogram)
-- Parolalı ZIP, RAR, 7z (parolalı dosya görürse söyler)
+- Parolalı ZIP, RAR, 7z (parolalı dosya görürse söyler, [StegoLens](../StegoLens/README.md) dener)
 - AES gibi anahtarı bilinmeyen modern şifreler
 - Zor RSA: RSA olduğunu söyler, `flaglens_sonuc/rsactftool.sh` dosyasına hazır RsaCtfTool komutunu yazar. Çalıştır: `bash flaglens_sonuc/rsactftool.sh`
 - Üzerinde numara veya `stmctf{` / `}` gibi bir işaret olmayan **orta** parçalar, uzun bir raporun içindeyse

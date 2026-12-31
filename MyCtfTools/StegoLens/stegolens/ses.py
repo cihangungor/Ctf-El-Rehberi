@@ -5,7 +5,7 @@ import struct
 import wave
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 
 from . import psk, sstv
 from .araclar import calistir, var
@@ -97,6 +97,24 @@ def spektro_resim(s):
     return ((g - a) / max(1e-6, b - a) * 255).clip(0, 255).astype(np.uint8)
 
 
+def ugultu_sil(s):
+    """Sabit tonlar yatay çizgi olur ve aralarına yazılmış yazıyı örter: her frekanstan kendi ortancasını çıkar, yazının olduğu bandı kes"""
+    g = np.log10(s + 1e-3)
+    m = np.median(g, axis=1)
+    d = g - m[:, None]
+    e, tepe = np.median(np.abs(d), axis=1), np.percentile(np.abs(d), 98, axis=1)
+    ust, alt = np.percentile(m, 95), np.percentile(m, 10)
+    gur = m > (ust + alt) / 2
+    yapi_ = np.flatnonzero(gur & (e < 0.25) & (tepe > 0.6))
+    if ust - alt < 1.5 or (gur & (e < 0.1)).sum() < 30 or len(yapi_) < 8:
+        return None
+    a, b = max(0, int(np.percentile(yapi_, 3)) - 6), int(np.percentile(yapi_, 97)) + 7
+    d = d[a:b]
+    if np.percentile(d, 99.5) > -np.percentile(d, 0.5):
+        d = -d                                              # yazı hep koyu, zemin beyaz
+    return ((1 + d / max(1e-6, -np.percentile(d, 0.5))) * 255).clip(0, 255).astype(np.uint8)
+
+
 def spektrograma_bak(m, i, x, hz, ek=""):
     from .resim import goruntu_bak
     r = spektrum(x, hz)
@@ -106,13 +124,18 @@ def spektrograma_bak(m, i, x, hz, ek=""):
     im = Image.fromarray(g).resize((min(3200, max(1200, g.shape[1])), 640), Image.BILINEAR)
     g = np.asarray(im)
     liste = [(97 if ek else 98, f"spektrogram{ek}", g)]
+    t = ugultu_sil(r[0])
+    if t is not None:
+        buyuk = Image.fromarray(t).resize((g.shape[1], min(400, max(160, t.shape[0] * 3))), Image.LANCZOS)
+        kucuk = ImageOps.expand(ImageOps.autocontrast(buyuk.filter(ImageFilter.GaussianBlur(2))).resize((buyuk.width * 2 // 5, buyuk.height * 2 // 5), Image.LANCZOS), 20, 255)
+        liste[:0] = [(99, f"spektrogram{ek}, uğultusu silinmiş", np.asarray(buyuk)), (50, f"spektrogram{ek}, uğultusu silinmiş ve yumuşatılmış", np.asarray(kucuk))]
     h = g.shape[0]
     # yazı çoğu zaman tek bir frekans bandındadır: bant bant büyüt
     for a, b, ad in ((0, h // 2, "üst yarı"), (h // 4, 3 * h // 4, "orta"), (h // 2, h, "alt yarı"), (0, h // 4, "en üst")):
         b_ = g[a:b]
         if b_.std() > 12:
             liste.append((30, f"spektrogram{ek}, {ad}", np.asarray(Image.fromarray(b_).resize((g.shape[1], 480), Image.BILINEAR))))
-    goruntu_bak(m, i, liste, 5 if m.derin else 4, 1)
+    goruntu_bak(m, i, liste, 5 if m.derin else 4, 1 if t is None else 2)
 
 
 # ==================== Mors ====================
@@ -210,6 +233,8 @@ def mors_dene(m, i, x, hz):
             continue
         y, t = r
         h = re.sub(r"\s", "", t)
+        if len(h) >= 12 and sum(k in "EISH5T?" for k in h) > len(h) * 0.7:
+            continue                                        # hep kısa işaret: Mors değil, müzik veya uğultu
         if len(h) >= 3 and h.count("?") <= len(h) * 0.25 and len(set(h)) >= 3:
             m.metin(t, i, *ad.split(" → "))
             m.metin(y, i, *ad.split(" → ")[:-1], "Mors sesini yaz")

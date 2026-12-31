@@ -14,13 +14,22 @@ from pathlib import Path
 
 from . import cozuculer as C
 from . import dagitik as D
-from . import dil
+from . import dil, egri, harita
 from . import ilave as E
 from . import parcalar as P
-from . import rsa, shamir
+from . import parola, rsa, shamir
 from . import sifreler as S
 from .bicim import KALIP, dil_puani, govde_puani, metin_mi, sahte, yazdirilabilir
 from .konum import Yer, konumla
+
+EGRI = re.compile(r"(?i)y\s*(?:\^|\*\*)?\s*[2²]\s*(?:=|≡)\s*x\s*(?:\^|\*\*)?\s*[3³]|EllipticCurve|elli[pb]ti[ck]|\bECDH\b|\bECDLP\b")
+FORMAT = re.compile(r"\{[A-Za-zÇĞİÖŞÜçğıöşü _\-.|/]+\}$")          # içinde rakam olmayan gövde: anlatım olabilir
+FORMAT_ON = re.compile(r"(?i)(?:bayra[kğg]\w*|flag\w*|cevap\w*|answer)\W{0,3}(?:\w+\W{1,3}){0,2}?(?:format\w*|bi[cç]im\w*|[sş]ekl?\w*|yap[ıi]\w*|[oö]rne\w*)|format\w*\s+(?:of|is|:)|[oö]rnek\s*:|for example|e\.g\.")
+
+
+def format_ornegi(satir, flag):
+    return FORMAT.search(flag.decode("utf-8", "replace")) is not None and FORMAT_ON.search(satir.split(flag)[0][-60:].decode("utf-8", "replace")) is not None
+
 
 ATLA = {".git", ".hg", ".svn", "node_modules", "__pycache__", "site-packages"}
 SONUC_ADI = "flaglens_sonuc"
@@ -34,10 +43,8 @@ SAYILAR = re.compile(rb"(?<![\w.])\d{1,6}(?:[\s,;:|/_+\-\[\]()]{1,4}\d{1,6}){4,}
 HEXLER = re.compile(rb"(?<![0-9A-Za-z])(?:(?:0x|\\x|%|=|:|#)?[0-9A-Fa-f]{2}[\s,;:_|\-]{0,3}(?=(?:0x|\\x|%|=|:|#)?[0-9A-Fa-f]{2}(?![0-9A-Za-z]))){4,}(?:0x|\\x|%|=|:|#)?[0-9A-Fa-f]{2}(?![0-9A-Za-z])")
 SOZCUK = re.compile(r"[^\W\d_]{3,16}|[A-Za-z0-9_!@.\-]{3,20}")
 IPUCU = re.compile(r"(?i)(?:parola|[sş]ifre|password|passwd|passphrase|passcode|pass|pwd|key|keyword|codeword|anahtar|secret|gizli|ipucu|hint|clue|token|pin|kelime|passwort|kennwort|schl[uü]ssel|contrase[nñ]a|clave|senha|chave|mot de passe|cl[eé]|пароль|ключ)[\w ]{0,20}\s*(?:=|:|->|=>|\bis\b)\s*(\S.{0,120})")
-HASHLER = [("bcrypt", r"\$2[abxy]\$\d\d\$[./A-Za-z0-9]{53}"), ("Linux SHA-512", r"\$6\$(?:rounds=\d+\$)?[./0-9A-Za-z]{1,16}\$[./0-9A-Za-z]{86}"), ("Linux SHA-256", r"\$5\$(?:rounds=\d+\$)?[./0-9A-Za-z]{1,16}\$[./0-9A-Za-z]{43}"),
-           ("Linux MD5", r"\$1\$[./0-9A-Za-z]{1,8}\$[./0-9A-Za-z]{22}"), ("yescrypt", r"\$y\$[^\s:]{20,}"), ("SHA-512", r"\b[a-fA-F0-9]{128}\b"), ("SHA-256", r"\b[a-fA-F0-9]{64}\b"),
-           ("SHA-1", r"\b[a-fA-F0-9]{40}\b"), ("MD5 veya NTLM", r"\b[a-fA-F0-9]{32}\b")]
-HASH_RE = [(ad, re.compile(d)) for ad, d in HASHLER]
+HASHLER = [("SHA-512", r"\b[a-fA-F0-9]{128}\b"), ("SHA-256", r"\b[a-fA-F0-9]{64}\b"), ("SHA-1", r"\b[a-fA-F0-9]{40}\b"), ("MD5 veya NTLM", r"\b[a-fA-F0-9]{32}\b")]
+HASH_RE = [(ad, d) for ad, d, _ in parola.OZEL] + [(ad, re.compile(d)) for ad, d in HASHLER]
 CIKART = {"png", "jpg", "gif", "pdf", "7z", "rar", "elf", "exe", "wav", "mp3", "ogg", "sqlite", "pcap", "pcapng", "zip"}
 
 
@@ -91,6 +98,9 @@ class Motor:
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
         self.bitler = {}                            # uzun 0-1 dizileri
         self.anahtar_d, self.kucuk_d = [], []       # RSA anahtar dosyaları, onlarla şifrelenmiş olabilecek dosyalar
+        self.kirilan = {}                           # {hash: (parola, tür)}
+        self.ornekler = set()                       # sorunun flag biçimini anlatmak için yazdığı örnek
+        self.egriler = []                           # eliptik eğri soruları: (dosya, sonuç)
         self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
         self.tek_satir, self.cozulen, self.duyurulan, self.ilk_flag = set(), set(), set(), None
 
@@ -121,6 +131,13 @@ class Motor:
         yazi = flag.decode("utf-8", "replace")
         if not [z for z in zincir if not z.startswith(("Boşluk", "Satır"))] and "{" in yazi and KALIP.fullmatch(yazi[yazi.find("{") + 1:-1].strip()):
             g = "ornek"
+        if g == "kesin" and not zincir and isinstance(i.satir, int) and FORMAT.search(yazi):
+            v = self.veri(i.dosya)
+            t = v.split(b"\n", i.satir)[i.satir - 1:i.satir] if v and len(v) < 5_000_000 else []
+            if t and format_ornegi(t[0], flag):
+                self.ornekler.add(yazi)
+        if g == "kesin" and yazi in self.ornekler:
+            g = "olasi"                             # "Flag formatı: MSKU{gizli_anahtar_sayisi}"
         if g == "kesin" and sahte(yazi):
             g = "olasi"
         if g == "kesin" and zincir:
@@ -249,7 +266,7 @@ class Motor:
             m.metin_ekle(v, "deneme")
             m.calis()
             return b.flag in m.flagler
-        konumla(b, self.veri, dene)
+        konumla(b, self.veri, None if any("(ECM)" in z or z.startswith("Eliptik") for z in b.zincir) else dene)      # bunları yeniden çözmek uzun sürer
 
     @staticmethod
     def satir_no(v, konum, i):
@@ -713,6 +730,21 @@ class Motor:
                     self.bak(c, i, i.zincir + (ad,))
                     self.cocuk(c, ad, i)
                 self.dur()
+        if not ikili and not i.zincir and not self.hedef and len(yazi) < 20_000_000 and re.search(r"\]\s*,\s*\[|\}\s*,|^\s*\(?\d+\D{1,3}\d+\D{1,3}\d+", yazi[:200_000]):
+            n = [int(x) for v_ in list(self.veriler.values())[:40] if len(v_) < 5000 and v_ is not v for x in re.findall(rb"(?<![\w.])\d{1,6}(?![\w.])", v_)][:30]
+            for tur, ad, c in harita.coz(yazi, self.b.desen, n):
+                if tur == "flag":
+                    self.bak(c, i, (ad,), b"")
+                elif len(self.notlar) < 30:
+                    self.notlar.append(f"{i.dosya}: {ad}")
+        if not ikili and i.tahmin == 0 and len(yazi) < 200_000 and not self.hedef and len(self.egriler) < 5 and EGRI.search(yazi):
+            r = egri.coz(yazi, self.derin)
+            if r and r["d"]["p"] not in [x[1]["d"]["p"] for x in self.egriler]:
+                self.egriler.append((i.dosya, r))
+                for ad, c in r["acik"]:
+                    self.bak(c, i, i.zincir + (ad,), b"")
+                    if len(c) >= 6 and yazdirilabilir(c) > 0.97:
+                        self.cocuk(c, ad, i)
         if not i.zincir and not self.hedef and b"PRIVATE KEY-----" not in v and rsa.acik_anahtar(v):
             self.rsalar.append((i.dosya, None))
         if not ikili and not i.zincir and not self.hedef:   # bütün satır harf kaydırmalı bir cümle olabilir
@@ -880,10 +912,15 @@ class Motor:
                         for k in ([d] if len(d) <= 40 else []) + re.findall(r"[^\s\"',;]{3,40}", d)[:6] + SOZCUK.findall(d)[:8]:
                             self.onemli.setdefault(k.lower(), 1)
                             self.onemli.setdefault(k, 1)
-            for ad, d in HASH_RE:
-                for m in d.finditer(yazi):
+            y = yazi
+            for n, (ad, d) in enumerate(HASH_RE):
+                if n < len(parola.OZEL) and "$" not in y and ad[:5] not in ("Windo", "MySQL"):
+                    continue
+                for m in d.finditer(y):
                     if len(self.hashler) < 300 and len(set(m.group(0))) > 6:
                         self.hashler.setdefault(m.group(0), ad)
+                if n < len(parola.OZEL):                # tuzlu hash'in içindeki hex parçaları ayrı hash sanma
+                    y = d.sub(" ", y)
         sinir = 300_000 if self.derin else 20_000
         if len(self.sozcukler) < sinir:
             for k in SOZCUK.findall(yazi[:5_000_000]):
@@ -1219,6 +1256,13 @@ class Motor:
             if c and all(not x[1] or n not in x[1][0] for x in self.rsalar):
                 self.rsalar = [x for x in self.rsalar if x != (ad, None)] + [(ad, ((n,), (e,), tuple(c[:5])))]
 
+    def hash_kir(self):
+        """Dosyada yazan tuzsuz hash'ler: dosyadaki kelimeler, yaygın parolalar, varsa rockyou"""
+        h = [x for x in list(self.hashler)[:60] if parola.duz_mu(x) and any(x.encode() in v for v in list(self.veriler.values())[:300] if len(v) < 1_000_000)]
+        if h and not self.cozuldu_mu():
+            n = 14_000_000 if self.derin else 1_500_000
+            self.kirilan = parola.kir(h, list(self.sozcukler)[:5000] + dil.kelimeler()[:20_000], self.rockyou(n), n)
+
     def son_asama(self):
         if not self.hedef:
             self.rsa_dosya()
@@ -1227,6 +1271,7 @@ class Motor:
             self.kuyrugu_bitir()
             self.dil_kir()
             self.kuyrugu_bitir()
+            self.hash_kir()
             if not self.b.verildi and not self.cozuldu_mu():
                 self.yabanci()
         if self.bitler and self.b.verildi and not self.hedef and not self.cozuldu_mu():

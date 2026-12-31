@@ -104,3 +104,5 @@
 | `webp_lsb.webp` | `STMCTF{webp_lsb}` | LSB: b1,rgb,msb,xy |
 | `xor_dosya.bin` | `STMCTF{xor_dosya}` | Dosyayı XOR ile çöz (anahtar 'Z')  →  Resimdeki yazıyı oku (OCR) |
 | `yanip_sonen_noktalar.gif` | `STMCTF{yanip_sonen_noktalar}` | Her karedeki 4x2 noktayı 0 ve 1 olarak oku (koyu = 1, soldan sağa) |
+| `kelimeli_matruska.zip` | `STMCTF{kelimeli_matruska}` | İç içe 15 zip. Parola dosya adındaki işlemin sonucu, işaretler kelimeyle yazılmış (`zot` = +) |
+| `UGULTU.wav` | `STMCTF{UGULTU}` | Spektrogram, uğultusu silinmiş  →  Resimdeki yazıyı oku (OCR) |

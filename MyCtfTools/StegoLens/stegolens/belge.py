@@ -1,6 +1,7 @@
 """PDF, Office, arşiv, metin dosyaları ve steghide / outguess / stegsnow gibi parola isteyen araçlar."""
 import hashlib
 import io
+import itertools
 import os
 import re
 import sys
@@ -10,7 +11,9 @@ import zipfile
 import zlib
 from base64 import b64decode as b64
 
-from . import yapi
+from flaglens.parola import YAYGIN
+
+from . import yapi, zipaes
 from .araclar import calistir, oku, rockyou, var
 
 
@@ -171,9 +174,52 @@ def islem_sonucu(ad):
     return c
 
 
+SOZ_ISLEM = {"arti": "+", "topla": "+", "plus": "+", "add": "+", "eksi": "-", "cikar": "-", "minus": "-", "sub": "-", "carpi": "*", "carp": "*", "kere": "*", "times": "*", "mul": "*", "bolu": "//", "bol": "//", "div": "//", "over": "//",
+             "xor": "^", "ozel veya": "^", "mod": "%", "kalan": "%", "ve": "&", "and": "&", "veya": "|", "or": "|", "uzeri": "**", "us": "**", "pow": "**"}
+
+
+def sozlu_islem(ad, bilinen):
+    """'[682 gab 856]': işareti kelimeyle yazılmış işlem → (sonuç, {kelime: işaret}) adayları. Bilinmeyen kelime için bütün işaretler denenir."""
+    s = re.sub(r"\.(?:zip|7z|rar|txt)$", "", os.path.basename(ad), flags=re.I).strip(" []()_").replace("_", " ").lower()
+    p = re.split(r"(?<=\d)\s*([^\W\d]+)\s*(?=\d)", s)
+    if len(p) < 3 or len(p) > 9 or not all(re.fullmatch(r"\d{1,30}", x) for x in p[::2]):
+        return
+    kel = list(dict.fromkeys(p[1::2]))
+    sade = str.maketrans("çğıöşü", "cgiosu")
+    sec = [[bilinen[k]] if k in bilinen else [SOZ_ISLEM[k.translate(sade)]] if k.translate(sade) in SOZ_ISLEM else ["+", "-", "*", "//", "^", "%", "|", "&"] for k in kel]
+    if len(kel) > 3:
+        return
+    for x in itertools.product(*sec):
+        q = dict(zip(kel, x))
+        if "**" in x and max(map(len, p[2::2])) > 3:
+            continue
+        try:
+            r = eval("".join(str(int(y)) if n % 2 == 0 else q[y] for n, y in enumerate(p)), {"__builtins__": {}}, {})
+        except (ZeroDivisionError, OverflowError, SyntaxError):
+            continue
+        yield str(r), q
+
+
+def zip_oku(v, z, u, parolalar):
+    """(içerik, parola) veya (None, None): eski ZIP şifresi ve AES"""
+    s = zipaes.oku(v, u)
+    for p in parolalar:
+        try:
+            if s:
+                k = zipaes.anahtar(s, p)
+                if k:
+                    return zipaes.ac(s, k), p
+            else:
+                return z.read(u, pwd=p.encode()), p
+        except Exception:
+            continue
+    return None, None
+
+
 def zincirleme(m, i):
     """İçinde tek arşiv olan, parolası kendi adında yazan (işlem, ad, ters ad) matruşkaları sonuna kadar açar."""
     v, ad, n, son = i.v, i.ad or os.path.basename(i.yer), 0, ""
+    kelime = {}                                         # {"gab": "*"}: dosya adlarındaki kelimelerin anlamı
     while n < 5000 and v[:4] == b"PK\x03\x04" and m.vakit():
         try:
             z = zipfile.ZipFile(io.BytesIO(v))
@@ -193,16 +239,20 @@ def zincirleme(m, i):
             for a in (ad, u[0].filename, z.comment.decode("utf-8", "replace")):
                 k = os.path.splitext(os.path.basename(a))[0]
                 aday += [*islem_sonucu(a), a, k, k[::-1]]
-            for p in dict.fromkeys(x for x in aday if x):
-                try:
-                    w = z.read(u[0], pwd=p.encode())
-                    break
-                except Exception:
-                    continue
+            w, p = zip_oku(v, z, u[0], dict.fromkeys(x for x in aday if x))
+            soz = {}
+            if w is None:
+                for a in (u[0].filename, ad):
+                    for x, q in sozlu_islem(a, kelime):
+                        soz.setdefault(x, q)
+                w, p = zip_oku(v, z, u[0], soz)
             if w is None:
                 break
-            son = "dosya adındaki işlemin sonucu" if p in islem_sonucu(ad) + islem_sonucu(u[0].filename) else "dosya adı"
+            kelime.update(soz.get(p, {}))
+            son = "dosya adındaki işlemin sonucu" if p in soz or p in islem_sonucu(ad) + islem_sonucu(u[0].filename) else "dosya adı"
         v, ad, n = w, u[0].filename, n + 1
+    if kelime:
+        son += ": " + ", ".join(f"{a} = {b}" for a, b in kelime.items())
     return (v, ad, n, son) if n >= 2 and son else None
 
 
@@ -335,6 +385,18 @@ def keepass(m, i):
     parolali(m, i, "kdbx", [], ac)
 
 
+def kirma(t, yol):
+    """Kaliye özel hazır komut: parolayı rockyou ile kır"""
+    a = JOHN.get(t)
+    yol = f"'{yol}'" if re.search(r"[^\w./-]", str(yol)) else yol
+    if not a or not os.path.exists(str(yol).strip("'")):
+        return "Kırmak için: Misc.md, 2. bölüm (Parolalı dosyalar)"
+    return f"Büyük listeyle kır: `{a} {yol} > hash.txt` `john --wordlist=/usr/share/wordlists/rockyou.txt hash.txt` Parola çıkınca arşivi aç, içindekini yeniden tarat (Misc.md, 2. bölüm)"
+
+
+JOHN = {"zip": "zip2john", "jar": "zip2john", "apk": "zip2john", "rar": "rar2john", "7z": "7z2john", "kdbx": "keepass2john", "odf": "libreoffice2john", "docx": "office2john", "xlsx": "office2john", "pptx": "office2john", "pdf": "pdf2john"}
+
+
 def kir(m, i, t, adlar, ac, sure):
     """Dosyalardaki kelimeler yetmedi: rockyou listesiyle dene. Bulunan parolayı döndürür."""
     liste = rockyou(m.gecici)
@@ -354,7 +416,7 @@ def kir(m, i, t, adlar, ac, sure):
         g = re.search(rb"pw == (.*)", o)
         if g:
             return g.group(1).decode("utf-8", "replace").strip()
-    arac = {"zip": "zip2john", "jar": "zip2john", "apk": "zip2john", "rar": "rar2john", "7z": "7z2john", "kdbx": "keepass2john", "odf": "libreoffice2john", "docx": "office2john", "xlsx": "office2john", "pptx": "office2john", "pdf": "pdf2john"}.get(t)
+    arac = JOHN.get(t)
     if not arac or not var("john"):
         return None
     h = b""
@@ -413,7 +475,8 @@ def parolali(m, i, t, adlar, ac=None):
 
 def parola_dene(m, i, t, adlar, ac, denenen):
     y = m.gecici.yaz(i.v, "." + t)
-    p = [x for x in m.parolalar(3000 if m.derin else 400) if x not in denenen]
+    hizli = t in ("zip", "apk", "jar", "odt")
+    p = [x for x in m.parolalar(3000 if m.derin or hizli else 400) + (YAYGIN if hizli else YAYGIN[:60]) if x not in denenen]
     denenen.update(p)
     if not p:
         return False
@@ -433,8 +496,9 @@ def parola_dene(m, i, t, adlar, ac, denenen):
             z = zipfile.ZipFile(io.BytesIO(i.v))
             u = min((u for u in z.infolist() if u.flag_bits & 1), key=lambda u: u.file_size)
             aes = u.compress_type == 99
+            hiz = zipaes.oku(i.v, u) if aes else None
         except Exception:
-            aes, u = True, None
+            aes, u, hiz = True, None, None
         for x in p:
             if not m.vakit():
                 return False
@@ -444,7 +508,9 @@ def parola_dene(m, i, t, adlar, ac, denenen):
                         continue
                 except Exception:
                     continue
-            elif calistir(["7z", "t", "-y", "-p" + x, y], 15)[2] != 0:
+            elif hiz and not zipaes.anahtar(hiz, x):
+                continue
+            elif not hiz and calistir(["7z", "t", "-y", "-p" + x, y], 15)[2] != 0:
                 continue
             d = m.gecici.klasor()
             if calistir(["7z", "x", "-y", "-p" + x, "-o" + d, y], 60)[2] is None and not aes:

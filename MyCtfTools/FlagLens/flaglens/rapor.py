@@ -4,7 +4,7 @@ import re
 import sys
 import time
 
-from . import sonraki
+from . import egri, sonraki
 from .konum import parca_satiri
 
 RENK = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -121,16 +121,18 @@ def durum(m, klasor, mod, tek):
     D, c = sonraki.Durum, []
     if parca_listesi(m, []):
         c.append(D(1.2, "Flag'in parçalarını buldum", "Parçalar eksik veya hangi sırayla birleşeceği belli değil", "Aşağıdaki FLAG PARÇALARI bölümündeki parçaları elle birleştir", "Eksik parça varsa sorunun diğer dosyalarında ara, bütün dosyaları tek klasöre koyup klasörü ver"))
+    c += [egri.durum(r, klasor) for _, r in m.egriler]
     if m.rsalar:
-        c.append(D(2, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {klasor}/rsactftool.sh`" if any(x for _, x in m.rsalar) else "Aşağıdaki RSA bölümünde yazan RsaCtfTool komutunu çalıştır", "Crypto.md, 6. bölüm (RSA)"))
+        c.append(D(2.25, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {klasor}/rsactftool.sh`" if any(x for _, x in m.rsalar) else "Aşağıdaki RSA bölümünde yazan RsaCtfTool komutunu çalıştır", "Crypto.md, 6. bölüm (RSA)"))
     o = [b for b in grupla(m)[1] if b.zincir]
     if o:
         c.append(D(2.4, "Flag'e benzeyen yazılar buldum", "Doğru olduklarından emin değilim, rastlantı olabilir", "Aşağıdaki OLABİLİR listesini oku. İçinde anlamlı kelimeler olan varsa onu dene, yoksa geç"))
-    if m.hashler:
-        c.append(D(2.5, "Dosyada parola özeti (hash) buldum", "Hash geri çözülmez, sözlükle kırılır", f"crackstation.net sayfasında dene: {list(m.hashler)[0]}", "Crypto.md, 5. bölüm (Hash)"))
+    c += sonraki.hash_durum(m.hashler, m.kirilan, [(a, v) for a, v in list(m.veriler.items())[:300]], 0.5)
     if m.okunanlar:
         y, (_, _, z) = max(m.okunanlar.items(), key=lambda x: len(x[0]))
         c.append(D(2.6, f"Şifreli bir yazıyı çözdüm ({islem(z)[:70]}): {' '.join(y.split())[:300]}", "Çıkan yazı flag biçiminde değil", "Aşağıdaki ÇÖZÜLEN YAZILAR bölümünü oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))
+    if any("parolalı dosya var" in n for n in m.notlar):
+        c.append(D(2.3, "İçinde parolalı bir ZIP buldum", "FlagLens arşiv parolası denemez", f"StegoLens dosyalardaki kelimeleri, dosya adındaki işlemi ve yaygın parolaları dener: `stegolens quick {tek}`", "O da açamazsa: Misc.md, 2. bölüm (Parolalı dosyalar)", uzun=False))
     c += sonraki.cuzdan(v for v in list(m.veriler.values())[:300] if len(v) < 200_000)
     son = "Resim, ses, program veya parolalı dosya ise o kategorinin aracını kullan (StegoLens, ReverseLens...)"
     c.append(D(3, "Açık yazılmış, kodlanmış, kaydırılmış ve XOR'lanmış flag aradım", "Hiçbiri tutmadı. Anahtar gerekiyor olabilir veya dosya yazı değildir", "Yazının şifresini sor: `flaglens identify 'yazı'`", "Crypto.md, 'Bir şey çıktı ama flag değil' tablosuna bak", son))
@@ -165,6 +167,10 @@ def ozet(m, klasor, mod, tek):
             print("  " + x)
         if len(pl) > 12:
             print(f"  ... {len(pl) - 12} tane daha, hepsi raporda")
+    for d, r in m.egriler if not k else ():
+        print(boya("1;33", f"\n{egri.BASLIK}: {d}"))
+        for x in egri.anlat(r, klasor):
+            print("  " + x)
     if not k and m.rsalar:
         print(boya("1;33", f"\n{RSA_BASLIK}:"))
         for s in rsa_mesaji(klasor, m.rsalar):
@@ -178,20 +184,20 @@ def ozet(m, klasor, mod, tek):
         for s in list(m.ipuclari)[:6]:
             print(f"  {s[:110]}")
     if not k and m.hashler:
-        print("\nHASH (CrackStation'da dene):")
+        print("\nHASH:")
         for h, ad in list(m.hashler.items())[:4]:
-            print(f"  {h[:80]}   {ad}")
+            print(f"  {h[:80]}   {ad}" + (f"   KIRILDI: {m.kirilan[h][0]}" if h in m.kirilan else ""))
     for ad, d, s, z in m.cikanlar[:5]:
         print(f"\nÇIKARILAN DOSYA: {klasor}/{ad}   <- {d}, {islem(z)[:80]}")
     for n in m.notlar[:5]:
-        print(f"\nNot: {n}")
+        print(f"\nNot: {sonraki.duz(n)}")
     if m.doldu:
         print(boya("1;33", "\nFlag bulununca karışık denemeler kısa kesildi." if m.ilk_flag and mod == "quick" else f"\nSüre doldu ({m.sure:.0f} sn), bazı karışık denemeler yarım kaldı."))
         if k and mod == "quick":
             print(f"Bulunan flag sahte çıkarsa: flaglens deep {tek}")
         print("Açık yazılmış ve tek adımla kodlanmış flag'ler bütün dosyalarda arandı.")
     if not k:
-        print(boya("1;36", f"\nŞimdi: {sonraki.duz(dr.simdi[0])}") + ("   (diğer adımlar yukarıda)" if len(dr.simdi) > 1 else ""))
+        print(boya("1;36", f"\nŞimdi: {sonraki.simdi(dr.simdi[0])}") + ("   (diğer adımlar yukarıda)" if len(dr.simdi) > 1 else ""))
     print(f"\nRapor: {klasor}/rapor.txt")
 
 
@@ -268,6 +274,8 @@ def yaz(m, klasor, mod, format_yazi, tek=""):
     pl = parca_listesi(m, k)
     if pl:
         c += ["FLAG PARÇALARI (eksik flag, elle birleştir)", "-" * 60] + [f"- {x}" for x in pl] + [""]
+    for d, r in m.egriler:
+        c += [f"{egri.BASLIK}: {d}", "-" * 60] + [f"- {x}" for x in egri.anlat(r, klasor)] + [""]
     if m.rsalar:
         c += [RSA_BASLIK, "-" * 60] + rsa_mesaji(klasor, m.rsalar) + [""]
     if m.okunanlar:
@@ -275,7 +283,7 @@ def yaz(m, klasor, mod, format_yazi, tek=""):
     if m.ipuclari:
         c += ["PAROLA, ANAHTAR, İPUCU SATIRLARI", "-" * 60] + [f"- {s}" for s in list(m.ipuclari)[:200]] + [""]
     if m.hashler:
-        c += ["HASH'LER", "-" * 60] + [f"- {h}   ({ad})" for h, ad in list(m.hashler.items())[:200]] + [""]
+        c += ["HASH'LER", "-" * 60] + [f"- {h}   ({ad})" + (f"   KIRILDI: {m.kirilan[h][0]}" if h in m.kirilan else "") for h, ad in list(m.hashler.items())[:200]] + [""]
     if m.cikanlar:
         c += ["ÇIKARILAN DOSYALAR", "-" * 60] + [f"- {ad}   <- {d}: {islem(z)}" for ad, d, s, z in m.cikanlar] + [""]
     if m.notlar:

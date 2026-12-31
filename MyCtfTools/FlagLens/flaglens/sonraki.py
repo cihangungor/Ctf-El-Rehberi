@@ -65,6 +65,12 @@ def duz(s):
     return s.replace("`", "")
 
 
+def simdi(s):
+    """En alttaki tek satır: birden çok komut varsa yalnızca ilki"""
+    p = s.split("`")
+    return duz("`".join(p[:2])) + " ..." if len(p) > 3 else duz(s)
+
+
 def nottan(notlar):
     """'dosya: engel. Yapılacak iş' biçimindeki notlardan"""
     c = []
@@ -120,11 +126,11 @@ def toplayicidan(t, notlar=True):
     gz = [x[1:] for x in sorted(t.gozle, key=lambda x: -x[0])]
     ocr = [b for b in o if b.kontrol and not sahte(b.flag)]
     if ocr:
-        y = gz[0][0] if gz else ocr[0].dosya
+        y = next((b.dosya for b in ocr if b.dosya and not any("Şuna bak" in z for z in b.zincir)), None) or (gz[0][0] if gz else ocr[0].dosya)
         c.append(Durum(SON + 0.1, "Resimde flag'e benzeyen bir yazı buldum", "Harfleri kesin okuyamadım, karıştırmış veya eksik okumuş olabilirim", f"Şu resmi aç, flag'i gözünle oku ve kendin yaz: `{y}`", f"Yazı net değilse aynı resmin diğer hallerine bak: {t.klasor}/gozle_bak/"))
     if t.parcalar:
         c.append(Durum(SON + 0.2, "Flag'in bir parçasını buldum", "Kalan parçası bu dosyada çıkmadı", "Aşağıdaki FLAG PARÇALARI bölümüne bak, eksik parçayı sorunun diğer dosyalarında ara", "Soruda birden çok dosya varsa hepsini tek klasöre koyup klasörü ver"))
-    iyi = [x for x in t.gozle if x[0] >= 95 and "cikan_dosyalar" in str(x[1])]      # spektrogram gibi her dosyada çıkanlar sayılmaz
+    iyi = [x for x in t.gozle if x[0] >= 95 and ("cikan_dosyalar" in str(x[1]) or "uğultusu silinmiş" in str(x[2]))]      # spektrogram gibi her dosyada çıkanlar sayılmaz
     if iyi:
         _, d, a = max(iyi, key=lambda x: x[0])
         c.append(Durum(SON + 0.3, f"Dosyanın içinden bir resim çıkardım ({a})", "Resimde okuyabildiğim bir flag yok. Yazı eğik, soluk veya şekil olabilir", f"Resmi aç ve gözünle bak: `{d}`", f"Diğer resimler: {t.klasor}/gozle_bak/ ve {t.klasor}/cikan_dosyalar/"))
@@ -134,6 +140,9 @@ def toplayicidan(t, notlar=True):
         if len(y) >= 6 and y.isprintable() and "\ufffd" not in y and len(set(y)) >= 5 and not y.startswith(("http://", "https://")):
             c.append(Durum(YOL + 0.05, f"Gizli bir yazı buldum ({z[-1]}): {y[:160]}", "Bu yazı verdiğin flag biçiminde değil", "Yazıyı oku: cevabın kendisi, bir parola veya sıradaki ipucu olabilir. Flag formatını doğru yazdığını da kontrol et", f"Şifreli görünüyorsa sor: `flaglens identify '{y[:120]}'`" if "'" not in y else "Şifreli görünüyorsa flaglens identify ile sor"))
             break
+    if getattr(t, "egriler", None):
+        from .egri import durum
+        c += [durum(r, t.klasor) for r in t.egriler]
     if getattr(t, "bozuk_qr", None):
         c.append(Durum(SON + 0.25, "Resimde bozuk veya süslenmiş bir QR kod buldum", "Kutuların bir kısmı okunmuyor, hata düzeltmesi yetmedi", f"Önce telefonunun kamerasıyla dene: `{t.bozuk_qr[0]}`", "Okunmazsa GIMP ile aç: Colors > Levels ile koyu kutuları siyah, geri kalan her yeri beyaz yap, sonra zbarimg ile oku (Stego.md, 7. bölüm)", f"Karelerden çıkardığım taslak (tam değil): {t.klasor}/gozle_bak/"))
     if any(ad.startswith("BU BİR RSA") for ad, _ in t.bilgi):
@@ -149,9 +158,21 @@ def toplayicidan(t, notlar=True):
             c.append(Durum(YOL + 0.1, "Gizlenmiş bir yerden link çıktı", "Araç internete bağlanmaz, sorunun devamı bu linkte olabilir", f"Linki tarayıcıda aç: {d[0].split('   <- ')[0]}"))
     asil = b"\n".join(v for _, _, v, a, _ in t.belgeler.values() if a and len(v) < 200_000 and b"\0" not in v[:4000])
     t_hash = [h for h in t.hashler if str(h).encode() in asil]  # programın ürettiği uzun hex'ler değil, dosyada yazılı olanlar
-    if t_hash:
-        c.append(Durum(YOL + 0.8, "Dosyada parola özeti (hash) buldum", "Hash geri çözülmez, sözlükle kırılır", f"crackstation.net sayfasında dene: {t_hash[0]}", "Crypto.md, 5. bölüm (Hash)"))
+    c += hash_durum({h: t.hashler[h] for h in t_hash}, getattr(t, "kirilan", {}), [(y, v) for y, _, v, a, _ in t.belgeler.values() if a], 0.8)
     return c
+
+
+def hash_durum(hashler, kirilan, belgeler, sira):
+    """Dosyada yazan hash: kırıldıysa parola, kırılmadıysa hazır komutlar"""
+    from .parola import adimlar
+    if kirilan:
+        return [Durum(SON + 0.15, "Dosyadaki hash'i kırdım. " + ", ".join(f"{h} ({t}) = {p}" for h, (p, t) in list(kirilan.items())[:4]), "Çıkan yazı flag biçiminde değil", "Bu bir parola: sorudaki kilitli dosyada, hesapta veya sitede dene", "Soru yalnızca parolayı istiyorsa istediği flag biçimine kendin yaz", uzun=False)]
+    if not hashler:
+        return []
+    h = min(hashler, key=lambda x: "$" not in x)
+    ad = hashler[h]
+    dosya = next((str(y) for y, v in belgeler if h.encode() in v and v.strip().count(b"\n") == 0 and len(v) < len(h) + 300 and os.path.isfile(str(y))), "")
+    return [Durum(YOL + sira, f"Dosyada parola özeti (hash) buldum: {ad}", "Hash geri çözülmez, sözlükle kırılır. Yaygın parolalar tutmadı" if "$" not in h else "Hash geri çözülmez, sözlükle kırılır", *adimlar(h, ad, dosya), uzun="$" not in h)]
 
 
 def dosya_adi(y):

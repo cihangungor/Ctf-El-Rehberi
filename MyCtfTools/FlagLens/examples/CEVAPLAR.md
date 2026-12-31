@@ -217,6 +217,10 @@
 | `211_rsa_anahtar_dosyasi.zip` | `STMCTF{211_rsa_anahtar_dosyasi}` | RSA: açık anahtar ve şifreli dosya. p ve q birbirine çok yakın (Fermat) |
 | `212_iki_kelime.txt` | `STMCTF{cay_ve_simit}` | `CAY` = 0, `SIMIT` = 1 → İkilik (binary) |
 | `213_rsa_p_arti_q.txt` | `STMCTF{p_arti_q_verildi}` | RSA: p + q verilmiş, p ve q bundan bulunur |
+| `214_rsa_cok_asal.txt` | `STMCTF{cok_asal_kolay_rsa}` | RSA: n on iki küçük asalın çarpımı, birkaçını bulmak yeter |
+| `215_eliptik_tekil.txt` | `STMCTF{tekil_egri}` | Eliptik eğri: eğri zayıf (tekil), gizli sayı bulunur ve yazıya çevrilir |
+| `216_eliptik_ecdh.txt` | `STMCTF{ecdh_kucuk_egri}` | Eliptik eğri: küçük eğride ortak anahtar bulunur, ondan AES anahtarı yapılır |
+| `217_sayi_kurali.json` | `STMCTF{her_dorduncu_sayi}` | Her 4. sayının 131'e bölümünden kalan → URL Decode |
 
 ## İngilizce örnekler (`yabanci/`)
 
@@ -230,3 +234,4 @@
 | `04_vigenere_text.txt` | `HTB{letters_from_the_sea}` | Anahtar verilmemiş Vigenere, harf sıklığıyla çözüldü (anahtar `harbor`) |
 | `05_substitution.txt` | `htb{every_letter_moved}` | Harf değiştirme (substitution), harf sıklığıyla çözüldü |
 | `06_vigenere_short.txt` | `DUCTF{magic_words_work}` | Vigenere (anahtar `dragon`). Çözülmesi için formatı yaz: `DUCTF` |
+| `07_shortest_path.json` | `HTB{sh0rt_way}` | Haritada en kısa yol, duraklar ASCII kodu |

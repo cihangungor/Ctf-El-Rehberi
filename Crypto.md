@@ -21,6 +21,8 @@ Metnin **görünüşüne** bak, uyan satıra git.
 | Uzun, kelimelere bölünmüş ama okunmayan metin | | Yerine koyma → [2.3](#23-en-sık-çıkan-şifreler) |
 | Semboller, şekiller, bilinmeyen alfabe | | [2.2](#22-symbols-ciphers--semboller-ve-şekiller) |
 | `n`, `e`, `c` sayıları veya `.pem`, `.pub` dosyası | `n = 6539...` | RSA → [6](#6-rsa) |
+| `y^2 = x^3 + ...` denklemi ve `G = (..., ...)` noktaları | `mod 1044084760002127` | Eliptik eğri → [6.4](#64-eliptik-eğri-ecc-ecdh) |
+| `$` ile başlayan uzun satır | `$zip2$*0*1*...`, `$6$...` | Parola özeti → [5](#5-hash-md5-sha-1-sha-256), FlagLens kırma komutunu yazar |
 | `Key` ve `IV` verilmiş, "AES" yazıyor | | [7](#7-aes) |
 | `U2FsdGVkX1` ile başlıyor veya dosyanın başında `Salted__` yazıyor | | Parolayla şifrelenmiş → [7](#openssl-ile-şifrelenmiş-dosya) |
 | `eyJ` ile başlıyor | `eyJhbGci...` | JWT → [Web rehberi](Web.md#15-jwt-ve-çerezler) |
@@ -180,7 +182,8 @@ Hash bir parolanın parmak izidir, çözülmez; bilinen parolalar arasında aran
 
 1. [CrackStation](https://crackstation.net/) sitesine yapıştır. Türünü kendisi bulur. Cevap: `password`
 2. Bulamazsa hash'i olduğu gibi **Google'da arat**. Bilinen hash'ler sonuçlarda çıkabilir.
-3. İnternet yoksa terminalden dene:
+3. [FlagLens](MyCtfTools/FlagLens/README.md)'e ver: yaygın parolaları kendisi dener, tutmazsa hazır `john` komutunu yazar.
+4. İnternet yoksa terminalden dene:
 
 ```bash
 sudo apt install john wordlists
@@ -200,6 +203,7 @@ Soruda `n`, `e`, `c` adlı büyük sayılar veya bir anahtar dosyası verilir.
 | Elindeki | Kullan |
 |---|---|
 | `n`, `e`, `c` (veya `p`, `q`, `d`) sayıları | dCode RSA, olmazsa RsaCtfTool |
+| `n` ikiden çok asal sayının çarpımı ("bir sürü asal kullandım") | [FlagLens](MyCtfTools/FlagLens/README.md), 1 dakika sürebilir. İnternet varsa [Alpertron](https://www.alpertron.com.ar/ECM.HTM): `n` sayısını yapıştır, çarpanlarını verir |
 | Fazladan bir değer (`p+q`, `p^q`, `C*n + 2*k`) veya Python kodu ve çıktısı | [CodingLens](MyCtfTools/CodingLens/README.md): kodu ve çıktıyı aynı klasöre koy, klasörü ver |
 | Açık anahtar (`BEGIN PUBLIC KEY`) ve şifreli dosya | [FlagLens](MyCtfTools/FlagLens/README.md): ikisini aynı klasöre koy, klasörü ver. Olmazsa RsaCtfTool |
 | Özel anahtar (`BEGIN PRIVATE KEY`) ve Base64 metin | [FlagLens](MyCtfTools/FlagLens/README.md) (yine klasörü ver) veya Devglan |
@@ -251,6 +255,25 @@ RsaCtfTool --publickey key.pub --decryptfile sifreli.bin
 2. Anahtar türünü `Private key` seç ve anahtarı yapıştır.
 3. Şifreli Base64 metni `Encrypted text` kutusuna yapıştır, `Decrypt` düğmesine bas.
 4. Hata verirse `Padding` seçeneğini değiştirip tekrar dene.
+
+### 6.4. Eliptik eğri (ECC, ECDH)
+
+**Ne zaman?** Soruda `y^2 = x^3 + ...` denklemi, `mod` sayısı ve parantez içinde nokta çiftleri var.
+
+`G` herkesin bildiği başlangıç noktasıdır. Diğer noktalar `gizli sayı × G` ile bulunmuştur. Soru o gizli sayıyı veya iki kişinin **ortak anahtarını** ister.
+
+Metni olduğu gibi `challenge.txt` dosyasına kaydet:
+
+```bash
+flaglens quick challenge.txt yarismaformati
+```
+
+| Kutuda yazan | Yap |
+|---|---|
+| Gizli sayı (k) ve ortak anahtar | Soru hangisini istiyorsa onu flag biçimine yaz. Ortak anahtar denince çoğu zaman noktanın `x` değeri kastedilir |
+| Çözülemedi, `egri.sage` hazır | İnternet varsa dosyanın içini [SageMathCell](https://sagecell.sagemath.org/) sayfasına yapıştır, `Evaluate`'e bas |
+
+Büyük ve sağlam eğriler kırılmaz. O zaman kodda başka bir hata ara.
 
 ## 7. AES
 

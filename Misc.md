@@ -34,6 +34,8 @@ Başka kategoriye uymayan sorular buraya konur. Açığın veya şifrenin adın�
 | "Enter password", "Wrong password" | [2](#2-parolalı-dosyalar) |
 | Soruda parolanın kuralı yazıyor ("7 haneli, ilk ikisi rakam") | [2](#2-parolalı-dosyalar), `--mask` bölümü |
 | ZIP açıldı, içinden yine ZIP çıktı | [3](#3-matruşka-iç-içe-zip) |
+| ZIP içindeki dosyanın adı bir işlem: `[682 gab 856]`, `12+30` | Parola işlemin sonucudur: `stegolens quick challenge.zip yarismaformati` |
+| Sayılardan oluşan büyük tablo, "en kısa yol", "her 3 sayıdan biri" | `flaglens quick challenge.json yarismaformati` ([FlagLens](MyCtfTools/FlagLens/README.md)) |
 | "Headers Error", "Unexpected end", "Can not open as archive" | [Arşiv açılmıyor](#arşiv-açılmıyor) |
 | `file` sonucu `data` | [Stego rehberi, dosya başlığı](Stego.md#2-dosya-başlığı-onarımı-magic-bytes) |
 | Metin dosyası boş görünüyor ama boyutu sıfır değil | [5](#5-görünmeyen-metin) |

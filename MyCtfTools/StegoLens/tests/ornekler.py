@@ -363,6 +363,21 @@ def uret():
     bt = bitler(n("ses_lsb_sag") + b"\0").astype(np.int16)
     st[:len(bt), 1] = st[:len(bt), 1] & ~1 | bt
     ekle("ses_lsb_sag", "wav", ses(st.reshape(-1), kanal=2))
+    # uğultulu tonların arasından yazının olduğu yerler kısılmış
+    hz = 22050
+    im = Image.new("L", (330, 34), 0)
+    yf = next(q for q in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf") if os.path.exists(q))
+    ImageDraw.Draw(im).text((6, 2), F("UGULTU"), 255, font=ImageFont.truetype(yf, 26))
+    y = np.asarray(im)
+    t = np.arange(hz * 8) / hz
+    s_ = np.zeros(len(t))
+    for u in range(70):
+        g = np.ones(len(t))
+        if 18 <= u < 52:
+            g = np.repeat(1 - 0.97 * (y[51 - u] > 110), len(t) // y.shape[1] + 1)[:len(t)]
+            g = np.convolve(g, np.ones(200) / 200, "same")
+        s_ += g * np.sin(2 * np.pi * (600 + 45 * u) * t + u * u)
+    ekle("UGULTU", "wav", ses(s_ / np.abs(s_).max() * 26000, hz))
     ekle("ses_spektrum", "wav", ses(M[:len(spektro("a"))] * 0.4 if len(M) < 1 else spektro(F("ses_spektrum")) + np.resize(M, len(spektro("a"))) * 0.2))
     ekle("SESMORS", "wav", ses(mors_ses("STMCTF{SESMORS}")))
     ekle("SESMORSGURULTU", "wav", ses(mors_ses("STMCTF{SESMORSGURULTU}", 850, 0.05) + R.normal(0, 900, len(mors_ses("STMCTF{SESMORSGURULTU}", 850, 0.05)))))

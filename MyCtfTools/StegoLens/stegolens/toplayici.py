@@ -4,10 +4,10 @@ import re
 import sys
 import time
 
+from flaglens import egri, sonraki
 from flaglens import rapor as fr
-from flaglens import sonraki
 from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, yazdirilabilir
-from flaglens.motor import IPUCU, SOZCUK, Motor
+from flaglens.motor import IPUCU, SOZCUK, Motor, format_ornegi
 
 boya = fr.boya
 
@@ -43,7 +43,7 @@ class Toplayici:
         self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
         self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
         self.eksik, self.bilgi = {}, []
-        self.bozuk_qr, self.okunan = [], {}
+        self.bozuk_qr, self.okunan, self.egriler, self.kirilan = [], {}, [], {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
         self.parcalar = {}                              # tamamlanmamış flag parçaları
         self.bas = time.time()
@@ -104,7 +104,7 @@ class Toplayici:
             self.sozcuk_topla(v.decode("utf-8", "replace"))
         buldu = False
         for m in self.desen.finditer(v):
-            if self.b.guven(m.group(0).strip(), bool(zincir)) == "kesin":
+            if self.b.guven(m.group(0).strip(), bool(zincir)) == "kesin" and not (asil and not zincir and format_ornegi(v[v.rfind(b"\n", 0, m.start()) + 1:m.end()], m.group(0))):
                 self.flag(m.group(0).decode("utf-8", "replace").strip(), "kesin", self._yer(yer, v, m.start(), asil, zincir, dosya), zincir, dosya=dosya)
                 buldu = True
         return buldu
@@ -197,6 +197,12 @@ class Toplayici:
         elif yer != e.yer and yer not in e.ayrica:
             e.ayrica.append(yer)
 
+    def egri_ekle(self, yer, r):
+        ad = f"{egri.BASLIK}: {yer}"
+        if ad not in [x for x, _ in self.bilgi]:
+            self.bilgi.append((ad, egri.anlat(r, self.klasor)))
+            self.egriler.append(r)
+
     def tara(self, sure, grupla=()):
         """Yeni eklenen metinleri FlagLens ile çözer. Metinlerin içinden çıkan dosyaları döndürür: [(içerik, yer, zincir)]"""
         if not self.yeni:
@@ -219,6 +225,8 @@ class Toplayici:
         k = [b for b in m.flagler.values() if b.guven == "kesin"]
         for s in fr.parca_listesi(m, k):
             self.parcalar.setdefault(s, 1)
+        for y, r in m.egriler if not k else ():
+            self.egri_ekle(self.belgeler.get(str(y), (y,))[0], r)
         zor = [x for x in m.rsalar if x[1]]             # RSA: FlagLens çözemediyse RsaCtfTool'a yönlendir
         if zor and not k:
             for s in fr.rsa_mesaji(self.klasor, [(self.belgeler.get(str(y), (y,))[0], x) for y, x in zor]):
@@ -238,6 +246,9 @@ class Toplayici:
             self.ipuclari.setdefault(s, 1)
         for h, t in m.hashler.items():
             self.hashler.setdefault(h, t)
+        for h, (p, t) in m.kirilan.items():             # kırılan parola, yanındaki kilitli dosyayı açabilir
+            self.kirilan[h] = (p, t)
+            self.sozcukler[p] = -1
         c = []
         for ad, d, _, z in m.cikanlar:
             y = os.path.join(m.klasor, ad)
@@ -369,7 +380,7 @@ class Toplayici:
         if self.ipuclari:
             c += baslik("PAROLA, ANAHTAR, İPUCU SATIRLARI") + [f"- {s}" for s in list(self.ipuclari)[:100]] + [""]
         if self.hashler:
-            c += baslik("HASH'LER (CrackStation'da dene)") + [f"- {h}   ({t})" for h, t in list(self.hashler.items())[:100]] + [""]
+            c += baslik("HASH'LER") + [f"- {h}   ({t})" + (f"   KIRILDI: {self.kirilan[h][0]}" if h in self.kirilan else "") for h, t in list(self.hashler.items())[:100]] + [""]
         if self.notlar or self.eksik:
             c += baslik("NOTLAR") + [f"- {n}" for n in self.notlar] + [f"- {a} kurulu değil: {n} yapılamadı." for a, n in self.eksik.items()] + [""]
         with open(self.yol("rapor.txt"), "w", encoding="utf-8") as f:
@@ -433,11 +444,11 @@ class Toplayici:
                 for s in list(self.ipuclari)[:5]:
                     print(f"  {s[:110]}")
         for n in self.notlar[:4 if k else 8]:
-            print(f"\nNot: {n}")
+            print(f"\nNot: {sonraki.duz(n)}")
         if self.eksik:
             print(f"\nKurulu olmayan araçlar: {', '.join(self.eksik)}. Kurmak için: bash kur.sh")
         for s in devam(k):
             print(s)
         if dr and dr.simdi:                             # uzun raporda üstteki kutu yukarıda kalır: ilk adımı sonda da yaz
-            print(boya("1;36", f"\nŞimdi: {sonraki.duz(dr.simdi[0])}") + ("   (diğer adımlar yukarıda)" if len(dr.simdi) > 1 else ""))
+            print(boya("1;36", f"\nŞimdi: {sonraki.simdi(dr.simdi[0])}") + ("   (diğer adımlar yukarıda)" if len(dr.simdi) > 1 else ""))
         print(f"\nRapor: {self.klasor}/rapor.txt")
