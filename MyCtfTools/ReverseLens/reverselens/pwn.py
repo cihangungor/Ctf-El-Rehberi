@@ -408,9 +408,19 @@ def kaynak(m, i, v):
     kutu = {g.group(1): g.group(2) for g in re.finditer(r"\bchar\s+(?:\w+\s*(?:\[[^\]]*\])?\s*(?:=[^,;]*)?,\s*)*(\w+)\s*\[\s*(\w+)\s*\]", t)}
     sabit = {g.group(1): g.group(2) for g in re.finditer(r"(?m)^\s*#\s*define\s+(\w+)\s+\(?(0x[0-9a-fA-F]+|\d+)\)?", t)}
 
-    def sayi(s):
-        s = sabit.get(s.strip(), s.strip())
-        return int(s, 0) if re.fullmatch(r"0x[0-9a-fA-F]+|[1-9]\d*|0", s) else None
+    def sayi(s, der=0):
+        """Sayı, #define, sizeof(kutu) ve çarpma / toplama: BUF_SIZE*5"""
+        s = re.sub(r"\bsizeof\s*\(?\s*(\w+)\s*\)?", lambda g: str(kutu.get(g.group(1), "?")), s.strip())
+        s = re.sub(r"[A-Za-z_]\w*", lambda g: sabit.get(g.group(0), g.group(0)), s)
+        if re.search(r"[A-Za-z_]", s) and der < 3 and not re.fullmatch(r"0x[0-9a-fA-F]+", s):
+            y = re.sub(r"[A-Za-z_]\w*", lambda g: sabit.get(g.group(0), g.group(0)), s)
+            return sayi(y, der + 1) if y != s else None
+        if not re.fullmatch(r"(?:0x[0-9a-fA-F]+|\d+|[-+*() ])+", s) or len(s) > 60 or "**" in s:
+            return None
+        try:
+            return int(eval(re.sub(r"\b0+(?=[1-9])", "", s), {"__builtins__": {}}))   # yalnızca sayı ve + - * ( )
+        except (SyntaxError, ValueError, TypeError, ArithmeticError):
+            return None
     c = []
     for n, s in enumerate(t.split("\n"), 1):
         kisa = s.strip()[:90]
@@ -419,10 +429,16 @@ def kaynak(m, i, v):
         for g in re.finditer(r"scanf\s*\(\s*(?:\w+\s*,\s*)?\"([^\"]*)\"", s):
             if re.search(r"%(?:s|\[)", g.group(1)):
                 c.append((n, "tasma", "scanf(\"%s\") sınırsız okur", kisa))
-        for g in re.finditer(r"\b(?:read|recv)\s*\(\s*\w+\s*,\s*&?(\w+)\s*,\s*(\w+)", s):
+        for g in re.finditer(r"\b(?:read|recv)\s*\(\s*\w+\s*,\s*(?:\([\w\s*]+\)\s*)?&?(\w+)\s*,\s*([^,;]+?)\s*[,)]\s*(?=[;,)&|=<>!]|0)", s):
             a, b = sayi(kutu.get(g.group(1), "")), sayi(g.group(2))
             if a and b and b > a:
                 c.append((n, "tasma", f"{a} baytlık kutuya {b} bayt okunuyor", kisa))
+        for g in re.finditer(r"\bprintf\s*\(\s*\"[^\"]*%(?:p|l{0,2}x)[^\"]*\"\s*,[^;]*?(?:&\s*(\w+)|\(\s*(\w+)\s*\))", s):
+            a = g.group(1) or g.group(2)
+            if g.group(1) or a in kutu:
+                c.append((n, "sizinti", f"{a} değişkeninin bellekteki adresini kendisi söylüyor: adresler her çalışmada değişse bile bunu kullanabilirsin", kisa))
+        for g in re.finditer(r"\bprintf\s*\(\s*\"[^\"]*%[^\"]*\"\s*,\s*\*\s*\(\s*[\w\s]+\*+\s*\)\s*\(?\s*(\w+)", s):
+            c.append((n, "sizinti", f"{g.group(1)} adresinde ne varsa yazdırıyor. {g.group(1)} değerini sen giriyorsan istediğin yeri okuyabilirsin (canary, libc adresi)", kisa))
         for g in re.finditer(r"\bfgets\s*\(\s*(\w+)\s*,\s*(\w+)", s):
             a, b = sayi(kutu.get(g.group(1), "")), sayi(g.group(2))
             if a and b and b > a:
@@ -446,7 +462,7 @@ def kaynak(m, i, v):
         ekle_ham(m, f"      {n}| {s}")
     for f in bos[:5]:
         ekle_ham(m, f"ÇAĞRILMAYAN FONKSİYON: {f}. Kodda var ama hiçbir yerden çağrılmıyor")
-    if any(x[1] in ("tasma", "belki", "format") for x in c):
+    if any(x[1] in ("tasma", "belki", "format", "sizinti") for x in c):
         ekle_ham(m, "Adresleri ve uzaklıkları görmek için derlenmiş programı da araca ver. Rehber: Pwn.md, 3")
 
 

@@ -1,4 +1,5 @@
 """.NET (C#, VB.NET) programları: metadata okuma, IL komut listesi ve kendi sanal makinesinde güvenli yürütme."""
+import os
 import struct
 
 IL0 = """nop break ldarg.0 ldarg.1 ldarg.2 ldarg.3 ldloc.0 ldloc.1 ldloc.2 ldloc.3 stloc.0 stloc.1 stloc.2 stloc.3 ldarg.s:B ldarga.s:B starg.s:B ldloc.s:B ldloca.s:B stloc.s:B ldnull ldc.i4.m1 ldc.i4.0 ldc.i4.1 ldc.i4.2 ldc.i4.3 ldc.i4.4 ldc.i4.5 ldc.i4.6 ldc.i4.7 ldc.i4.8 ldc.i4.s:b ldc.i4:i ldc.i8:q ldc.r4:f ldc.r8:d ? dup pop jmp:T call:T calli:T ret br.s:r brfalse.s:r brtrue.s:r beq.s:r bge.s:r bgt.s:r ble.s:r blt.s:r bne.un.s:r bge.un.s:r bgt.un.s:r ble.un.s:r blt.un.s:r br:R brfalse:R brtrue:R beq:R bge:R bgt:R ble:R blt:R bne.un:R bge.un:R bgt.un:R ble.un:R blt.un:R switch:S ldind.i1 ldind.u1 ldind.i2 ldind.u2 ldind.i4 ldind.u4 ldind.i8 ldind.i ldind.r4 ldind.r8 ldind.ref stind.ref stind.i1 stind.i2 stind.i4 stind.i8 stind.r4 stind.r8 add sub mul div div.un rem rem.un and or xor shl shr shr.un neg not conv.i1 conv.i2 conv.i4 conv.i8 conv.r4 conv.r8 conv.u4 conv.u8 callvirt:T cpobj:T ldobj:T ldstr:T newobj:T castclass:T isinst:T conv.r.un ? ? unbox:T throw ldfld:T ldflda:T stfld:T ldsfld:T ldsflda:T stsfld:T stobj:T conv.ovf.i1.un conv.ovf.i2.un conv.ovf.i4.un conv.ovf.i8.un conv.ovf.u1.un conv.ovf.u2.un conv.ovf.u4.un conv.ovf.u8.un conv.ovf.i.un conv.ovf.u.un box:T newarr:T ldlen ldelema:T ldelem.i1 ldelem.u1 ldelem.i2 ldelem.u2 ldelem.i4 ldelem.u4 ldelem.i8 ldelem.i ldelem.r4 ldelem.r8 ldelem.ref stelem.i stelem.i1 stelem.i2 stelem.i4 stelem.i8 stelem.r4 stelem.r8 stelem.ref ldelem:T stelem:T unbox.any:T""".split()
@@ -402,6 +403,16 @@ def incele(m, i, k):
     kor = next((a for d, a in ((b"ConfusedBy", "ConfuserEx"), (b"SmartAssembly", "SmartAssembly"), (b"Reactor", ".NET Reactor"), (b"Dotfuscator", "Dotfuscator"), (b"Obfuscar", "Obfuscar"), (b"YanoAttribute", "Yano")) if d in M.S), "")
     if kor:
         m.r.ekle("PROGRAM", f"  koruma: {kor} ile karıştırılmış. Açmak için: de4dot challenge.exe")
+    if b"GetHINSTANCE" in M.S:
+        from . import confuser
+        try:
+            d = confuser.ac(i.v, M)
+        except (ValueError, struct.error, IndexError, KeyError, TypeError):
+            d = None
+        if d:
+            m.r.ekle("PROGRAM", "  Kodu dosyada şifreliydi (anti tamper), çözüldü. Açılmış hali cikan_dosyalar/ klasöründe, dnSpy ile okunabilir")
+            m.dosya(d, i, "ConfuserEx korumasını çöz (anti tamper)", ad=os.path.splitext(i.guvenli())[0] + "_acik.exe", goster=60)
+            return
     # yazılar
     ys = [y for y in M.yazilar() if len(y) >= 2]
     m.metin("\n".join(ys), i, ".NET yazıları (#US)")
@@ -458,6 +469,18 @@ def incele(m, i, k):
     for f in vm.statik().kullanici()[:60]:
         t = [x[2] for x in f.yazi if len(x[2]) > 2]
         m.r.ekle("ÖNEMLİ FONKSİYONLAR", f"{f.ad}  ({f.adet} komut)" + ("  yazıları: " + " | ".join(repr(x[:50]) for x in t[:5]) if t else ""))
+    if M.T.get(29):                                     # çalışınca açılan (şifreli tutulmuş) dizi ve yazılar
+        try:
+            vm.calis(b"Qw7zKx1\nJd4pVn2\n", [], sure=15, sinir=30_000_000)
+        except Exception:
+            pass
+        dolu = {(M.tip.get(M.alan.get(j)), M.s(M.T[4][j - 1][1])) for j in M.fv}
+        for f, x in list(vm.st.items())[:200]:
+            if isinstance(x, list) and getattr(x, "tip", "") in ("byte", "sbyte", "char", "int", "uint", "ushort", "short") and 8 <= len(x) <= 20_000 and f not in dolu:
+                if m.diziler(bytes(z & 255 for z in x if isinstance(z, int)), i, f"çalışırken dolan {f[1][:30] if f[1].isascii() else 'gizli'} dizisinde", "programı sanal ortamda yürüt", "diziyi al"):
+                    break
+        if any(b.guven == "kesin" for b in m.t.flagler.values()):
+            return
     vm_coz(m, i, vm)
 
 

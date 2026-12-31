@@ -11,6 +11,7 @@
 | `cpp_parola.exe` | `STMCTF{cpp_parola}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{cpp_parola}) |
 | `csharp_gizli_yontem.exe` | `STMCTF{csharp_gizli_yontem}` | G::Coz fonksiyonunu doğrudan yürüt |
 | `csharp_parola.exe` | `STMCTF{csharp_parola}` | sayı dizisini al → diziyi çöz: XOR 0x11 |
+| `csharp_uretilen_kod.exe` | `STMCTF{csharp_uretilen_kod}` | sayı dizisini al → diziyi çöz: XOR 0x75 |
 | `girdi_xor_kontrol` | `STMCTF{girdi_xor_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{girdi_xor_kontrol}) |
 | `hata_ayiklayici` | `STMCTF{hata_ayiklayici}` | koda gömülü diziyi al → diziyi çöz: XOR 0x21 |
 | `java_kontrol.jar` | `STMCTF{java_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_kontrol}) |

@@ -146,7 +146,11 @@ class Motor(rm.Motor):
                             y.append((ad, z, dil))
         self.t.cikti(f"{i.guvenli()}_strings.txt", "\n".join(c))
         self.adresler += [(z, f"strings.xml, {ad}") for ad, z, _ in y if "/" in z]
-        for ad, z, dil in y[:400]:
+        cok = {}
+        for ad, _, dil in y:
+            cok[ad] = cok.get(ad, 0) + bool(dil)
+        y = [x for x in y if cok[x[0]] < 25] or y       # 25'ten çok dile çevrilmiş yazı Android kitaplığınındır
+        for ad, z, dil in sorted(y, key=lambda x: bool(x[2]))[:400]:
             if ad not in ("app_name",) or len(y) < 5:
                 self.r.ekle("KAYNAKLARDAKİ YAZILAR", f"{ad}{f' ({dil})' if dil else ''} = {z}")
         self.metin("\n".join(z for _, z, _ in y), i, "strings.xml", sozcuk=len(y) < 1000)

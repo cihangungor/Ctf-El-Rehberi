@@ -129,7 +129,9 @@ def durum(m, klasor, mod, tek):
     if m.hashler:
         c.append(D(2.5, "Dosyada parola özeti (hash) buldum", "Hash geri çözülmez, sözlükle kırılır", f"crackstation.net sayfasında dene: {list(m.hashler)[0]}", "Crypto.md, 5. bölüm (Hash)"))
     if m.okunanlar:
-        c.append(D(2.6, "Şifreli bir yazıyı çözdüm", "Çıkan yazı flag biçiminde değil", "Aşağıdaki ÇÖZÜLEN YAZILAR bölümünü oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))
+        y, (_, _, z) = max(m.okunanlar.items(), key=lambda x: len(x[0]))
+        c.append(D(2.6, f"Şifreli bir yazıyı çözdüm ({islem(z)[:70]}): {' '.join(y.split())[:300]}", "Çıkan yazı flag biçiminde değil", "Aşağıdaki ÇÖZÜLEN YAZILAR bölümünü oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))
+    c += sonraki.cuzdan(v for v in list(m.veriler.values())[:300] if len(v) < 200_000)
     son = "Resim, ses, program veya parolalı dosya ise o kategorinin aracını kullan (StegoLens, ReverseLens...)"
     c.append(D(3, "Açık yazılmış, kodlanmış, kaydırılmış ve XOR'lanmış flag aradım", "Hiçbiri tutmadı. Anahtar gerekiyor olabilir veya dosya yazı değildir", "Yazının şifresini sor: `flaglens identify 'yazı'`", "Crypto.md, 'Bir şey çıktı ama flag değil' tablosuna bak", son))
     return sonraki.sec(c, (), f"flaglens deep {tek}" if mod == "quick" else "", m.b.verildi)
@@ -170,7 +172,7 @@ def ozet(m, klasor, mod, tek):
     if not k and m.okunanlar:
         print("\nÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir):")
         for y, (d, s, z) in list(m.okunanlar.items())[:8]:
-            print(f"  {' '.join(y.split())[:200]}   <- {d}" + (f", {satir_yaz(s)}" if s is not None else "") + f": {islem(z)[:90]}")
+            print(f"  {' '.join(y.split())[:600]}   <- {d}" + (f", {satir_yaz(s)}" if s is not None else "") + f": {islem(z)[:90]}")
     if not k and m.ipuclari:
         print("\nİŞE YARAYABİLİR:")
         for s in list(m.ipuclari)[:6]:

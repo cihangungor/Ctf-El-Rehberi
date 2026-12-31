@@ -116,7 +116,7 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Bomba soruları | Program aşama aşama parola soruyorsa her aşamayı sırayla öğrenir |
 | Tuzaklar | Sahte flag, `ud2`, `ptrace`, `fork`, `/proc` ve süre kontrolleri. Programın kabul etmediği flag'leri `OLABİLİR` bölümüne ayırır |
 | Paketlenmiş | UPX (`UPX!` imzası veya bölüm adları değiştirilmişse onarır), PyInstaller |
-| C# (.NET) | Kodu kendisi yürütür, pencereli programda düğmeye basar, kaynakları çıkarır |
+| C# (.NET) | Kodu kendisi yürütür, pencereli programda düğmeye basar, kaynakları çıkarır. ConfuserEx korumasında şifreli kodu açar (anti tamper), programın çalışırken ürettiği kodu da yürütür |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
 | Java | `.jar` ve `.class` dosyasını kendisi yürütür |
 | Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür |

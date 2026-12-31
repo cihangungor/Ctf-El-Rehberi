@@ -7,6 +7,8 @@ import time
 
 from PIL import Image
 
+from flaglens.bicim import sahte as fr_sahte
+
 from . import belge, resim, ses, video, yapi
 from .araclar import ARACLAR, Gecici, calistir, var
 from .bitler import Arayici
@@ -133,6 +135,9 @@ class Motor:
             for x in re.finditer(harf + r"\s?[{(\[|<fI1l]\s?([^\n{}]{2,80}?)\s?(?:[})\]>]|$)", t, re.M):
                 yol = yol or kaydet()
                 f = f"{a.upper() if t[x.start()].isupper() else a}{{{x.group(1).strip().replace(' ', '_') if ' ' in x.group(1).strip() else x.group(1).strip()}}}"
+                if fr_sahte(f):                         # resimdeki tuzak: SKYSEC{f4k3_fl4g}
+                    self.not_al(f"{i.kisa()}: resimde sahte flag var ({f})")
+                    continue
                 self.t.flag(f, "kesin" if dogru and " " not in x.group(1).strip() else "olasi", i.yer, i.zincir + on + ("Resimdeki yazıyı oku (OCR)",), dosya=yol, kontrol="OCR harfleri karıştırabilir, flag'i resimden kendin oku")
         if not yol:
             self.metin(t, i, *on, "Resimdeki yazıyı oku (OCR)", dosya="", sozcuk=len(t) < 300)
@@ -253,7 +258,7 @@ class Motor:
             metin_mi = b"\0" not in v[:4000] and sum(c < 9 or 13 < c < 32 and c != 27 for c in v[:4000]) < len(v[:4000]) * 0.02
             if not metin_mi or len(v) < 200_000 and i.derinlik == 0:
                 for ad, d in yapi.onar(v):
-                    self.dosya(d, i, ad, onarim=True, goster=60)
+                    self.dosya(d, i, ad, onarim=True, goster=97)
         if t in ("pcap", "pcapng") and self.ag_bilir:
             self.ag(i)
             return

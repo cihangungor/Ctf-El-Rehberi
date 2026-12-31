@@ -91,6 +91,8 @@ def tara(mod, arg):
         kabul = list(dict.fromkeys(g for _, g, _ in m.kabul))
         if kabul:
             c.append(Durum(SON, f"Uygulamanın kabul ettiği parolayı buldum: {kabul[0]}", "Uygulama doğru parolada flag göstermiyor", "Soruda 'bulduğun parolayı flag{...} içine yaz' deniyorsa cevap bu parola. Yarışmanın formatına kendin yaz", "Denmiyorsa uygulamayı emülatörde aç, bu parolayı yaz: Mobil.md, 5. bölüm"))
+        from reverselens.takildi import sifre_durumu
+        c.append(sifre_durumu(m, list(m.r.b.get("UYGULAMANIN YAPTIKLARI", {})) + list(m.r.b.get("PROGRAMIN YAPTIKLARI", {}))))
         if any(not x.startswith("kodda") for x, _ in api):
             c.append(Durum(YOL + 0.05, "Uygulamanın sunucuya attığı istekleri çıkardım", "Flag büyük olasılıkla sunucuda, araç sunucuya bağlanmaz", f"Hazır curl komutlarını sırayla dene: `{klasor}/{API}`", "Mobil.md, 8. bölüm (API)", f"Soru flag değil bir bilgi (paket adı, izin, adres) istiyorsa rapordan bul: {r}"))
         if ozet:

@@ -10,7 +10,7 @@ from html import unescape
 import numpy as np
 from PIL import Image, ImageFile, ImageOps
 
-from . import yapi
+from . import kare, yapi
 from .araclar import calistir, var
 from .bitler import IMZALI, bit_dizisi, kaydir_ara, paketle
 
@@ -417,6 +417,7 @@ def incele(m, i, t):
         if k is not None:                               # kutular tek tek piksel gibi incelenir
             a, t = k, "png"
     goruntu_bak(m, i, liste, 12 if m.derin else 5, 12 if m.derin else 6)
+    izgara_bak(m, i, a)
     if t == "jpg":
         jpg_ozel(m, i, im)
     if not kayipli and t != "gif":
@@ -425,6 +426,26 @@ def incele(m, i, t):
             lsb_ozel(m, i, a, t, v)
     elif m.derin and t != "gif":
         lsb(m, i, a, False)
+
+
+def izgara_bak(m, i, a):
+    """Bozuk QR kodu yeniden çiz, aralıklı piksellere gizlenmiş resmi çıkar"""
+    if a.dtype != np.uint8 or a.ndim != 3 or a.shape[2] < 1 or a.shape[0] * a.shape[1] > 40_000_000:
+        return
+    r = np.repeat(a[:, :, :1], 3, 2) if a.shape[2] < 3 else a[:, :, :3]
+    if not any(y == i.yer and z and "QR kodu oku" in z[-1] for y, z, *_ in m.t.belgeler.values()):
+        q = kare.qr_kurtar(r)
+        if q:
+            m.durum(f"{i.kisa()}: bozuk QR kod onarıldı")
+            m.metin(q[1], i, q[0], "QR kodu oku")
+        else:
+            q = kare.qr_izgara(r, 1)
+            if q:
+                m.t.bak(m.t.yaz(os.path.join("gozle_bak", f"{i.guvenli().rsplit('.', 1)[0]}_qr_taslagi.png"), _png(Image.fromarray(kare.temiz(q[0][2])))), f"{i.kisa()}: resimdeki bozuk QR kodun taslağı", 40)
+                m.t.bozuk_qr.append(i.yol or i.yer)
+    for ad, d in kare.seyrek(r):
+        k = max(1, min(6, 900 // max(d.shape[:2])))
+        m.dosya(_png(Image.fromarray(np.kron(d, np.ones((k, k, 1), np.uint8)))), i, ad, ad="seyrek_pikseller.png", goster=99)
 
 
 def kucuk_resim(m, i, a):

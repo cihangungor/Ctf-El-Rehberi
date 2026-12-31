@@ -275,6 +275,24 @@ def iki_sembol(t, ad="İki sembol"):
             yield f"{ad} → {a}" if s != ["0", "1"] else a, c
 
 
+def kelime_dizisi(yazi):
+    """KAF KEF KEF KAF...: iki kelime 0 ve 1 yerine, üç kelime nokta, çizgi ve ara yerine kullanılmış"""
+    from itertools import permutations
+
+    from .cozuculer import mors
+    k = yazi.split()
+    kume = sorted(set(k))
+    if len(k) < 24 or len(kume) not in (2, 3) or max(map(len, kume)) < 2 or min(k.count(x) for x in kume) < 3:
+        return
+    if len(kume) == 2:
+        for ad, b in iki_sembol("".join("01"[kume.index(x)] for x in k), ""):
+            yield f"'{kume[0][:20]}' ve '{kume[1][:20]}' kelimeleri 0 ve 1 yerine kullanılmış → " + ad.removeprefix(" → "), b
+    else:
+        for n, c, a in permutations(kume):
+            for ad, b in mors(" ".join("".join({n: ".", c: "-", a: " "}[x] for x in k).split(" "))):
+                yield f"{ad} ('{n[:20]}' nokta, '{c[:20]}' çizgi, '{a[:20]}' ara)", b
+
+
 def sembol_dizileri(yazi, satirlar):
     """Satırlarda ve bütün metinde iki sembollü diziler, Mors, büyük/küçük harf, boşluk/sekme."""
     from .cozuculer import mors
@@ -282,6 +300,8 @@ def sembol_dizileri(yazi, satirlar):
     if len(satirlar) > 1 and len(yazi) <= 300_000:
         adaylar.append((yazi, ""))
     for s, yer in adaylar:
+        for ad, b in kelime_dizisi(s) if s.count(" ") + s.count("\n") >= 23 else ():
+            yield ad, b, yer
         d = s.strip()
         kume = set(d)
         sik = "".join(d.split())

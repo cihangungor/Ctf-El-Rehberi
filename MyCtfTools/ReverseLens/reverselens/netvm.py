@@ -139,6 +139,8 @@ class NetVm(Vm):
     # ------------------------------------------------------------ yürütme
     def calis(self, girdi=b"", arg=None, sure=3.0, sinir=1_000_000, yama=None, basla=None, basla_arg=(), izle=False, kip=None):
         t0 = time.time()
+        self.tparam = []                                # genel yöntemlerin tür parametreleri
+        self.__dict__.pop("_derleme", None)
         self.hazirla(girdi, arg, sure, sinir, yama)
         s = self.s
         self.st, self.kurulan, self.derin, self.olaylar, self.metin_kutu, self.tohum = {}, set(), 0, [], {}, 0
@@ -229,6 +231,26 @@ class NetVm(Vm):
         k = self.yukle(n)
         if k is None:
             return None
+        if len(p) == 1 and isinstance(p[0], Dizi) and p[0].tip == "byte" and k[4][1] == "byte[]" and k[5] and len(p[0]) >= 32:
+            return self._bellekli(n, k, p)
+        return self._cagir(n, k, p)
+
+    def _bellekli(self, n, k, p):
+        """byte[] → byte[] dönüştüren yöntem (LZMA açma gibi): uzun sürdüyse sonucu sakla, her denemede yeniden hesaplama"""
+        d = self.__dict__.setdefault("_sonuc", {})
+        b = (n, bytes(x & 255 for x in p[0] if isinstance(x, int)))
+        if b in d:
+            r = Dizi(d[b])
+            r.tip = "byte"
+            return r
+        s = self.s
+        a, iz = s.adim, (len(s.cikti), len(s.olay), len(s.kiyas), self.gk)
+        r = self._cagir(n, k, p)
+        if s.adim - a > 20_000 and iz == (len(s.cikti), len(s.olay), len(s.kiyas), self.gk) and isinstance(r, Dizi) and len(d) < 50 and not self.yama:
+            d[b] = bytes(x & 255 for x in r)
+        return r
+
+    def _cagir(self, n, k, p):
         self.derin += 1
         if self.derin > 150:
             self.derin -= 1
@@ -280,6 +302,17 @@ class NetVm(Vm):
                 l_[ad] = yeni
                 return True
         return self.degis(yer, x, q, g, [o for o in (*A, *V) if isinstance(o, Nesne)], self.st, ek)
+
+    tparam = []
+
+    def jtip(self, d):
+        """Tür jetonu → ad; genel (generic) yöntemde T yerine gerçek türü koyar"""
+        t = self.M.jeton_tip(d)
+        if t[:1] == "!" and self.tparam:
+            x = t.lstrip("!").rstrip("[]")
+            if x.isdigit() and int(x) < len(self.tparam[-1]):
+                return self.tparam[-1][int(x)] + t[len(t.rstrip("[]")):]
+        return t
 
     def _yurut(self, n, k, A):
         L, yer, yerel, ist, (_, donus, prm), statik = k
@@ -435,13 +468,13 @@ class NetVm(Vm):
                         self.st[f] = daralt(pop(), M.sig_tip(u_[4], 1)[0])
                     else:
                         if f not in self.st:
-                            self.st[f] = self._kok(u_[3]) if u_[2] == "Microsoft.Win32.Registry" else {"System.String": ""}.get(u_[2]) if u_[3] == "Empty" else self.sifir(M.sig_tip(u_[4], 1)[0])
+                            self.st[f] = self._kok(u_[3]) if u_[2] == "Microsoft.Win32.Registry" else {"System.String": ""}.get(u_[2]) if u_[3] == "Empty" else 1 if f == ("System.BitConverter", "IsLittleEndian") else self.sifir(M.sig_tip(u_[4], 1)[0])
                         push(self.st[f] if ad == "ldsfld" else Ref(lambda f=f: self.st[f], lambda x, f=f: self.st.__setitem__(f, x)))
                 elif ad == "newarr":
                     x = pop()
-                    if x < 0 or x > 5_000_000:
+                    if x < 0 or x > (20_000_000 if self.jtip(d) in ("System.Byte", "System.SByte", "System.Boolean") else 5_000_000):
                         raise Bitti("çok büyük dizi")
-                    t = AD.get(M.jeton_tip(d), M.jeton_tip(d))
+                    t = AD.get(self.jtip(d), self.jtip(d))
                     z = self.sifir(t)
                     y = Dizi([z] * x if not isinstance(z, Nesne) else [Nesne(t) for _ in range(x)])
                     y.tip = t
@@ -464,7 +497,7 @@ class NetVm(Vm):
                     if isinstance(y, int) and self.kip_yaz and 0 <= y < 256:
                         self.dizi_yaz(taban | b, x, y)
                 elif ad == "box":
-                    t = M.jeton_tip(d)
+                    t = self.jtip(d)
                     push(Kutu(AD.get(t, t), pop()))
                 elif ad in ("unbox.any", "unbox"):
                     x = pop()
@@ -474,7 +507,7 @@ class NetVm(Vm):
                     pass
                 elif ad == "isinst":
                     x = pop()
-                    push(x if self.tur_mu(x, M.jeton_tip(d)) else None)
+                    push(x if self.tur_mu(x, self.jtip(d)) else None)
                 elif ad == "throw":
                     o = pop()
                     h = NetHata(getattr(o, "tip", "System.NullReferenceException"))
@@ -484,14 +517,14 @@ class NetVm(Vm):
                 elif ad == "rethrow":
                     raise donecek or NetHata("System.Exception")
                 elif ad == "ldtoken":
-                    push(("jeton", d))
+                    push(("tur", self.jtip(d)) if d >> 24 == 0x1B and M.jeton_tip(d)[:1] == "!" else ("jeton", d))
                 elif ad in ("ldftn", "ldvirtftn"):
                     if ad == "ldvirtftn":
                         pop()
                     push(("yontem", d))
                 elif ad == "initobj":
                     r = pop()
-                    r.koy(self.sifir(AD.get(M.jeton_tip(d), M.jeton_tip(d))))
+                    r.koy(self.sifir(AD.get(self.jtip(d), self.jtip(d))))
                 elif ad.startswith("ldind") or ad == "ldobj":
                     r = pop()
                     push(r.al())
@@ -499,7 +532,7 @@ class NetVm(Vm):
                     x, r = pop(), pop()
                     r.koy(x)
                 elif ad == "sizeof":
-                    push(SARMA.get(AD.get(M.jeton_tip(d), ""), (32,))[0] // 8)
+                    push(SARMA.get(AD.get(self.jtip(d), ""), (32,))[0] // 8)
                 else:
                     raise Bitti(f"desteklenmeyen .NET komutu: {ad}")
             except NetHata as h:
@@ -669,7 +702,21 @@ class NetVm(Vm):
                 no = self.bul_sanal(o, ad, im, no)
             else:
                 self.kur(tip)
-            r = self.cagir(no, ([o] if bu else []) + a) if self.yukle(no) else self.disari(no, a)
+            if j >> 24 == 0x2B:                         # Get<string>(...)
+                x = M.blob(M.T[43][(j & 0xFFFFFF) - 1][1])
+                g, i = [], 2
+                while i < len(x) and len(g) < x[1]:
+                    y, i = M.sig_tip(x, i)
+                    g.append(self.jtip_ad(y))
+                self.tparam.append(g)
+                try:
+                    r = self.cagir(no, ([o] if bu else []) + a) if self.yukle(no) else self.disari(no, a)
+                finally:
+                    self.tparam.pop()
+            else:
+                r = self.cagir(no, ([o] if bu else []) + a) if self.yukle(no) else self.disari(no, a)
+            if donus[:1] == "!":
+                donus = ""
         else:
             if bu and isinstance(o, Nesne) and sanal and o.tip in self.ust:
                 n = self.bul_sanal(o, ad, im, 0)
@@ -681,6 +728,14 @@ class NetVm(Vm):
             r = self.hazir(tip, ad, o, a, p, donus)
         if donus != "void":
             S.append(daralt(r, donus))
+
+    def jtip_ad(self, y):
+        return self.tparam[-1][int(y[1:])] if y[:1] == "!" and y[1:].isdigit() and self.tparam and int(y[1:]) < len(self.tparam[-1]) else y
+
+    def ham_il(self, kod, prm, donus, a):
+        """Program çalışırken üretilen IL (Reflection.Emit, MethodBuilder.CreateMethodBody)"""
+        L = komutlar(kod)
+        return self._yurut(0xFFF, (L, {x[0]: i for i, x in enumerate(L)}, ["object"] * 16, [], (False, donus, prm), True), a)
 
     def disari(self, no, a):
         """DllImport"""

@@ -77,7 +77,7 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 
 | Tür | Yöntemler |
 |---|---|
-| PNG, BMP, TIFF, WEBP | Alt bitler (bütün kanal, bit ve yönler), asal numaralı pikseller, gizli QR ve yazı, saydam bölge, palet, değiştirilmiş yükseklik/genişlik, bozuk başlık ve parçalar, metin parçaları |
+| PNG, BMP, TIFF, WEBP | Alt bitler (bütün kanal, bit ve yönler), asal numaralı pikseller, gizli QR ve yazı, belirli aralıktaki piksellere gizlenmiş resim, saydam bölge, palet, değiştirilmiş yükseklik/genişlik, bozuk başlık ve parçalar, metin parçaları |
 | JPG | Yorum ve EXIF, küçük resim, değiştirilmiş yükseklik, **steghide** (boş parola, dosyadaki kelimeler, rockyou), outguess, jsteg |
 | Renkli kutucuklar | Her karenin renk değerlerini yazıya veya dosyaya çevirir |
 | GIF | Tek karelik gizli görüntü, kare süreleri, kareleri yan yana ve üst üste koyma, yorum |
@@ -86,6 +86,7 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 | Ses | Spektrogram, Mors (ters çevrilmiş de olur), telefon tuşları, alt bitler, iki kanalın farkı, SSTV, telsiz yazısı (PSK31, QPSK31), modem sesi, albüm kapağı, steghide |
 | Video | Tek karelik gizli görüntü, yanıp sönen noktalar (0 ve 1), siyah beyaz noktalardan oluşan videodaki gizli dosya, altyazı, ek dosya, videonun sesi |
 | PDF, Office | Görünmeyen yazı, eski sürüm, ek dosya, içindeki resimler, gizli bilgi |
+| QR kod | Ters renkli, saydam, soluk, bölünmüş. Ortası boyanmış veya köşesi silinmiş olanı kutu kutu okuyup hata düzeltme kodlarıyla tamamlar |
 | Metin | Görünmez karakterler, stegsnow |
 | Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, sonra rockyou |
 | Adı bir işlem olan zip (`12 + 30.zip`) | İşlemin sonucunu parola olarak dener. İç içe yüzlerce zip varsa hepsini sırayla açar |

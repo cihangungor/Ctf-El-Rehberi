@@ -200,6 +200,7 @@ Soruda `n`, `e`, `c` adlı büyük sayılar veya bir anahtar dosyası verilir.
 | Elindeki | Kullan |
 |---|---|
 | `n`, `e`, `c` (veya `p`, `q`, `d`) sayıları | dCode RSA, olmazsa RsaCtfTool |
+| Fazladan bir değer (`p+q`, `p^q`, `C*n + 2*k`) veya Python kodu ve çıktısı | [CodingLens](MyCtfTools/CodingLens/README.md): kodu ve çıktıyı aynı klasöre koy, klasörü ver |
 | Açık anahtar (`BEGIN PUBLIC KEY`) ve şifreli dosya | [FlagLens](MyCtfTools/FlagLens/README.md): ikisini aynı klasöre koy, klasörü ver. Olmazsa RsaCtfTool |
 | Özel anahtar (`BEGIN PRIVATE KEY`) ve Base64 metin | [FlagLens](MyCtfTools/FlagLens/README.md) (yine klasörü ver) veya Devglan |
 | Site sertifikası (`BEGIN CERTIFICATE`, `.crt`) ve büyük bir sayı | Sertifikanın içinde `n` ve `e` vardır. Sayıyı bir `.txt` dosyasına yaz, sertifikayla aynı klasöre koy, FlagLens'e ver |

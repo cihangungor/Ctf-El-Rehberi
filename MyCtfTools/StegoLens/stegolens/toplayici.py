@@ -18,7 +18,7 @@ def guvenli(ad):
 
 
 LINK = re.compile(r"https?://[^\s\"'<>\\]{4,300}")
-BILDIK = re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:w3|adobe|microsoft|purl|openxmlformats|iptc|inkscape|apache|mozilla|gnu|digicert|verisign|symantec|xmlsoap|android|googleapis|gstatic|videolan|ffmpeg|useplus|attribution|gimp|canva|cipa)\.\w+(?:[/:]|$)")
+BILDIK = re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:w3|adobe|microsoft|purl|openxmlformats|iptc|inkscape|apache|mozilla|gnu|digicert|verisign|symantec|xmlsoap|android|googleapis|gstatic|videolan|ffmpeg|useplus|attribution|pdf-tools|cairographics|gimp|canva|cipa)\.\w+(?:[/:]|$)")
 GIZLI = re.compile(r"exiftool|DTMF|QR|barkod|parçası|yorum|Mors|steghide|bitini|bitlerini|spektrogram|OCR")
 
 
@@ -43,6 +43,7 @@ class Toplayici:
         self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
         self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
         self.eksik, self.bilgi = {}, []
+        self.bozuk_qr, self.okunan = [], {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
         self.parcalar = {}                              # tamamlanmamış flag parçaları
         self.bas = time.time()
@@ -230,6 +231,9 @@ class Toplayici:
             if "http" in y:
                 yer, on = self.belgeler.get(str(ad), (str(ad), ()))[:2]
                 self.link(y, yer, tuple(on) + tuple(z))
+            q = self.belgeler.get(str(ad))
+            if q and q[3] and b"\0" not in q[2][:4000] and len(q[2]) < 100_000 and not k and len(self.okunan) < 8:
+                self.okunan.setdefault(y, (q[0], tuple(z)))
         for s in m.ipuclari:
             self.ipuclari.setdefault(s, 1)
         for h, t in m.hashler.items():
@@ -284,6 +288,8 @@ class Toplayici:
         yer, on, asil, dosya, v = self._tarif(b.yer_adi or b.dosya)
         if b.guven == "olasi" and yazdirilabilir(v[:5000]) < 0.9 and b.zincir:
             return                                      # ikili gürültüden tahminle çıkanlar
+        if b.guven == "olasi" and not asil and any("Büyük harf = 1" in z for z in b.zincir or ()):
+            return                                      # program yazılarındaki rastlantı
         g = b.flag.split("{", 1)[-1][:-1]
         if b.guven == "olasi" and b.zincir and (not re.fullmatch(r"[\w!?@.\- ]+", g) or govde_puani(g) < 0.4):
             return
@@ -324,7 +330,11 @@ class Toplayici:
     def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam, durum=None):
         """rapor.txt yazar, ekrana özet basar. durum(): flag yoksa nerede kalındığı ve sıradaki adım"""
         k, o = self.ayir()
-        dr = durum() if durum and not k else None
+        try:
+            dr = durum() if durum and not k else None
+        except Exception as h:                          # kutu yazılamasa da rapor kaybolmasın
+            dr = None
+            self.not_al(f"Sıradaki adım kutusu hazırlanamadı ({type(h).__name__})")
         ocr = [b for b in o if b.kontrol] if not k else []
         o = [b for b in o if b not in ocr]
         self.yazilari_kaydet()
@@ -338,6 +348,8 @@ class Toplayici:
         c += [] if k else ["Yok.", ""]
         if dr:
             c += baslik(dr.baslik()) + [s[2:] for s in dr.satirlar()] + [""]
+        if self.okunan and not k:
+            c += baslik("ÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir)") + [f"- {' '.join(y.split())}   <- {ad}: {fr.islem(z)}" for y, (ad, z) in self.okunan.items()] + [""]
         if ocr:
             c += baslik("RESİMDEN OKUYABİLDİĞİM KADARI (harfler yanlış veya eksik olabilir, resme bakıp düzelt)")
             for b in ocr[:20]:
@@ -373,6 +385,10 @@ class Toplayici:
             print("\n".join(dr.satirlar()))
         else:
             print(boya("1;33", "Flag bulunamadı."))
+        if self.okunan and not k:
+            print("\nÇÖZÜLEN YAZILAR (flag değil ama ipucu olabilir):")
+            for y, (ad, z) in self.okunan.items():
+                print(f"  {' '.join(y.split())[:600]}   <- {ad}: {fr.islem(z)[:90]}")
         if ocr:
             print("\nRESİMDEN OKUYABİLDİĞİM KADARI (harfler yanlış veya eksik olabilir, resme bakıp düzelt):")
             for b in ocr[:3]:

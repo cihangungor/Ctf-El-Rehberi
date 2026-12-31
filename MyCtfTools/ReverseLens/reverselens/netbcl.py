@@ -166,6 +166,8 @@ def yeni(vm, tip, a, p):
     elif kisa in ("MemoryStream",):
         o.x = bytearray(ba(a[0]) if a and isinstance(a[0], list) else b"")
         o.d["k"] = 0
+        if a and isinstance(a[0], Dizi):
+            o.d["asil"] = a[0]                          # new MemoryStream(dizi): yazılanlar dizinin kendisine gider
     elif kisa in ("CryptoStream",):
         o.d.update(alt=a[0], don=a[1], kip=a[2])
         o.x = bytearray()
@@ -305,11 +307,59 @@ def esit(vm, a, b, ad="karşılaştırma"):
     return a is b or a is None and b is None
 
 
+def _tur_adi(vm, x):
+    """System.Type nesnesi → tür adı"""
+    from .netvm import AD
+    x = x.x if isinstance(x, Nesne) else x
+    if isinstance(x, tuple) and len(x) == 2:
+        t = x[1] if x[0] == "tur" else vm.M.jeton_tip(x[1])
+        return AD.get(t, t)
+    return "object"
+
+
 def cagir(vm, tip, ad, o, a, p, donus):
     s = vm.s
     k = tip.split("<")[0].split("`")[0]
     kisa = k.rsplit(".", 1)[-1].split("/")[-1]
     yer = s.yer
+    # ---------------- derleme (assembly), çalışırken üretilen kod
+    if ad in ("GetExecutingAssembly", "GetCallingAssembly", "GetEntryAssembly") and (kisa == "Assembly"):
+        return vm.__dict__.setdefault("_derleme", Nesne("System.Reflection.Assembly"))
+    if ad in ("DefineDynamicAssembly", "DefineDynamicModule", "DefineType"):
+        n = Nesne("System.Reflection.Emit." + {"DefineType": "TypeBuilder"}.get(ad, "ModuleBuilder"))
+        n.d["yontem"] = {}
+        return n
+    if ad == "DefineMethod" and isinstance(o, Nesne):
+        n = Nesne("System.Reflection.Emit.MethodBuilder")
+        t = lambda x: _tur_adi(vm, x)
+        n.d.update(donus=t(a[2]) if len(a) > 2 else "void", prm=[t(x) for x in (a[3] or [])] if len(a) > 3 and isinstance(a[3], list) else [], kod=b"")
+        o.d.setdefault("yontem", {})[a[0]] = n
+        return n
+    if ad == "CreateMethodBody" and isinstance(o, Nesne):
+        o.d["kod"] = ba(a[0])[:a[1]]
+        s.olay.append(("çalışırken kod üretme", f"IL: {o.d['kod'].hex()[:200]}"))
+        return None
+    if ad in ("CreateType", "CreateTypeInfo") and isinstance(o, Nesne) and "yontem" in o.d:
+        return o
+    if ad == "CreateInstance" and kisa == "Activator" and a and isinstance(a[0], Nesne) and "yontem" in a[0].d:
+        return a[0]
+    if ad in ("InvokeMember", "GetMethod") and isinstance(o, Nesne) and "yontem" in o.d:
+        n = o.d["yontem"].get(a[0])
+        if n is None or ad == "GetMethod":
+            return n
+        g = next((x for x in a[::-1] if isinstance(x, Dizi)), [])
+        return vm.ham_il(n.d["kod"], n.d["prm"], n.d["donus"], [x.x if isinstance(x, Kutu) else x for x in g])
+    if ad == "Invoke" and isinstance(o, Nesne) and "kod" in o.d and "prm" in o.d:
+        return vm.ham_il(o.d["kod"], o.d["prm"], o.d["donus"], [x.x if isinstance(x, Kutu) else x for x in (a[-1] or [])])
+    if ad == "GetElementType" and isinstance(o, Nesne):
+        t = _tur_adi(vm, o)
+        return Nesne("System.Type", ("tur", t[:-2] if t.endswith("[]") else t))
+    if ad == "CreateInstance" and kisa == "Array":
+        t = _tur_adi(vm, a[0])
+        z = vm.sifir(t)
+        y = Dizi([z] * min(max(a[1], 0), 5_000_000))
+        y.tip = t
+        return y
     # ---------------- programa gömülü kaynaklar
     K = getattr(vm, "kaynaklar", None) or {}
     if ad == "GetManifestResourceStream" and a and isinstance(a[-1], str):
@@ -466,8 +516,15 @@ def cagir(vm, tip, ad, o, a, p, donus):
         return _dizi(vm, ad, o, a, yer)
     if kisa == "Buffer" and ad == "BlockCopy":
         x, i, y, j, n = a
-        v = ba(x)[i:i + n] if x.tip == "byte" and y.tip == "byte" else b""
-        y[j:j + len(v)] = list(v)
+        if x.tip == "byte" and y.tip == "byte":
+            v = ba(x)[i:i + n]
+            y[j:j + len(v)] = list(v)
+        else:                                           # farklı türde diziler arasında bayt bayt kopya
+            boy = lambda t: SARMA[t][0] // 8 if t in SARMA else 8 if t == "double" else 4
+            hb = lambda d: b"".join(struct.pack({"double": "<d", "float": "<f"}[d.tip], q) if d.tip in ("double", "float") else (int(q) & (1 << 8 * boy(d.tip)) - 1).to_bytes(boy(d.tip), "little") for q in d)
+            v, w, b = hb(x), bytearray(hb(y)), boy(y.tip)
+            w[j:j + n] = v[i:i + n]
+            y[:] = [struct.unpack("<d" if b == 8 else "<f", w[q:q + b])[0] if y.tip in ("double", "float") else daralt(int.from_bytes(w[q:q + b], "little"), y.tip) for q in range(0, len(y) * b, b)]
         return None
     if kisa in ("Enumerable", "ParallelEnumerable"):
         return _linq(vm, ad, a, yer, donus)
@@ -645,7 +702,7 @@ def cagir(vm, tip, ad, o, a, p, donus):
     if ad == "GetHashCode":
         return hash(o) & 0x7FFFFFFF if isinstance(o, (int, str)) else 1
     if ad == "GetType" or ad == "GetTypeFromHandle":
-        return Nesne("System.Type", o)
+        return Nesne("System.Type", a[0] if ad == "GetTypeFromHandle" and a else o)
     if isinstance(o, Nesne) and "mesaj" in o.d:
         return {"get_Message": o.d["mesaj"], "get_StackTrace": "", "get_InnerException": None}.get(ad)
     if ad == ".ctor":
@@ -1177,7 +1234,17 @@ def _akis(vm, o, ad, a, p, yer):
             _bosalt(vm, t)
         return None
     if ad in ("Write", "WriteByte"):
-        s.x += ba(a[0])[a[1]:a[1] + a[2]] if ad == "Write" else bytes([a[0] & 255])
+        v = ba(a[0])[a[1]:a[1] + a[2]] if ad == "Write" else bytes([a[0] & 255])
+        z = s.d.get("asil")
+        if z is None:
+            s.x += v
+            return None
+        k = s.d.get("k", 0)
+        if k + len(v) > len(z):
+            vm.hata("System.NotSupportedException", "Memory stream is not expandable.")
+        s.x[k:k + len(v)] = v
+        z[k:k + len(v)] = list(v)
+        s.d["k"] = k + len(v)
         return None
     if ad in ("FlushFinalBlock", "Close", "Dispose"):
         if s.tip.endswith("CryptoStream") and s.d["kip"] == 1:

@@ -355,6 +355,17 @@ def coz(yazi, derin=False):
                 if k * k == n:
                     phi, nasil = k * (k - 1), "n bir sayının karesi"
             if not p and not phi:
+                for u in range(3, 12):                  # n = p^3 gibi
+                    k = kok(n, u)
+                    if k > 3 and k ** u == n:
+                        phi, nasil = k ** (u - 1) * (k - 1), f"n bir sayının {u}. kuvveti"
+                        break
+            if not p and not phi and re.search(r"\bp\b[^\n=:]*[-+^&|*][^\n=:]*\bq\b", yazi):
+                from .denklem import ipucundan
+                r = ipucundan(n, yazi)
+                if r:
+                    p, nasil = r
+            if not p and not phi:
                 for ad, f in (("n küçük bir çarpana bölünüyor", _kucuk_carpan), ("p ve q birbirine çok yakın (Fermat)", _fermat), ("p-1 küçük çarpanlardan oluşuyor (Pollard p-1)", _p_eksi_1), ("n küçük, çarpanlarına ayrıldı", _rho), ("n'nin kısa bir asal çarpanı var (ECM)", _ecm)):
                     if f is _rho and n.bit_length() > (110 if derin else 90):
                         continue

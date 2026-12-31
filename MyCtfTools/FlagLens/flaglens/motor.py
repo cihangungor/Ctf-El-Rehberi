@@ -1070,6 +1070,12 @@ class Motor:
         son = time.time() + (40 if self.derin else 12)
         d = [(v, Is(b"", (), Yer(str(a)), None, v[:120])) for a, v in list(self.veriler.items())[:300] if 80 <= len(v) <= 200_000 and metin_mi(v)]
         d += [(v, Is(b"", j.zincir, j.dosya, j.satir, j.girdi)) for v, j in list(self.yazilar.items())[:200] if len(v) >= 80]
+        for v, j in d[:100]:
+            r = E.parcali_sezar(v.decode("utf-8", "replace")) if len(v) <= 20_000 else None
+            if r:
+                ad = f"Her cümle ayrı miktarda kaydırılmış (Sezar): {', '.join(str(x).split(',')[0] for x in r[0][:8])}"
+                self.bak(r[1].encode(), j, j.zincir + (ad,), v[:120])
+                self.okunanlar.setdefault(r[1][:3000], (j.dosya, j.satir, j.zincir + (ad,)))
         for v, j in d:
             y = v.decode("utf-8", "replace")
             if (j.dosya, j.girdi) in self.cozulen or not j.zincir and any(b.guven == "kesin" and b.dosya == j.dosya for b in self.flagler.values()):

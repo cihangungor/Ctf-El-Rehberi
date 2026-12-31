@@ -215,6 +215,8 @@
 | `209_yapisik_base64.txt` | `STMCTF{yazi_yapismis_base64}` | Base64'ün başına başka yazı yapışmış: onu at → Base64 → Base64 |
 | `210_kayan_bitler.txt` | `STMCTF{geriye_sardim}` | Her turda 1. ve 15. bit XOR'lanıp sona eklenmiş: geri sar |
 | `211_rsa_anahtar_dosyasi.zip` | `STMCTF{211_rsa_anahtar_dosyasi}` | RSA: açık anahtar ve şifreli dosya. p ve q birbirine çok yakın (Fermat) |
+| `212_iki_kelime.txt` | `STMCTF{cay_ve_simit}` | `CAY` = 0, `SIMIT` = 1 → İkilik (binary) |
+| `213_rsa_p_arti_q.txt` | `STMCTF{p_arti_q_verildi}` | RSA: p + q verilmiş, p ve q bundan bulunur |
 
 ## İngilizce örnekler (`yabanci/`)
 

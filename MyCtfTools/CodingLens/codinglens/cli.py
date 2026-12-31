@@ -103,12 +103,17 @@ def tara(mod, arg):
         c = toplayicidan(m.t) + [x for x in adaylar(m, f"{klasor}/inceleme.txt") if x.sira < YOL + 0.6]
         son, cik, elle = (list(b.get(x, {})) for x in ("FONKSİYONUN SONUCU", "PROGRAMIN ÇIKTISI", "ELLE DEVAM ET"))
         sifre = "Kodun ürettiği şifreli çıktı ayrı bir dosyada verildiyse kodla aynı klasöre koy, klasörü ver"
+        kod = "\n".join(x.v[:200_000].decode("utf-8", "replace") for x, _ in m.kaynaklar)
+        if re.search(r"\b(?:EllipticCurve|PolynomialRing|GF|Zmod|Integers|matrix)\s*\(", kod) or any((x.ad or x.yer).endswith(".sage") for x, _ in m.kaynaklar):
+            c.append(Durum(YOL + 0.2, "Kodun SageMath ile yazıldığını gördüm (eliptik eğri, cebir)", "Araç SageMath çalıştırmaz, bu sorular matematik zayıflığı bulmayı ister", "Kodu ve sayıları internet varsa sagecell.sagemath.org sayfasında dene", "Kodda sabit yazılmış veya eksik verilmiş değerlere bak: eğrinin noktaları biliniyorsa p ve b hesaplanabilir", "Yazdırılmadan önce değiştirilen değer var mı (n += ... gibi)? Önce onu geri al" if re.search(r"(?m)^\s*\w+\s*[-+^*]=", kod) else "", uzun=False))
         if ca and son and "çağrılamadı" not in son[0]:
             c.append(Durum(SON - 0.5, "Fonksiyonu verdiğin değerle çalıştırdım: " + son[0], "Soru flag değil bir sonuç istiyor", "Bu sonucu yarışmanın istediği biçimde kendin yaz"))
         if any(x.startswith("Kod derlenmedi") for x in elle):
             c.append(Durum(YOL + 0.2, "Kodu derlemeyi ve hatalarını düzeltmeyi denedim", "Kod hâlâ derlenmiyor", f"Derleyicinin hata iletisi ELLE DEVAM ET bölümünde: {r}", "İletide yazan satırdan başlayarak kodu elle düzelt, sonra aracı yeniden çalıştır"))
         elif any("Program bitmiyor" in x for x in cik):
             c.append(Durum(YOL + 0.3, "Kodu sanal ortamda çalıştırdım", "Program bitmiyor: sonsuz döngü var, düzeltmesini bulamadım", "Döngünün sayacına bak: artırılıyor mu, bitiş koşulu doğru mu?", "Kodu düzeltip aracı yeniden çalıştır"))
+        elif cik and all(x.startswith(("Program hatayla durdu", "TypeError", "NameError", "ModuleNotFound", "ImportError", "AttributeError", "ValueError", "SyntaxError")) for x in cik):
+            c.append(Durum(YOL + 0.5, "Kodu okudum ve çalıştırmayı denedim", "Kod eksik bir dosya veya değer yüzünden duruyor (secret gibi). Şifrelemeyi de kendim geri çeviremedim", sifre, f"Kodun ne yaptığını oku, kullandığı şifreleme adını Crypto.md'de ara. Rapor: {r}"))
         elif cik:
             c.append(Durum(YOL + 0.5, "Kodu sanal ortamda çalıştırdım, çıktısını rapora yazdım", "Çıktıda flag biçiminde bir yazı yok", f"Soru programın çıktısını istiyorsa cevap PROGRAMIN ÇIKTISI bölümünde: {r}", sifre))
         elif m.kaynaklar and not elle:

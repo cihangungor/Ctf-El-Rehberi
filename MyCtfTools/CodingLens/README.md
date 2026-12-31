@@ -71,6 +71,7 @@ Düzeltilmiş kod: `codinglens_sonuc/duzeltilen_kod.py` (veya `.c`, `.java`). Ha
 | XOR, toplama, karıştırma, tablo, matris, Base64, hex | Kodu defalarca yürütür, hangi harfin sonucun neresini değiştirdiğine bakar |
 | Feistel, TEA, XTEA, döndür-XOR-topla, S-kutusu, `bytes_to_long` | Her işlemi kaydeder, sonuçtan başa doğru geri gider |
 | Her harf ayrı bir heceye veya kelimeye dönüşüyor | Harf tablosunu çıkarır, şifreli metni hecelere böler |
+| RSA kodu fazladan bir değer yazdırıyor (`p+q`, `p^q`, `C*n + 2*k`) | Koddaki denklemi çözüp `p`, `q` veya `e` değerini bulur |
 | Flag ikiye bölünüp iki sayı çarpılmış (`bas * son`) | Sayıyı çarpanlarına ayırıp iki parçayı bulur |
 | Anahtar verilmemiş veya rastgele üretilmiş (en fazla 16 bayt) | Flag'in bilinen başından (`stmctf{`) anahtarı da çözer |
 
@@ -101,7 +102,7 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 
 ## Denemen için
 
-`examples/` klasöründe denenmiş 18 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+`examples/` klasöründe denenmiş 19 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 
 ```bash
 codinglens quick examples/01_python_hatali stmctf

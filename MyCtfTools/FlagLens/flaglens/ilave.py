@@ -170,6 +170,33 @@ def okunur(yazi):
     return max(sum(x in IKILILER for x in c), sum(x in INGILIZCE for x in c)) / len(c)
 
 
+def parcali_sezar(yazi):
+    """Her cümlesi ayrı miktarda kaydırılmış metin: '3 Dudvwlu... 15 Gthxb...' → (miktarlar, çözülmüş metin)"""
+    from .sifreler import HARF_T
+    if not 60 <= len(yazi) <= 20_000 or okunur(yazi) > 0.6:
+        return None
+    for desen, on in ((r"(?<![\w:.,])(\d{1,2})(?=\s+[A-Za-z])", True), (r"(?<=[.!?])\s+|\n+", False)):
+        p = re.split(desen, yazi)
+        q = list(zip([None] + p[1::2], p[0::2])) if on else [(None, x) for x in p]
+        c, k, iyi, top = [], [], 0, 0
+        for no, x in q:
+            n = sum(h.isascii() and h.isalpha() for h in x)
+            if n < 12:
+                c.append((no or "") + x)
+                continue
+            b = x.encode("utf-8", "replace")
+            en = max((okunur(b.translate(t).decode("utf-8", "replace")), a) for a, t in enumerate(t for _, t in HARF_T[:25]))
+            duz = okunur(x)
+            y, ad = (x, 0) if duz >= en[0] else (b.translate(HARF_T[en[1]][1]).decode("utf-8", "replace"), HARF_T[en[1]][0])
+            iyi += max(en[0], duz) >= 0.6
+            top += 1
+            k.append(ad)
+            c.append((no or "") + y)
+        if top >= 2 and iyi == top and len({a for a in k if a}) >= 2:
+            return k, " ".join(x.strip() for x in c if x.strip())
+    return None
+
+
 BITLER = re.compile(rb"(?<![01])[01]{96,40000}(?![01])")
 
 

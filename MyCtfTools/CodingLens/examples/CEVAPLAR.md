@@ -22,3 +22,4 @@
 | `codinglens quick examples/16_assembly_fonksiyon/test.S 'asm1(0x2e0)' stmctf` | `0x2ce` | Flag yok. Soru: `asm1(0x2e0)` ne döndürür? |
 | `codinglens quick examples/17_hece_sifresi stmctf` | `stmctf{harfler_heceye_donustu_42}` | Her harf bir heceye dönüşüyor, `sifreli.txt` hecelere bölünür |
 | `codinglens quick examples/18_carpilmis_flag stmctf` | `STMCTF{iki_parca_carpildi_1}` | Flag ikiye bölünüp iki sayı çarpılmış, `cikti.txt` çarpanlarına ayrılır |
+| `codinglens quick examples/19_rsa_ek_bilgi stmctf` | `STMCTF{denklemden_asallar_bulundu}` | Kodun yazdırdığı ek değerlerden (`x*x + y*y`, `r*N + 3*k`) asal sayılar ve anahtar bulunur |

@@ -64,6 +64,7 @@
 | `png_yukseklik_crc.png` | `STMCTF{png_yukseklik_crc}` | PNG'nin gerçek boyutunu geri getir (640x420 yazıyordu, doğrusu 640x540)  →  Şuna bak: kırmızı kanalın 1. biti (düzlem 0)  →  Resimdeki yazıyı oku (OCR) |
 | `png_ztxt.png` | `STMCTF{png_ztxt}` | EXIF bilgisi: Note (exiftool) |
 | `qr_acik.png` | `STMCTF{qr_acik}` | QR kodu oku |
+| `qr_boyali.png` | `STMCTF{qr_boyali}` | QR kodun kutularını tek tek oku, boyanmış kutuları hata düzeltme kodlarıyla tamamla |
 | `qr_alfa.png` | `STMCTF{qr_alfa}` | Şuna bak: saydamlık (alfa) kanalı  →  QR kodu oku |
 | `qr_mavi_bit.png` | `STMCTF{qr_mavi_bit}` | Şuna bak: mavi kanalın 1. biti (düzlem 0)  →  QR kodu oku |
 | `qr_soluk.png` | `STMCTF{qr_soluk}` | Şuna bak: zemin rengine çok yakın renkle yazılanlar  →  QR kodu oku |
@@ -71,6 +72,7 @@
 | `renkli_kutucuklar.png` | `STMCTF{renkli_kutucuklar}` | Resimdeki 8x3 kutucuğun RGB değerlerini sırayla yaz (soldan sağa) |
 | `resim_base64.txt` | `STMCTF{resim_base64}` | Alt alta satırları birleştir  →  Base64  →  QR kodu oku |
 | `seffaf_yazi.png` | `STMCTF{seffaf_yazi}` | Resimdeki yazıyı oku (OCR) |
+| `seyrek_piksel.png` | `STMCTF{seyrek_piksel}` | Her 4. sütun ve 5. satırdaki pikseller ayrı bir resim  →  Yazıyı gözünle oku |
 | `ses_kanal_farki.wav` | `STMCTF{ses_kanal_farki}` | Şuna bak: spektrogram, iki kanalın farkı  →  Resimdeki yazıyı oku (OCR) |
 | `ses_lsb.wav` | `STMCTF{ses_lsb}` | Ses LSB: 1. bit, bütün kanallar, msb |
 | `ses_lsb_sag.wav` | `STMCTF{ses_lsb_sag}` | Ses LSB: 1. bit, 2. kanal, msb |

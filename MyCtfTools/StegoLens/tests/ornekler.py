@@ -224,6 +224,18 @@ def uret():
     b = io.BytesIO()
     Image.fromarray(lsb(A, n("bmp_lsb") + b"\0")).save(b, "BMP")
     ekle("bmp_lsb", "bmp", b.getvalue())
+    import qrcode
+    q = qrcode.QRCode(error_correction=2, border=3, box_size=10)
+    q.add_data(n("qr_boyali").decode())
+    q.make()
+    im = q.make_image().convert("RGB")
+    k = int((3 + len(q.modules) / 2) * 10) - 70
+    im.paste((220, 60, 60), (k, k, k + 140, k + 140))
+    ekle("qr_boyali", "png", png(np.asarray(im)))
+    yy, xx = np.mgrid[:600, :880]
+    b = np.stack([120 + 70 * np.sin(xx / 97 + yy / 61), 110 + 60 * np.cos(yy / 83), 140 + 50 * np.sin((xx + yy) / 120)], 2) + np.random.default_rng(4).normal(0, 2, (600, 880, 3))
+    b[::5, ::4] = np.asarray(yazi(n("seyrek_piksel").decode(), 220, 120, 16, 235, 10))[:, :, None]
+    ekle("seyrek_piksel", "png", png(np.clip(b, 0, 255).astype(np.uint8)))
     b = io.BytesIO()
     yazi(n("bmp_genislik").decode(), 620, 200, 42, 255, 0).save(b, "BMP")
     b = bytearray(b.getvalue())

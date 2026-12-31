@@ -194,6 +194,8 @@ Bu örnekte parola `elma2026`. Butonlu bir programsa `button1_Click` gibi fonksi
 3. Sağ alttaki `Compile` düğmesine bas.
 4. `File > Save Module` ile **yeni bir adla** kaydet ve sanal makinede çalıştır. Yanlış parola yazsan da doğru sayılır.
 
+**Kod okunmuyor mu?** Fonksiyonların içi boş veya hatalıysa program ConfuserEx gibi bir araçla korunmuştur. [ReverseLens](MyCtfTools/ReverseLens/README.md)'e ver: `reverselens quick challenge.exe stmctf`. Korumayı açabilirse okunabilir hali `reverselens_sonuc/cikan_dosyalar/` klasöründedir, onu dnSpy ile aç.
+
 ### 4.2. Python programı
 
 DIE `PyInstaller` gösterdiyse program aslında Python'dur. İki adımda kaynak koda ulaşırsın. Linux'taki Python programlarında da aynı yol izlenir.

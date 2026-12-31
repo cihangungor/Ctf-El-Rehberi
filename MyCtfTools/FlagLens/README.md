@@ -140,7 +140,7 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 | Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
 | XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
-| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, verilen p, q veya d |
+| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, n = p³, verilen p, q, d, `p+q` veya `p^q` |
 | RSA dosyaları | Anahtar (`.pem`, `.pub`), site sertifikası (`.crt`) veya özel anahtar ile şifreli dosyayı (`flag.enc`) aynı klasöre koy, klasörü ver. İkisini kendisi eşleştirir |
 | Shamir | Sır birkaç paya (share) bölünmüşse yeterli pay varsa birleştirir |
 | İki benzer metin | Aradaki farklı harfler |

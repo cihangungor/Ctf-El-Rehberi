@@ -368,7 +368,7 @@ def apk_dosyalar(m, i, z):
             c = [x for x in c if len(x) >= 4 and not OLAGAN_A.match(x) and re.search(r"[^\w.]|\d", x)]
             if c:
                 m.metin("\n".join(c), i, f"APK'daki {a} yazıları", sozcuk=False)
-    from stegolens import resim
+    from stegolens import resim, yapi
     p = resim.parcali(m, i, z.read, [u.filename for u in al])
     al = [u for u in al if u.filename not in p]
     r = [] if not m.derin and m.t.ayir()[0] else sorted(res.values(), key=lambda u: -u.file_size)    # flag bulunduysa resimlerle uğraşma
@@ -381,7 +381,8 @@ def apk_dosyalar(m, i, z):
         except (RuntimeError, zipfile.BadZipFile, NotImplementedError, OSError):
             continue
         if len(d) >= 4:
-            m.dosya(d, i, f"APK içindeki {u.filename}", ad=u.filename)
+            bozuk = re.search(r"(?i)\.(?:png|jpe?g|gif|bmp|webp|zip|pdf|mp3|wav)$", u.filename) and yapi.tur(d) is None     # başlığı bozulmuş: önce ona bak
+            m.dosya(d, i, f"APK içindeki {u.filename}", ad=u.filename, onarim=bool(bozuk))
 
 
 BOY = [1, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 5, 2, 2, 3, 2, 1, 1, 2, 2, 1, 2, 2, 3, 3, 3, 1, 1, 2, 3, 3, 3] + [2] * 17 + [1] * 6 + [2] * 42 + [3] * 5 + [1] + [3] * 5 + [1] * 23 + [2] * 32 + [1] * 32 + [2] * 19 + [1] * 23 + [4, 4, 3, 3, 2, 2]

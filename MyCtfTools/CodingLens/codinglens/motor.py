@@ -103,6 +103,8 @@ class Motor(rm.Motor):
                 betik.temizle(self, i, i.v, t)
                 betik.sayi_listeleri(self, i, i.v)
                 return
+        if t == "py" and re.search(r"\bpow\s*\(|\*\*", s) and self.denklemler(i, s):
+            return
         self.fonksiyonlar(q, t, s)
         for c in self.cagri:
             self.cagir(q, D, s, t, c)
@@ -153,8 +155,29 @@ class Motor(rm.Motor):
         if not self.kesin_var() and self.vakit() and not self.cozulen:
             self.mantik_duzelt(i, D, q, s, t, y)
         if not self.kesin_var():
+            if t in ("c", "cpp") and not hd:            # şifreleme değil de pwn sorusunun kaynağı olabilir
+                from reverselens import pwn
+                pwn.kaynak(self, i, s.encode("utf-8", "replace"))
             betik.temizle(self, i, s.encode("utf-8", "replace"), t)
             betik.sayi_listeleri(self, i, s.encode("utf-8", "replace"))
+
+    def denklemler(self, i, s):
+        """RSA: yazdırılan ek değerlerden (p+q, C*n + 2*k...) anahtarı bul"""
+        from flaglens import denklem
+        y = "\n".join(v.decode("utf-8", "replace") for _, v in self.digerleri if len(v) < 300_000 and b"\0" not in v[:4000])
+        y += "\n" + "\n".join(re.findall(r"(?m)#\s?(.*)$", s)) + "\n" + "\n".join(x for z in re.findall(r"\"\"\"([\s\S]*?)\"\"\"|\'\'\'([\s\S]*?)\'\'\'", s) for x in z)
+        try:
+            r = denklem.coz(s, y)
+        except Exception as h:
+            self.not_al(f"{i.kisa()}: denklem çözücü yarıda kaldı ({type(h).__name__})")
+            return False
+        for ad, m, nas in r:
+            self.kr.ekle("ŞİFRELEME", f"{ad} = {m.decode('utf-8', 'replace')}   ({nas})")
+            self.metin(m, i, nas)
+        if len(r) > 1 and not any(self.b.desen.search(m) for _, m, _ in r):
+            self.metin(b"".join(m for _, m, _ in r), i, *dict.fromkeys(n for *_, n in r), "parçaları birleştir")
+        self.cozulen = self.cozulen or bool(r)
+        return any(self.b.desen.search(x) for x in [m for _, m, _ in r] + [b"".join(m for _, m, _ in r)])
 
     def _kos(self, q, sure=None, **ek):
         try:

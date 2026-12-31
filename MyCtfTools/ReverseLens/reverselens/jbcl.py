@@ -12,6 +12,25 @@ from .netvm import I8, Dizi, Kutu, Nesne, w32, w64
 from .sanal import Bitti
 
 
+def anahtar_kaynagi(vm, k):
+    """Anahtar, yazdığımız girdiden nasıl üretilmiş?"""
+    g = [x for x in vm.kutular.values() if isinstance(x, str)] + bytes(vm.girdi).decode("utf-8", "replace").split("\n")
+    for x in dict.fromkeys(g):
+        b = x.encode("utf-8", "replace")
+        if len(b) < 3:
+            continue
+        if b == k:
+            return " (yazdığın metin)"
+        if len(k) % len(b) == 0 and b * (len(k) // len(b)) == k:
+            return f" (yazdığın metnin {len(k) // len(b)} kez tekrarı)"
+        if b.ljust(len(k), b"\0") == k:
+            return " (yazdığın metin, sonu 0 ile doldurulmuş)"
+        for a in ("md5", "sha256", "sha1"):
+            if hashlib.new(a, b).digest()[:len(k)] == k:
+                return f" (yazdığın metnin {a.upper()} özeti)"
+    return ""
+
+
 def yz(vm, x, t=""):
     """toString"""
     if isinstance(x, Kutu):
@@ -369,6 +388,8 @@ def _cagir(vm, c, u, o, a, q, dn):
             return None
         if u in ("doFinal", "update"):
             v = bayt_(a[0]) if a else b""
+            if v and len(v) <= 4096 and len(s.olay) < 400 and o.d["k"]:
+                s.olay.append(("şifre çözme" if o.d["coz"] else "şifreleme", f"{o.d['alg']}/{o.d['kip']}, anahtar {len(o.d['k'])} bayt{anahtar_kaynagi(vm, o.d['k'])}" + (f", IV (hex) {o.d['iv'].hex()}" if o.d["iv"] else "") + (f", veri (Base64) {base64.b64encode(v).decode()}" if o.d["coz"] else "")))
             try:
                 y = sifre.rc4(o.d["k"], v) if o.d["alg"] in ("RC4", "ARCFOUR") else sifre.blok(o.d["alg"], o.d["kip"].replace("8", ""), o.d["k"], o.d["iv"], v, o.d["coz"], o.d["dolgu"], 128)
             except (ValueError, KeyError) as h:

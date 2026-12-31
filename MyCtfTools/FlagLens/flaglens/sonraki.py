@@ -3,6 +3,8 @@ import os
 import re
 import textwrap
 
+from .bicim import sahte
+
 SON, YOL, YOK = 1, 2, 3
 BASLIK = {SON: "SON ADIM SENDE", YOL: "YOL BULUNDU, BURADAN SONRASI SENDE", YOK: "ÇÖZEMEDİM, KESİN BİR İZ YOK"}
 RESIM = re.compile(r"(?i)\.(?:png|jpe?g|gif|bmp|webp|tiff?)$")
@@ -96,12 +98,27 @@ def sec(adaylar, eksik=(), deep="", bicim=True):
     return d
 
 
+CUZDAN = re.compile(rb"(?<![0-9A-Za-z])0x(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{40})(?![0-9A-Za-z])")
+
+
+def cuzdan(yazilar):
+    """Metinde Ethereum adresi veya işlemi: devamı blok zincirinde olabilir"""
+    for v in yazilar:
+        m = CUZDAN.search(v)
+        if m and re.search(rb"(?i)ethereum|sepolia|goerli|holesky|etherscan|wallet|c\xc3\xbczdan|cuzdan|ba\xc4\x9f\xc4\xb1\xc5\x9f|donat|blockchain|\beth\b", v):
+            ag = re.search(rb"(?i)sepolia|goerli|holesky", v)
+            yer = f"{ag.group(0).decode().lower()}.etherscan.io" if ag else "etherscan.io"
+            a = m.group(0).decode()
+            return [Durum(YOL + 0.12, f"Yazıda bir Ethereum {'işlemi' if len(a) > 50 else 'adresi'} buldum: {a}", "Sorunun devamı blok zincirinde, araç internete bağlanmaz", f"Adresi burada ara: `https://{yer}/{'tx' if len(a) > 50 else 'address'}/{a}`", "İşlemleri tek tek aç: Input Data > Click to show more > View Input As > UTF-8", "Blockchain.md, 5. bölüm", uzun=False)]
+    return []
+
+
 def toplayicidan(t, notlar=True):
     """StegoLens ailesinin ortak bulgularından adaylar (t: Toplayici)"""
     c = []
     o = [b for b in t.flagler.values() if b.guven == "olasi"]
     gz = [x[1:] for x in sorted(t.gozle, key=lambda x: -x[0])]
-    ocr = [b for b in o if b.kontrol]
+    ocr = [b for b in o if b.kontrol and not sahte(b.flag)]
     if ocr:
         y = gz[0][0] if gz else ocr[0].dosya
         c.append(Durum(SON + 0.1, "Resimde flag'e benzeyen bir yazı buldum", "Harfleri kesin okuyamadım, karıştırmış veya eksik okumuş olabilirim", f"Şu resmi aç, flag'i gözünle oku ve kendin yaz: `{y}`", f"Yazı net değilse aynı resmin diğer hallerine bak: {t.klasor}/gozle_bak/"))
@@ -117,13 +134,23 @@ def toplayicidan(t, notlar=True):
         if len(y) >= 6 and y.isprintable() and "\ufffd" not in y and len(set(y)) >= 5 and not y.startswith(("http://", "https://")):
             c.append(Durum(YOL + 0.05, f"Gizli bir yazı buldum ({z[-1]}): {y[:160]}", "Bu yazı verdiğin flag biçiminde değil", "Yazıyı oku: cevabın kendisi, bir parola veya sıradaki ipucu olabilir. Flag formatını doğru yazdığını da kontrol et", f"Şifreli görünüyorsa sor: `flaglens identify '{y[:120]}'`" if "'" not in y else "Şifreli görünüyorsa flaglens identify ile sor"))
             break
+    if getattr(t, "bozuk_qr", None):
+        c.append(Durum(SON + 0.25, "Resimde bozuk veya süslenmiş bir QR kod buldum", "Kutuların bir kısmı okunmuyor, hata düzeltmesi yetmedi", f"Önce telefonunun kamerasıyla dene: `{t.bozuk_qr[0]}`", "Okunmazsa GIMP ile aç: Colors > Levels ile koyu kutuları siyah, geri kalan her yeri beyaz yap, sonra zbarimg ile oku (Stego.md, 7. bölüm)", f"Karelerden çıkardığım taslak (tam değil): {t.klasor}/gozle_bak/"))
+    if any(ad.startswith("BU BİR RSA") for ad, _ in t.bilgi):
+        c.append(Durum(YOL + 0.25, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {t.klasor}/rsactftool.sh`" if os.path.isfile(os.path.join(t.klasor, "rsactftool.sh")) else "Crypto.md, 6. bölüm (RSA)"))
+    c += cuzdan(v for _, _, v, asil, _ in t.belgeler.values() if asil and len(v) < 200_000)
+    if getattr(t, "okunan", None):
+        y, (_, z) = max(t.okunan.items(), key=lambda x: len(x[0]))
+        c.append(Durum(YOL + 0.28, f"Şifreli bir yazıyı çözdüm ({str(z[-1])[:70]}): {' '.join(y.split())[:300]}", "Çıkan yazı flag biçiminde değil", "Yazıyı oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))
     if notlar:
         c += nottan(t.notlar)
     for ad, d in t.bilgi:
         if ad.startswith("GİZLİ YERDEN ÇIKAN LİNK") and d:
             c.append(Durum(YOL + 0.1, "Gizlenmiş bir yerden link çıktı", "Araç internete bağlanmaz, sorunun devamı bu linkte olabilir", f"Linki tarayıcıda aç: {d[0].split('   <- ')[0]}"))
-    if t.hashler:
-        c.append(Durum(YOL + 0.8, "Dosyada parola özeti (hash) buldum", "Hash geri çözülmez, sözlükle kırılır", f"crackstation.net sayfasında dene: {list(t.hashler)[0]}", "Crypto.md, 5. bölüm (Hash)"))
+    asil = b"\n".join(v for _, _, v, a, _ in t.belgeler.values() if a and len(v) < 200_000 and b"\0" not in v[:4000])
+    t_hash = [h for h in t.hashler if str(h).encode() in asil]  # programın ürettiği uzun hex'ler değil, dosyada yazılı olanlar
+    if t_hash:
+        c.append(Durum(YOL + 0.8, "Dosyada parola özeti (hash) buldum", "Hash geri çözülmez, sözlükle kırılır", f"crackstation.net sayfasında dene: {t_hash[0]}", "Crypto.md, 5. bölüm (Hash)"))
     return c
 
 
