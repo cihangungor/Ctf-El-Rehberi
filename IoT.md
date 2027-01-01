@@ -7,7 +7,7 @@ Sana bir cihazın yazılımı (firmware), kaydedilmiş bir sinyal veya bağlanı
 | Elindeki | Ne bu? | Git |
 |---|---|---|
 | `.bin`, `.img`, `.trx`, `.chk` | Cihaz yazılımı (router, kamera) | [1](#1-firmware) |
-| `.sal`, `.logicdata`, `.sr`, `.vcd` | Kablodan kaydedilmiş sinyal | [2](#2-sinyal-kaydı) |
+| `.sal`, `.logicdata`, `.sr`, `.vcd`, `Time` ile başlayan `.csv` | Kablodan kaydedilmiş sinyal | [2](#2-sinyal-kaydı) |
 | `1883` kapısı, "MQTT" | Cihazların mesajlaştığı sunucu | [3](#3-mqtt) |
 | `.hex`, `.uf2`, `.elf`, `.ino` | Arduino, ESP32, Pico yazılımı | [4](#4-arduino-ve-esp) |
 | `.sub`, `.nfc`, `.rfid`, `.ir` | Flipper Zero kaydı | [5](#5-flipper-zero-ve-kart-kopyaları) |
@@ -19,6 +19,7 @@ Sana bir cihazın yazılımı (firmware), kaydedilmiş bir sinyal veya bağlanı
 
 ### Her soruda: ilk 2 dakika
 
+- [ ] Firmware ise `forensicslens quick challenge.bin stmctf`, sinyal kaydı ise `stegolens quick challenge.sr stmctf`. `stmctf` yerine yarışmanın flag formatını yaz
 - [ ] `file challenge.bin`: tanıdığı bir tür mü?
 - [ ] `strings challenge.bin | grep -iE 'yarismaformati{|flag{'`: flag düz yazı mı?
 - [ ] Uzantıyı yukarıdaki tabloda bul. Yoksa Google: `.uzanti dosyası nedir`
@@ -36,6 +37,15 @@ Sana bir cihazın yazılımı (firmware), kaydedilmiş bir sinyal veya bağlanı
 | Çıkan yazı okunmuyor | [Crypto rehberi](Crypto.md) |
 
 ## 1. Firmware
+
+**En kolayı: [ForensicsLens](MyCtfTools/ForensicsLens/README.md).** Dosyanın içindeki klasörleri çıkarır, hepsinde flag arar. Router yazılımı, çipten okunmuş NAND dökümü ve ESP32 dosyası olabilir:
+
+```bash
+forensicslens quick challenge.bin stmctf
+less forensicslens_sonuc/inceleme.txt
+```
+
+Çıkan dosyalar `forensicslens_sonuc/cikan_dosyalar/` klasöründedir. Bulamazsa veya kurulu değilse elle devam et.
 
 **1. Önce düz yazı ara:**
 
@@ -85,6 +95,14 @@ find . -name '*.conf' -o -name '*.cfg' -o -name '*.pem' -o -name '*.key' -o -nam
 **Hiç anlamlı bir şey çıkmıyorsa** dosya şifreli veya XOR'lu olabilir → [Crypto rehberi, XOR](Crypto.md#4-xor)
 
 ## 2. Sinyal kaydı
+
+**En kolayı: [StegoLens](MyCtfTools/StegoLens/README.md).** `.sr`, `.vcd` ve `.csv` dosyalarını okur; UART, I2C, SPI, kumanda ve HDMI-CEC sinyallerini kendisi çözer:
+
+```bash
+stegolens quick challenge.sr stmctf
+```
+
+Çözülen yazı `stegolens_sonuc/rapor.txt` içinde **SİNYAL KAYDI** başlığındadır. Elindeki `.sal` ise ve açamazsa Logic 2'de `File` → `Export Data` → `CSV` ile kaydet, CSV'yi ver. Elle yapmak için:
 
 `.sal` dosyası için [Saleae Logic 2](https://www.saleae.com/downloads/) programını kur (Windows ve Linux). Cihaz gerekmez.
 

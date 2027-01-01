@@ -4,6 +4,8 @@ import time
 
 from flaglens.bicim import sahte
 
+from . import koru
+
 BOS_GOVDE = re.compile(rb"(?i)\{(?:.{0,2}|null|none|true|false|nan|undefined|-?\d{0,3}(?:\.0)?|.*(?:Qw7zKx1|Jd4pVn2|Hm9tRb3|Gs6fLc5).*)\}$")    # "flag{" + değişken + "}": değişken henüz boş
 ISARET = [b"Qw7zKx1", b"Jd4pVn2", b"Hm9tRb3", b"Gs6fLc5"]           # programa yazılan, birbirinden farklı deneme satırları
 SAYI = [73519462, 61840297, 58276134, 49317582]
@@ -118,6 +120,9 @@ class Cozucu:
     def coz(self):
         m, t = self.m, self.t
         m.durum(f"{self.i.kisa()}: sanal işlemcide yürütülüyor (bilgisayarında çalıştırılmaz)")
+        if not koru.adim(self.k, "ilk"):
+            self.not_.append("sanal işlemci bu programda çöktü, yürütmeden inceledim")
+            return
         s = self.kos(ISARET, [ISARET[0]], kip="yaz")
         if s.neden in ("adım sınırı", "süre"):          # uzun hesap: kancasız, hızlı yürüt
             h = self.t.calis(b"\n".join(ISARET) + b"\n", [ISARET[0]], sure=20 if not self.uzun else 90, kip="hizli")
@@ -159,9 +164,9 @@ class Cozucu:
                     break
         sonsuz = self.ilk.neden in ("adım sınırı", "süre", "çok fazla çıktı") and a.neden == self.ilk.neden
         if sonsuz and not self.bulunan:                 # hiç bitmeyen döngü: büyük olasılıkla oyun
-            self.deger_yaz()
+            self.adim("deger_yaz")
         if (self.okur or self.argli) and not (sonsuz and self.bulunan):
-            self._ara_girdi()
+            self.adim("_ara_girdi")
             if not self.kabul and not self.bulunan and self.okur and re.search(rb"(?m)^\W*1\W+\S[^\n]*(?:\n.*)*?^\W*2\W+\S", self.cikti0 + bytes(a.cikti)):
                 ilk, c0 = self.ilk, self.cikti0         # menü: her seçeneğe gir
                 for x in b"123456789":
@@ -175,18 +180,18 @@ class Cozucu:
                         self._ara_girdi()
                 self.on, self.ilk, self.cikti0 = (), ilk, c0
             elif not self.bulunan and not self.kabul and self.vakit():
-                self.pin_dene()
+                self.adim("pin_dene")
             if not self.kabul and not self.bulunan and self.vakit():
-                self.satir_satir()
+                self.adim("satir_satir")
             if self.okur and not self.vm and not self.bulunan:
                 self._rastgele_mi()
                 if self.kabul:
                     self._asamalar()
         if not self.bulunan and not self.kabul:
-            self.sifre_dene()
+            self.adim("sifre_dene")
         if (not self.bulunan or self.uzun) and self.vakit():
-            self.fonksiyonlar()
-        if not self.bulunan and self.vakit() and hasattr(self.t, "yazi_isteyen"):
+            self.adim("fonksiyonlar")
+        if not self.bulunan and self.vakit() and hasattr(self.t, "yazi_isteyen") and koru.adim(self.k, "yaziver"):
             from . import yaziver
             yaziver.anahtar_ara(self)
             if not self.bulunan and not self.kabul:
@@ -194,9 +199,15 @@ class Cozucu:
             if not self.bulunan and not self.kabul:
                 yaziver.yazi_ver(self)
         if not self.bulunan and self.vakit() and not sonsuz:
-            self.deger_yaz()
+            self.adim("deger_yaz")
         if not self.bulunan and self.vakit():
-            self.ters_cevir()
+            self.adim("ters_cevir")
+
+    def adim(self, ad):
+        """Çözücünün bir adımı: sanal işlemci daha önce burada çöktüyse atla"""
+        if koru.adim(self.k, ad):
+            getattr(self, ad)()
+            koru.adim(self.k, "ara")
 
     KIM = {"seri": "disk seri numarası", "kullanici": "Windows kullanıcı adı", "bilgisayar": "bilgisayar adı"}
 

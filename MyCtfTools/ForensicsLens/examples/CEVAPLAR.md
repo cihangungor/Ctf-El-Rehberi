@@ -33,6 +33,11 @@
 | `veritabani_resim.db` | `STMCTF{veritabani_resim}` | Veritabanındaki dosya (kullanicilar_foto_2)  →  QR kodu oku |
 | `vmdk_imaj.vmdk` | `STMCTF{vmdk_imaj}` | Diskteki dosya: root/x.gz  →  GZ içindeki g3 |
 | `yanlis_uzanti.img` | `STMCTF{yanlis_uzanti}` | Diskteki dosya: tatil.jpg  →  ZIP içindeki q.png  →  QR kodu oku |
+| `golge_kopya.img` | `STMCTF{golge_kopya}` | Gölge kopyadaki dosya: Users/ayse/Documents/notlar.zip  →  ZIP içindeki not.txt |
+| `cihaz_squashfs.bin` | `STMCTF{cihaz_squashfs}` | SquashFS dosyalarını çıkar  →  www/index.html  →  Base64 |
+| `nand_ubifs.bin` | `STMCTF{nand_ubifs}` | NAND dökümünün yedek alanlarını at  →  UBI bölümü  →  UBIFS dosyaları  →  www/index.html  →  Base64 |
+| `nand_jffs2.bin` | `STMCTF{nand_jffs2}` | NAND dökümünün yedek alanlarını ve baştaki 503 baytı at  →  JFFS2 dosyaları  →  www/index.html  →  Base64 |
+| `esp32_ayarlari.bin` | `STMCTF{esp32_ayarlari}` | ESP32 ayar deposunu (NVS) oku |
 | `zip_icinde_imaj.zip` | `STMCTF{zip_icinde_imaj}` | Diskteki dosya: _.png (silinmiş)  →  QR kodu oku |
 
 ## Vaka soruları

@@ -10,6 +10,8 @@ from html import unescape
 import numpy as np
 from PIL import Image, ImageFile, ImageOps
 
+from flaglens.sonraki import SON, Durum
+
 from . import hexresim, kare, yapi
 from .araclar import calistir, var
 from .bitler import IMZALI, bit_dizisi, kaydir_ara, paketle
@@ -429,6 +431,18 @@ def incele(m, i, t):
     elif t == "jpg":
         for ad, d in yapi.jpg_metinleri(v):
             m.metin(d, i, ad)
+        for ad, k, d in yapi.jpg_yabanci(v)[:20]:
+            ne = f"Resmi gösterirken atlanan, tanınmayan {ad} bölümü (bayt {k})"
+            m.metin(d, i, ne)
+            for w, h, bit, p in yapi.ham_resim(d):
+                a = np.frombuffer(p, np.uint8)
+                a = np.unpackbits(a).reshape(h, -1)[:, :w] * 255 if bit == 1 else a.reshape(h, w, -1).squeeze()
+                b = io.BytesIO()
+                Image.fromarray(a).save(b, "PNG")
+                m.dosya(b.getvalue(), i, f"{ne}, içindeki {w}x{h} ham resim", goster=97)
+                m.resimler.append((f"{i.kisa()}, {ad} bölümü", b.getvalue()))
+            if not yapi.ham_resim(d) and len(d) > 15:
+                m.dosya(d, i, ne)
     try:
         im = ac(v)
     except Exception:
@@ -697,7 +711,9 @@ def karsilastir(m, resimler):
             im = ac(v).convert("RGB")
         except Exception:
             continue
-        boy.setdefault(im.size, []).append((yer, np.asarray(im)))
+        g = boy.setdefault(im.size, [])
+        if not any((np.asarray(im) == x).all() for _, x in g[:12]):
+            g.append((yer, np.asarray(im)))
     for g in boy.values():
         for x in range(len(g)):
             for y in range(x + 1, min(len(g), x + 6)):
@@ -713,9 +729,15 @@ def karsilastir(m, resimler):
                 y0, y1, x0, x1 = max(0, ys[0] - 12), ys[-1] + 13, max(0, xs[0] - 12), xs[-1] + 13
                 if (y1 - y0) * (x1 - x0) < a.shape[0] * a.shape[1] * 0.35:      # yalnızca farklı olan bölgeyi göster
                     f, q, a, b = (z[y0:y1, x0:x1] for z in (f, q, a, b))
+                if a.shape[0] > a.shape[1] * 1.4 and a.shape[0] < 2500:            # dik duran resim: yazı yan yatmış olabilir
+                    for ad, yon in (("sağa", 3), ("sola", 1)):
+                        m.sakla(np.rot90(_ger(q.max(2)) if _ger(q.max(2)) is not None else q.max(2), yon), i, f"iki resmin XOR'u, {ad} çevrilmiş", 94)
                 liste = [(92, "iki resmin XOR'u", _ger(q.max(2))), (93, "iki resmin farklı olduğu pikseller", np.where(f.max(2) > 0, 0, 255).astype(np.uint8)), (90, "iki resmin farkı", _ger(f.max(2))),
                          (60, "iki resmin toplamı", ((a.astype(int) + b) % 256).max(2).astype(np.uint8)), (60, "iki resmin ortak koyu yerleri (AND)", (a & b).min(2)), (60, "iki resmin birleşimi (OR)", (a | b).max(2))]
                 goruntu_bak(m, i, [z for z in liste if z[2] is not None], 6, 4)
+                if "bölümü" in a1 + b1:
+                    y = m.sakla(np.rot90(_ger(q.max(2)), 1) if a.shape[0] > a.shape[1] * 1.4 and _ger(q.max(2)) is not None else (_ger(q.max(2)) if _ger(q.max(2)) is not None else q.max(2)), i, "gizli bölümün XOR'u", 99)
+                    m.t.adim.append(Durum(SON + 0.01, "Resim dosyasında, görüntüleyicilerin atladığı bir bölümde gizli bir resim buldum. Aynı boydaki diğer resimle XOR'ladım", "Çıkan yazıyı harf harf okuyamadım, gürültülü olabilir", f"Resmi aç ve oku: `{y}`", "Yan yatmışsa döndür. Çevrilmiş hâlleri ve farkları aynı klasörde"))
                 lsb(m, i, q, False)
                 a, b = a0, b0
                 f = np.abs(a.astype(int) - b)

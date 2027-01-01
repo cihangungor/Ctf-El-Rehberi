@@ -1,10 +1,13 @@
 """Ekran çıktısı ve rapor dosyası."""
+import io
 import os
 import re
 import sys
 import time
+import zipfile
 
 from . import depo, egri, parola, sonraki
+from .bicim import sahte
 from .konum import parca_satiri
 
 RENK = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -116,6 +119,32 @@ def grupla(m):
     return sorted(k, key=s), sorted(o, key=lambda b: (bool(b.zincir) is False, len(b.zincir)))
 
 
+ARACLAR = [     # (araç, ne, uzantılar, dosyanın başı)
+    ("MobilLens", "Android uygulaması", r"\.(?:apk|aab|xapk|apks)$", rb"(?!)"),
+    ("ForensicsLens", "disk veya bellek imajı", r"\.(?:e01|ad1|dd|vmdk|qcow2|vdi|vhdx?|ova|vmem|lime|evtx|img)$", rb"EVF\t|KDMV|QFI\xfb|ElfFile|LiME|EMiL|regf"),
+    ("NetworkLens", "ağ kaydı", r"\.(?:pcap|pcapng|cap)$", rb"\xd4\xc3\xb2\xa1|\xa1\xb2\xc3\xd4|\n\r\r\n"),
+    ("StegoLens", "sinyal veya teletekst kaydı", r"\.(?:sr|vcd|sal|t42)$", rb"<SALEAE>"),
+    ("ReverseLens", "derlenmiş program", r"\.(?:exe|dll|elf|pyc|class|jar|efi)$", rb"\x7fELF|MZ[\s\S]{58}|\xcf\xfa\xed\xfe"),
+    ("StegoLens", "resim, ses veya video", r"\.(?:png|jpe?g|gif|bmp|webp|tiff?|wav|mp3|flac|ogg|mp4|mkv|avi|mov|webm)$", rb"\x89PNG|\xff\xd8\xff|GIF8|RIFF|ID3|fLaC|OggS"),
+]
+
+
+def uygun_arac(m):
+    """Yazı olmayan dosya verilmişse: (araç, ne, hangi dosya)"""
+    d = []
+    for a, v in list(m.veriler.items())[:300]:
+        d.append((str(a), v[:64]))
+        if v[:4] == b"PK\x03\x04":
+            try:
+                d += [(x, b"") for x in zipfile.ZipFile(io.BytesIO(v)).namelist()[:500] if "node_modules/" not in x and "static/" not in x]
+            except (zipfile.BadZipFile, ValueError, OSError):
+                pass
+    for ad, ne, uzanti, bas in ARACLAR:
+        y = next((a for a, v in d if re.search(uzanti, a, re.I) or re.match(bas, v)), None)
+        if y:
+            return ad, ne, y.rsplit("/", 1)[-1]
+
+
 def durum(m, klasor, mod, tek):
     """Flag yoksa: ne yapıldı, neden kalındı, sıradaki adım"""
     D, c = sonraki.Durum, []
@@ -133,7 +162,7 @@ def durum(m, klasor, mod, tek):
         c.append(depo.durum(m.depolar, klasor))
     if m.rsalar:
         c.append(D(2.25, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {klasor}/rsactftool.sh`" if any(x for _, x in m.rsalar) else "Aşağıdaki RSA bölümünde yazan RsaCtfTool komutunu çalıştır", "Crypto.md, 6. bölüm (RSA)"))
-    o = [b for b in grupla(m)[1] if b.zincir]
+    o = [b for b in grupla(m)[1] if b.zincir and not sahte(b.flag) and b.flag not in m.ornekler]
     if o:
         c.append(D(2.4, "Flag'e benzeyen yazılar buldum", "Doğru olduklarından emin değilim, rastlantı olabilir", "Aşağıdaki OLABİLİR listesini oku. İçinde anlamlı kelimeler olan varsa onu dene, yoksa geç"))
     c += sonraki.hash_durum(m.hashler, m.kirilan, [(a, v) for a, v in list(m.veriler.items())[:300]], 0.5)
@@ -144,6 +173,9 @@ def durum(m, klasor, mod, tek):
         c.append(D(2.3, "İçinde parolalı bir ZIP buldum", "FlagLens arşiv parolası denemez", f"StegoLens dosyalardaki kelimeleri, dosya adındaki işlemi ve yaygın parolaları dener: `stegolens quick {tek}`", "O da açamazsa: Misc.md, 2. bölüm (Parolalı dosyalar)", uzun=False))
     c += sonraki.sunucu_kodu(list(m.veriler.items())[:300])
     c += sonraki.cuzdan(v for v in list(m.veriler.values())[:300] if len(v) < 200_000)
+    u = uygun_arac(m)
+    if u:
+        c.append(D(2.9, f"Yazılarda flag aradım, çıkmadı. Dosyaların arasında {u[1]} var ({u[2]})", "FlagLens yalnızca yazılara bakar, bu tür dosyanın içini açamaz", f"{u[0]} ile incele: `{u[0].lower()} quick {tek}`", uzun=False))
     son = "Resim, ses, program veya parolalı dosya ise o kategorinin aracını kullan (StegoLens, ReverseLens...)"
     c.append(D(3, "Açık yazılmış, kodlanmış, kaydırılmış ve XOR'lanmış flag aradım", "Hiçbiri tutmadı. Anahtar gerekiyor olabilir veya dosya yazı değildir", "Yazının şifresini sor: `flaglens identify 'yazı'`", "Crypto.md, 'Bir şey çıktı ama flag değil' tablosuna bak", son))
     return sonraki.sec(c, (), f"flaglens deep {tek}" if mod == "quick" else "", m.b.verildi)

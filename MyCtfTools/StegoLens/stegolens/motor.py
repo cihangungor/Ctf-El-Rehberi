@@ -10,7 +10,7 @@ from PIL import Image
 from flaglens import depo
 from flaglens.bicim import sahte as fr_sahte
 
-from . import belge, birlestir, resim, ses, video, yapi
+from . import belge, birlestir, mantik, teletext, resim, ses, video, yapi
 from .araclar import ARACLAR, Gecici, calistir, var
 from .bitler import Arayici
 from .toplayici import Toplayici, guvenli
@@ -270,6 +270,8 @@ class Motor:
     # ------------------------------------------------------------ bir dosya
     def incele(self, i):
         v, t = i.v, yapi.tur(i.v)
+        if t in (None, "zip") and i.derinlik < 6 and (mantik.bak(self, i) or t is None and teletext.bak(self, i)):
+            return
         if t is None:
             metin_mi = b"\0" not in v[:4000] and sum(c < 9 or 13 < c < 32 and c != 27 for c in v[:4000]) < len(v[:4000]) * 0.02
             if not metin_mi or len(v) < 200_000 and i.derinlik == 0:
@@ -303,6 +305,8 @@ class Motor:
         # sonuna ve içine eklenmiş dosyalar
         self.sonrasi(i, t)
         if t in yapi.RESIM:
+            if i.derinlik and re.search("gömülü|sonuna eklenmiş", i.zincir[-1]) and len(self.resimler) < 30:
+                self.resimler.append((i.kisa() + " " + i.zincir[-1], v))
             if i.derinlik and " içindeki " in " " + i.zincir[-1] and "APK içindeki res/" not in i.zincir[-1] and len(self.resimler) < 60:
                 self.resimler.append((i.kisa(), v))
             resim.incele(self, i, t)

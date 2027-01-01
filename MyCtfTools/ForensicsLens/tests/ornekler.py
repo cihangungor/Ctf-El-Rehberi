@@ -387,6 +387,105 @@ def eposta_eki_adli():
 EXE = b"MZ\x90\0\3\0\0\0\4\0\0\0\xff\xff\0\0" + b"\0" * 44 + b"\x80\0\0\0" + b"\0" * 64 + b"PE\0\0" + R.randbytes(4000)
 
 
+def oku(y):
+    with open(y, "rb") as h:
+        return h.read()
+
+
+def golge_kur(once, sonra, depo):
+    """İki disk hâlinden gölge kopya: değişen 16 KB'lık blokların eskisi depo dosyasına, katalog ve liste onun önüne yazılır"""
+    K, B = bytes.fromhex("6b87083876c1484eb7ae04046e6cc752"), 16384
+    v, bas = bytearray(sonra), depo + B - 1 & ~(B - 1)
+    fark = [k for k in range(0, len(v), B) if once[k:k + B] != sonra[k:k + B] and not bas <= k < bas + (2 << 20)]
+    g, z = bytes(range(16)), 133_500_000_000_000_000
+    h = lambda tur, yer, ust=0, boy=0: struct.pack("<16sIIQQQQ", K, 1, tur, ust, yer, 0, boy).ljust(128, b"\0")
+    kat, lis, har, oz, alan, veri = (bas + k * B for k in range(6))
+    v[0x1E00:0x1E80] = struct.pack("<16sIIQQQQQ", K, 1, 1, 0x1E00, 0x1E00, 0, kat, 0).ljust(128, b"\0")
+    v[kat:kat + B] = (h(2, kat) + struct.pack("<QQ16sQQQ", 2, len(v), g, 1, 0x40, z).ljust(128, b"\0") + struct.pack("<QQ16sQQQQQQ", 3, lis, g, oz, alan, har, 0, 2 << 20, 0).ljust(128, b"\0")).ljust(B, b"\0")
+    v[lis:lis + B] = (h(3, lis) + b"".join(struct.pack("<QQQII", k, n * B, veri + n * B, 0, 0) for n, k in enumerate(fark))).ljust(B, b"\0")
+    v[har:har + B] = h(6, har).ljust(B, b"\0")
+    v[oz:oz + B] = (h(4, oz, boy=B) + bytes(16) + g[::-1] + bytes(range(16, 32)) + struct.pack("<IIII", 9, 1, 0x420009, 0) + (struct.pack("<H", 14) + u16("PITO-PC")) * 2).ljust(B, b"\0")
+    v[alan:alan + B] = (h(5, alan) + struct.pack("<QQQ", bas, 0, 2 << 20)).ljust(B, b"\0")
+    for n, k in enumerate(fark):
+        v[veri + n * B:veri + n * B + B] = once[k:k + B]
+    assert veri + len(fark) * B <= bas + (2 << 20)
+    return bytes(v)
+
+
+@ornek()
+def golge_kopya():
+    d = Disk("ntfs", 7, "Veri")
+    with d:
+        d.yaz("depo.bin", b"D" * (2 << 20) + b"D" * 32768)
+        d.yaz("Users/ayse/Documents/plan.txt", cop_yazi())
+        d.yaz("Users/ayse/Documents/notlar.zip", zp({"not.txt": f("golge_kopya") + "\n" + cop_yazi()}))
+    once = d.oku()
+    with d:
+        d.sil("Users/ayse/Documents/notlar.zip")
+        d.yaz("Users/ayse/Documents/yeni.bin", "\n".join(map(str, range(100_000, 220_000))))
+        d.yaz("Users/ayse/Documents/yeni2.bin", "\n".join(map(str, range(300_000, 420_000))))
+    sonra = d.oku()
+    return golge_kur(once, sonra, sonra.find(b"D" * 65536))
+
+
+def nand_yap(v, sayfa, yedek, dilim=0, bas=0):
+    """Okuyucunun yazdığı ham NAND dökümü: her sayfanın arkasında hata düzeltme baytları"""
+    c = bytearray(os.urandom(bas))
+    for k in range(0, len(v), sayfa):
+        p = v[k:k + sayfa].ljust(sayfa, b"\xff")
+        e = (lambda n: b"\xff" * n) if p.count(0xFF) == len(p) else os.urandom
+        c += b"".join(p[j:j + 512] + e(dilim) for j in range(0, sayfa, 512)) + b"\xff" * (yedek - dilim * (sayfa // 512)) if dilim else p + b"\xff\xff" + e(yedek - 2)
+    return bytes(c)
+
+
+def cihaz_kok(ad):
+    d = tempfile.mkdtemp()
+    for y, x in {"etc/passwd": "root:x:0:0:root:/root:/bin/ash\n", "etc/config/wireless": "config wifi-iface\n\toption ssid 'kedi_ev'\n\toption key 'MamaSaati9'\n", "www/index.html": "<html><!-- " + base64.b64encode(f(ad).encode()).decode() + " -->" + "<p>kedi kamerasi ayarlari</p>\n" * 150 + "</html>\n", "www/hakkinda.txt": cop_yazi(200)}.items():
+        os.makedirs(os.path.dirname(os.path.join(d, y)), exist_ok=True)
+        with open(os.path.join(d, y), "w") as h:
+            h.write(x)
+    return d
+
+
+@ornek(".bin")
+def cihaz_squashfs():
+    y = tempfile.mktemp()
+    sh("mksquashfs", cihaz_kok("cihaz_squashfs"), y, "-quiet", "-no-progress")
+    return os.urandom(65536) + oku(y)
+
+
+@ornek(".bin")
+def nand_ubifs():
+    d = tempfile.mkdtemp()
+    sh("mkfs.ubifs", "-r", cihaz_kok("nand_ubifs"), "-o", d + "/a", "-m", "2048", "-e", "126976", "-c", "40", "-x", "zlib", "-F", "-j", "512KiB")
+    with open(d + "/c", "w") as h:
+        h.write(f"[v]\nmode=ubi\nimage={d}/a\nvol_id=0\nvol_size=3MiB\nvol_type=dynamic\nvol_name=rootfs\n")
+    sh("ubinize", "-o", d + "/u", "-p", "128KiB", "-m", "2048", d + "/c")
+    return nand_yap(oku(d + "/u"), 2048, 64)
+
+
+@ornek(".bin")
+def nand_jffs2():
+    y = tempfile.mktemp()
+    sh("mkfs.jffs2", "-r", cihaz_kok("nand_jffs2"), "-o", y, "-e", "16KiB", "-l", "-p", "-n")
+    return nand_yap(oku(y), 512, 16, bas=1031)
+
+
+@ornek(".bin")
+def esp32_ayarlari():
+    """pip install esp-idf-nvs-partition-gen gerekir"""
+    d = tempfile.mkdtemp()
+    with open(d + "/a.csv", "w") as f:
+        f.write("key,type,encoding,value\nwifi,namespace,,\nssid,data,string,PITO_Lab\npass,data,string,s1nif_Parola\nkanal,data,u8,6\ngizli,namespace,,\nanahtar,data,string,STMCTF{esp32_ayarlari}\n")
+    sh("python3", "-m", "esp_idf_nvs_partition_gen", "generate", d + "/a.csv", d + "/n.bin", "0x6000")
+    t = b"".join(struct.pack("<2sBBII16sI", b"\xaa\x50", *x, 0) for x in ((1, 2, 0x9000, 0x6000, b"nvs"), (1, 1, 0xF000, 0x1000, b"phy_init"), (0, 0, 0x10000, 0x10000, b"factory")))
+    f = bytearray(b"\xff" * 0x20000)
+    f[0x1000:0x1004] = f[0x10000:0x10004] = b"\xe9\x04\x02\x20"
+    f[0x8000:0x8000 + len(t)] = t
+    f[0x9000:0xF000] = oku(d + "/n.bin")
+    return f
+
+
 @ornek()
 def vaka_windows():
     d = Disk("ntfs", 6, "Windows")

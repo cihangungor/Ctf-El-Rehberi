@@ -111,3 +111,9 @@
 | `yanip_sonen_noktalar.gif` | `STMCTF{yanip_sonen_noktalar}` | Her karedeki 4x2 noktayı 0 ve 1 olarak oku (koyu = 1, soldan sağa) |
 | `kelimeli_matruska.zip` | `STMCTF{kelimeli_matruska}` | İç içe 15 zip. Parola dosya adındaki işlemin sonucu, işaretler kelimeyle yazılmış (`zot` = +) |
 | `UGULTU.wav` | `STMCTF{UGULTU}` | Spektrogram, uğultusu silinmiş  →  Resimdeki yazıyı oku (OCR) |
+| `sinyal_uart.sr` | `STMCTF{sinyal_uart}` | Sinyali çöz: TX: UART 115200 baud, 8N1 |
+| `sinyal_i2c.vcd` | `STMCTF{sinyal_i2c}` | Sinyali çöz: I2C, aygıt 0x50, okunan |
+| `sinyal_spi.csv` | `STMCTF{sinyal_spi}` | Sinyali çöz: SPI (saat CLK, veri MISO, seçim CS) |
+| `sinyal_nec.sr` | `STMCTF{sinyal_nec}` | NEC kumanda komutlarını sırala |
+| `teletekst_gizli_yazi.t42` | `STMCTF{teletekst_gizli_yazi}` | Teletekst sayfalarını oku (237. sayfadaki gizli yazı) |
+| `jpg_atlanan_bolum.jpg` | `STMCTF{jpg_atlanan_bolum}` | APP12 bölümündeki ham resim ile sondaki resmi XOR'la  →  Resimdeki yazıyı oku (OCR) |

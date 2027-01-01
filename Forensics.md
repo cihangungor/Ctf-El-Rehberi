@@ -34,6 +34,8 @@ Sana bir disk kopyası, bellek dökümü, log veya veritabanı verilir. Önce do
 | Soru | Nereye bak |
 |---|---|
 | "Silinen dosyada ne vardı?" | [2.1](#21-en-kısa-yol-silinenler-dahil-her-şeyi-çıkar), [2.2](#22-yalnızca-silinen-dosyaları-gör) |
+| "Dosyanın eski hâli?", "tarihi değiştirilmiş dosya hangisi?" | [2.6](#26-windows-gölge-kopyaları-vss) |
+| "Dosya ne zaman silindi?" | [2.6](#26-windows-gölge-kopyaları-vss), en alttaki `$UsnJrnl` satırı |
 | "Kullanıcı hangi siteye girdi, ne indirdi?" | [6](#6-veritabanı-ve-tarayıcı-geçmişi) |
 | "Hangi komut yazıldı?" | Windows: olay 4104 → [5](#5-windows-olay-kaydı-evtx), PowerShell geçmişi → [2.5](#25-diskin-içinde-nereye-bakmalıyım). Linux: `.bash_history` |
 | "Hangi program çalışıyordu?", "zararlı hangisi?" | Bellek → [3](#3-bellek-ram). Olay kaydı → [5](#5-windows-olay-kaydı-evtx) |
@@ -52,6 +54,8 @@ Sana bir disk kopyası, bellek dökümü, log veya veritabanı verilir. Önce do
 | `mmls` hata verdi | Tek bölümlük disk olabilir: `-o 2048` yazmadan dene. Dosya 1 GB ve üstüyse bellektir → [3](#3-bellek-ram) |
 | Klasörler boş, dosya yok | Silinmiştir → [2.1](#21-en-kısa-yol-silinenler-dahil-her-şeyi-çıkar) |
 | Dosya çıktı ama açılmıyor | `file dosya` yaz. Uzantısı değiştirilmiş olabilir |
+| `.ova` dosyası | Sanal makinedir. ForensicsLens'e ver veya `tar -xf challenge.ova` ile aç, çıkan `.vmdk` disktir → [2](#2-disk) |
+| Router, kamera gibi bir cihazın dökümü (`.bin`) | [IoT rehberi](IoT.md#1-firmware) |
 | Parolalı ZIP veya belge | [Misc rehberi](Misc.md#2-parolalı-dosyalar) |
 | `-enc` ve çok uzun bir metin | PowerShell → [5](#5-windows-olay-kaydı-evtx) sonu |
 | `.locked`, `.enc`, "dosyaların şifrelendi" notu | [ZararliLens](MyCtfTools/ZararliLens/README.md) |
@@ -145,6 +149,29 @@ ls -R oyulan
 | `Users/<isim>/AppData/Local/Google/Chrome/User Data/Default/History` | `/var/log` |
 | `.../PowerShell/PSReadLine/ConsoleHost_history.txt` (yazılan komutlar) | `/etc/passwd`, `/etc/crontab` |
 | `Windows/System32/winevt/Logs` | `/tmp`, `/opt`, `/var/www` |
+
+### 2.6. Windows gölge kopyaları (VSS)
+
+Windows bazen diskin **eski bir hâlini** saklar (geri yükleme noktası). Bugün silinmiş veya değiştirilmiş dosya orada sağlam durabilir.
+
+ForensicsLens bunları kendisi açar. Raporda **GÖLGE KOPYALAR** başlığına bak. Kurtarılan dosyalar `cikan_dosyalar/` klasöründedir.
+
+Elle yapmak için (`2048` yerine `mmls` çıktısındaki sayı, `512` ile çarpılır):
+
+```bash
+sudo apt install libvshadow-utils
+vshadowinfo -o $((2048*512)) challenge.img
+mkdir -p golge
+sudo vshadowmount -o $((2048*512)) challenge.img golge
+sudo fls -r -p golge/vss1 | head -100
+```
+
+`golge/vss1` diskin en eski hâlidir, `vss2` bir sonrakidir. Dosyayı okumak için 2.2'deki gibi: `sudo icat golge/vss1 NUMARA`
+
+| Soru | Nasıl bulunur? |
+|---|---|
+| Hangi dosyanın tarihi değiştirilmiş? | Aynı dosyanın gölge kopyadaki ve bugünkü oluşturma tarihini karşılaştır. Farklıysa odur. ForensicsLens bunu **ŞÜPHELİ BULGULAR** bölümüne yazar |
+| Dosya ne zaman silindi, adı neydi? | `$UsnJrnl` kaydı: ForensicsLens `arac_ciktilari/` klasörüne tablo olarak yazar. Tabloda dosyanın adını ara |
 
 ## 3. Bellek (RAM)
 

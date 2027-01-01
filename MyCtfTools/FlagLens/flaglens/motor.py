@@ -28,8 +28,25 @@ FORMAT = re.compile(r"\{[A-Za-zÇĞİÖŞÜçğıöşü _\-.|/]+\}$")          #
 FORMAT_ON = re.compile(r"(?i)(?:bayra[kğg]\w*|flag\w*|cevap\w*|answer)\W{0,3}(?:\w+\W{1,3}){0,2}?(?:format\w*|bi[cç]im\w*|[sş]ekl?\w*|yap[ıi]\w*|[oö]rne\w*)|format\w*\s+(?:of|is|:)|[oö]rnek\s*:|for example|e\.g\.")
 
 
+ORNEK_ON = re.compile(r"(?i)(?:examples?|[oö]rne[kğg]\w*|e\.g\.?|format\w*|bi[cç]im\w*|looks? like(?: this)?|submit(?: it)? as|in the form(?: of)?|[sş]eklinde|mesela|sample|misal)\s*(?:\([^()]{0,40}\))?\s*(?:is\b|are\b)?\s*[:=\->]{0,2}\s*[`\"'*(\[]*$")
+
+
 def format_ornegi(satir, flag):
+    on = satir.split(flag)[0][-60:].decode("utf-8", "replace")
+    if ORNEK_ON.search(on):                         # "Example: flag{...}", "Flag Format: flag{...}": hemen önünde yazıyor
+        return True
     return FORMAT.search(flag.decode("utf-8", "replace")) is not None and FORMAT_ON.search(satir.split(flag)[0][-60:].decode("utf-8", "replace")) is not None
+
+
+ANAHTAR_ADI = re.compile(r"(?i)(?<![a-z])(?:\w*(?:seed|nonce|key|iv|salt|tag|cipher\w*|ct|pt|plain\w*|ad|aad|hex|msg|message|uuid|guid|token|enc\w*|expected|vector)(?:_\w{1,12})?)[\"']?\s*[:=]\s*(?:bytes\.fromhex\()?(?:0x|[bru]?[\"'])?$")
+
+
+def hash_degil(h, on):
+    """"seed_hex": "7f28...", "key": "000102...": anahtar veya sıralı deneme verisi, kırılacak parola özeti değil"""
+    b = bytes.fromhex(h) if re.fullmatch(r"(?:[0-9a-fA-F]{2})+", h) else b""
+    if len(b) > 7 and len({(y - x) & 255 for x, y in zip(b, b[1:])}) == 1:
+        return True
+    return ANAHTAR_ADI.search(on) is not None and not re.search(r"(?i)hash|md5|sha|ntlm|digest|pass|parola|[sş]ifre", on)
 
 
 ATLA = {".git", ".hg", ".svn", "node_modules", "__pycache__", "site-packages"}
@@ -105,6 +122,7 @@ class Motor:
         self.gizliler = {}                          # görünmez karakterlerden çıkan okunur yazı
         self.jwtler = {}                            # {token: [başlık, içerik, bulunan anahtar, dosya, satır]}
         self.kirilan = {}                           # {hash: (parola, tür)}
+        self.hash_yok = set()                       # anahtar, nonce gibi adı belli değerler
         self.ornekler = set()                       # sorunun flag biçimini anlatmak için yazdığı örnek
         self.egriler = []                           # eliptik eğri soruları: (dosya, sonuç)
         self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
@@ -137,11 +155,11 @@ class Motor:
         yazi = flag.decode("utf-8", "replace")
         if not [z for z in zincir if not z.startswith(("Boşluk", "Satır"))] and "{" in yazi and KALIP.fullmatch(yazi[yazi.find("{") + 1:-1].strip()):
             g = "ornek"
-        if g == "kesin" and not zincir and isinstance(i.satir, int) and FORMAT.search(yazi):
+        if g == "kesin" and not zincir and isinstance(i.satir, int):
             v = self.veri(i.dosya)
             t = v.split(b"\n", i.satir)[i.satir - 1:i.satir] if v and len(v) < 5_000_000 else []
             if t and format_ornegi(t[0], flag):
-                self.ornekler.add(yazi)
+                self.ornekler.update((yazi, "".join(yazi.split())))
         if g == "kesin" and yazi in self.ornekler:
             g = "olasi"                             # "Flag formatı: MSKU{gizli_anahtar_sayisi}"
         if g == "kesin" and sahte(yazi):
@@ -563,8 +581,9 @@ class Motor:
                 elif not on and self.b.yarim and len(self.dagitik.bas) < 50:
                     m = self.b.yarim.search(c[:300])
                     t = self.dagitik.temiz_bas(m.group(0)) if m else None
-                    if t:
-                        self.dagitik.bas.setdefault(t, (i.dosya, self.satir_no(v, konum, i), i.zincir + tuple(ad), self.sozcuk_al(w, konum)))
+                    ham = self.sozcuk_al(w, konum) if t else b""
+                    if t and not (self.b.tahminli(tuple(ad)) and (len(t) < 9 or re.search(rb"%[sdxp]", ham))):
+                        self.dagitik.bas.setdefault(t, (i.dosya, self.satir_no(v, konum, i), i.zincir + tuple(ad), ham))
         if not i.zincir and not self.b.verildi or self.derin:
             for m in self.b.genel.finditer(v[:20_000_000]):
                 if len(self.flagler) < 400 and S._dogal(m.group(0)) > 0.8:
@@ -968,7 +987,9 @@ class Motor:
                 if n < len(parola.OZEL) and "$" not in y and ad[:5] not in ("Windo", "MySQL"):
                     continue
                 for m in d.finditer(y):
-                    if len(self.hashler) < 300 and len(set(m.group(0))) > 6:
+                    if hash_degil(m.group(0), y[max(0, m.start() - 60):m.start()]):
+                        self.hash_yok.update((m.group(0), m.group(0)[::-1]))
+                    elif len(self.hashler) < 300 and len(set(m.group(0))) > 6 and m.group(0) not in self.hash_yok:
                         self.hashler.setdefault(m.group(0), ad)
                 if n < len(parola.OZEL):                # tuzlu hash'in içindeki hex parçaları ayrı hash sanma
                     y = d.sub(" ", y)

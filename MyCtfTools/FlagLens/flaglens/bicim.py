@@ -64,12 +64,15 @@ def dil_puani(yazi):
 KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[gğ]un(?:uz)?)[ _-]?)*(?:(?:the|your)[ _-]?(?:answer|input|text|here)|input|pass(?:word|phrase|code)?|pwd|key|serial|pin|licen[sc]e(?:[ _-]?key)?|secret[ _-]?key|(?:md5|sha-?(?:1|256|512))?[ _-]?(?:hash|sum|value|degeri|değeri)|md5|sha-?(?:1|256)|parola(?:n[ıi]?z?)?|[sş]ifre(?:n[ıi]?z?)?|anahtar|cevap)(?:[ _-]?(?:here|buraya))?")
 
 
+YER_TUTUCU = re.compile(r"(?i)(?:[a-z]+[ _-]?){0,4}place[ _-]?holder\w*|redacted|change[ _-]?me|replace[ _-]?me")
+
+
 # flag{fake_flag}, flag{bu_bir_yem}: yanıltmak için konmuş sahte flag
 SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|try[ _-]?harder|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
 
 
 # harf yerine rakam yazılmış tuzaklar için: ayraçsız, küçük harfli hâlinde aranır (n0t_r3al → notreal)
-SAHTE_DUZ = re.compile(r"fake(?:decoy|flag|one)|(?:its|isa|thisisa)fake|decoyflag|notreal(?!l)|nottherealflag|nota?flag|obviousone|too(?:long|short|easy|obvious)tobe|flagtrap|notthisone|redherring|bubir(?:tuzak|yem|sahte)|(?:tuzak|yem)flag|gercekdegil|asilflagdegil")
+SAHTE_DUZ = re.compile(r"fake(?:decoy|flag|one)|not(?:the|a|your)(?:real|actual)?flag|obviouslynot|obvnot|(?:its|isa|thisisa)fake|decoyflag|notreal(?!l)|nottherealflag|nota?flag|obviousone|too(?:long|short|easy|obvious)tobe|flagtrap|notthisone|redherring|bubir(?:tuzak|yem|sahte)|(?:tuzak|yem)flag|gercekdegil|asilflagdegil")
 _LEET = str.maketrans("034@5$7!", "oeaassti")
 
 
@@ -122,7 +125,7 @@ def _yazilislar(a):
 
 
 
-KODDAN = re.compile(r"[\"'`]\s*\)\s*(?:&&|\|\||[;,)?:{])|[\"'`]\s*\+\s*\w|=>\s*[{(\w]|console\.log")
+KODDAN = re.compile(r"[\"'][^\"'{}]{0,20}[\"']\s*;|[\"'`]\s*\)\s*(?:&&|\|\||[;,)?:{])|[\"'`]\s*\+\s*\w|=>\s*[{(\w]|console\.log")
 
 
 class Bicim:
@@ -216,9 +219,11 @@ class Bicim:
             return None                         # hex dökümünün adres sütunu araya karışmış
         if cozuldu and govde.count("_") > len(govde) * 0.5:
             return None                         # harfleri ayıklanmış artık
+        if cozuldu and (re.fullmatch(r"(.{4,}?)\1+", govde) or len(ad.strip()) > 2 and re.fullmatch(rf"(?i)(?:{re.escape(ad.strip())}[ _-]?)+", govde)):
+            return None                         # FLAG{FLAGFLAG}: aynı sözcük sütun boyunca yinelenmiş
         if KODDAN.search(govde):
             return None                         # "ctf{")&&x.includes("...": koddaki karşılaştırma, flag değil
-        if re.fullmatch(r"[.\s*xX_?…-]*|%[-\d.]*(?:l|ll|z)?[sdxXcu]|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
+        if YER_TUTUCU.fullmatch(govde.strip()) or re.fullmatch(r"[.\s*xX_?…-]*|%[-\d.]*(?:l|ll|z)?[sdxXcu]|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
             return "ornek"                      # STMCTF{...} gibi format anlatımı
         if cozuldu and len(govde) > 90 and govde.count(" ") > 5:
             return "olasi"                      # koddaki ayrı yazılar uç uca eklenmiş

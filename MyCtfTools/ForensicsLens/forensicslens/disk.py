@@ -2,12 +2,13 @@
 import os
 import re
 import shutil
+import struct
 import subprocess
 
 from stegolens import yapi
 from stegolens.araclar import var
 
-from . import imaj, izler, tarama, zaman
+from . import firmware, golge, imaj, izler, tarama, zaman
 from .kayit import taklit
 
 ANAHTAR = re.compile(r"(?i)flag|gizli|secret|sifre|şifre|parola|passw|hint|ipucu|important|önemli|backup|yedek|key|anahtar|todo|not(?:e|lar)?s?\b|readme|private|hidden|ctf|confidential|credential|classified|wallet|seed|token|login|recovery|ransom|decrypt|evidence|diary|plans?\b")
@@ -86,8 +87,9 @@ class Imaj:
                 m.metin(b.etiket, m.sanal(self.yol), "Diskin etiketi (volume label)")
         if not self.b:
             with open(self.ham, "rb") as f:
-                v = f.read(300_000_000)
-            m.not_al(f"{self.yol}: içinde bölüm veya dosya sistemi bulunamadı, sıradan dosya gibi incelendi.")
+                v = f.read(700_000_000)
+            if not firmware.IMZA.search(v):
+                m.not_al(f"{self.yol}: içinde bölüm veya dosya sistemi bulunamadı, sıradan dosya gibi incelendi.")
             m.sirada(v, self.yol, self.ham)
         self.devam()
 
@@ -98,8 +100,84 @@ class Imaj:
         self.liste()
         self.ham_tara()
         self.izler()
+        self.golgeler()
         self.dosyalar()
         self.kazi()
+
+    # ------------------------------------------------------------ gölge kopyalar
+    def golgeler(self):
+        """Windows'un geri yükleme için sakladığı eski hâller: bugün silinmiş veya değiştirilmiş dosyalar orada durur"""
+        m, B = self.m, "GÖLGE KOPYALAR (diskin eski hâli)"
+        for b in self.b:
+            if b.fs != "NTFS":
+                continue
+            try:
+                g = golge.Golge(self.ham, b.bas, b.boy)
+            except (OSError, struct.error):
+                continue
+            n = len(g.depo)
+            if n:
+                self.ekle(B, f"{b.no}. bölümde {n} gölge kopya var: " + ", ".join(f"{k}) {zaman.yazi(d.tarih)} UTC" for k, d in enumerate(g.depo, 1)))
+            canli = {d.yol.lower(): d for d in b.dosyalar if not d.silik}
+            gorulen = set()
+            for k in list(range(n))[:: -1][:12 if m.derin else 4]:
+                if m.oran() > 0.6:
+                    m.not_al("Süre yetmedi, gölge kopyaların bir kısmına bakılamadı." + ("" if m.derin else " deep daha uzun dener."))
+                    break
+                d = m.gecici.klasor()
+                if not golge.yer_var_mi(d, min(b.boy, os.stat(self.ham).st_blocks * 512)):
+                    m.not_al(f"Diskte yer olmadığı için gölge kopyalar açılamadı ({b.boy >> 30} GB gerekebilir). Elle bakmak için: sudo apt install -y libvshadow-utils; vshadowmount -o {b.bas} {self.yol} /mnt/golge")
+                    break
+                m.durum(f"{self.ad}: {k + 1}. gölge kopya açılıyor ({zaman.yazi(g.depo[k].tarih)} UTC)")
+                h = os.path.join(d, "golge.raw")
+                try:
+                    if g.cikar(k, h, lambda: m.oran() < 0.65):
+                        self.golge_bak(h, b, k + 1, g.depo[k], canli, gorulen, B)
+                except (OSError, struct.error) as x:
+                    m.not_al(f"{k + 1}. gölge kopya okunamadı ({type(x).__name__})")
+                if os.path.exists(h):
+                    os.unlink(h)
+            g.kapat()
+
+    def golge_bak(self, h, b, no, depo, canli, gorulen, B):
+        m = self.m
+        e = imaj.Bolum(0, b.boy, f"gölge kopya {no}", "NTFS")
+        e.no = b.no
+        imaj.listele(h, e, max(20, m.kalan() * 0.3))
+        eski_ham, al = self.ham, []
+        for d in e.dosyalar:
+            if d.klasor or d.silik or self.sistem_dosyasi(d) and not d.yol.lower().endswith("$usnjrnl:$j") or d.yol.startswith("System Volume Information/"):
+                continue
+            c = canli.get(d.yol.lower())
+            if c and c.no == d.no and c.boy == d.boy and abs(c.oz - d.oz) > 2 and not SISTEM.search(d.yol):
+                self.r.supheli(f"Oluşturma tarihi sonradan değiştirilmiş (timestomp): {d.yol}, şimdi {zaman.yazi(zaman.unix(c.oz))}, {no}. gölge kopyada {zaman.yazi(zaman.unix(d.oz))} UTC")
+            if d.yol.lower().endswith("$usnjrnl:$j"):
+                al.append((99, "günlük", d))
+            elif c is None:
+                al.append((self.puan(d), "bugün diskte yok", d))
+            elif (c.boy, c.dz) != (d.boy, d.dz):
+                al.append((self.puan(d), "bugünkünden farklı", d))
+        al = [x for x in al if x[0] >= 0 or len(al) < 300]
+        al.sort(key=lambda x: (-x[0], x[2].yol))
+        self.ham = h
+        try:
+            for p, ne, d in al[:1500 if m.derin else 250]:
+                if m.oran() > 0.68:
+                    break
+                if p == 99:
+                    izler.usn(self.oku(d), self.r, lambda a, s: m.t.cikti(f"golge{no}_{a}", s))
+                    continue
+                k = (d.yol.lower(), d.boy, d.dz)
+                if k in gorulen:
+                    continue
+                gorulen.add(k)
+                self.ekle(B, f"{no}. kopyada: {d.yol}   {d.boy} bayt, {ne}, oluşturma {zaman.yazi(zaman.unix(d.oz))} UTC")
+                if d.boy < 300_000_000:
+                    v = self.oku(d)
+                    if v.strip(b"\0"):
+                        m.diskten(v, d.yol, f"{d.yol} ({no}. gölge kopya, {zaman.yazi(depo.tarih)} UTC)", self.yol, True, "Gölge kopyadaki dosya")
+        finally:
+            self.ham = eski_ham
 
     def onar(self, d):
         """Önyükleme sektörü bozulmuş bölüm: kopya üzerinde yedeğini yerine yaz"""

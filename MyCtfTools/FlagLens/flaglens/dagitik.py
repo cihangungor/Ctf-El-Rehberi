@@ -71,6 +71,8 @@ class Dagitik:
         """'stmctf{abc' parçasını çevresindeki tırnak ve etiketlerden ayırır; parçaya benzemiyorsa None."""
         t = re.split(rb"[\"'`<]", t.strip())[0].rstrip(b" ,;|")
         g = t.split(b"{", 1)[-1]
+        if b"%s" in t or b"%d" in t:
+            return None
         if b"{" in t and len(g) >= 2 and (bosluk or b" " not in g) and yazdirilabilir(t) == 1 and re.match(rb"[\w!?@$.]", g) and re.search(rb"[A-Za-z0-9]", g):
             return t
         return None

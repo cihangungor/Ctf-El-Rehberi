@@ -31,6 +31,8 @@ class Motor(sm.Motor):
         self.gecit = None                               # 32 → 64 bit geçişi (dosya, konum)
         self.kabul = []                                 # programın kabul ettiği girdiler
         self.elle = {}
+        self.incelenen_pe = []                          # (yer, baş kısmı)
+        self.sunucu_izi = ""                            # libc veya socat/xinetd ayarı verilmiş: pwn sorusu
         self.parca, self.yapboz = [], []                # birden çok program: her birinin yazdığı kısa yazı
 
     # ------------------------------------------------------------ sonuçlar
@@ -66,12 +68,15 @@ class Motor(sm.Motor):
         t = yapi.tur(v)
         if v[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe") or v[:2] == b"MZ" or v[:4] == b"\xca\xfe\xba\xbe" and 0 < int.from_bytes(v[4:8], "big") < 20:
             k = ikili.ac(v)
-            if k is not None and not i.zincir and re.match(r"(?:ld-(?:linux|musl|\d)|lib(?:c|m|pthread|dl|stdc\+\+|gcc_s)[.-])\S*so", os.path.basename(i.yer)) and len(self.dosyalar) > 1:
+            if k is not None and re.match(r"(?:ld-(?:linux|musl|\d)|lib(?:c|m|pthread|dl|stdc\+\+|gcc_s|crypto|ssl|scudo|rt|util|resolv|z|seccomp|jemalloc|tcmalloc|mimalloc|uClibc)[.-])\S*so", os.path.basename(i.ad or i.yer)) and (i.zincir or len(self.dosyalar) > 1):
+                self.sunucu_izi = self.sunucu_izi or os.path.basename(i.ad or i.yer)
                 self.not_al(f"{i.kisa()}: sistem kitaplığı, sorunun programı değil. Pwn sorularında adres hesaplamak için verilir, incelemedim.")
                 return
             if k is not None:
                 self.program(i, k)
                 return
+        if len(v) < 20_000 and re.search(rb"socat|xinetd|ynetd|nsjail|pwn\.red|\bncat\b", v):
+            self.sunucu_izi = self.sunucu_izi or os.path.basename(i.ad or i.yer)
         if self.ozel(i, t):
             return
         super().incele(i)
@@ -100,6 +105,8 @@ class Motor(sm.Motor):
     # ------------------------------------------------------------ makine kodu programı
     def program(self, i, k):
         v, r = i.v, self.r
+        if v[:2] == b"MZ":
+            self.incelenen_pe.append((i.yol if i.zincir and i.yol else i.ad or i.yer, v[:4096]))
         dil, der, paket = ikili.tani(k)
         self.durum(f"{i.kisa()}: {ad_ver(k)}{', ' + dil if dil else ''}{', ' + paket + ' ile paketlenmiş' if paket else ''}")
         self.kunye(i, k, dil, der, paket)
@@ -297,7 +304,9 @@ class Motor(sm.Motor):
     def kod(self, i, k, dil, paket):
         r = self.r
         if k.mimari not in ("x86", "x64"):
-            self.not_al(f"{i.kisa()}: {k.mimari} işlemcisi için derlenmiş, sanal işlemcide yürütülemedi. Yalnızca içindeki yazılara ve dizilere bakıldı. Ghidra ile aç.")
+            q = {"arm64": "aarch64", "arm": "arm", "mips": "mips"}.get(str(k.mimari).lower()) if i.v[:4] == b"\x7fELF" else None
+            q = f" Linux'ta denemek için: `sudo apt install qemu-user-static` sonra `chmod +x '{(y := i.yol if i.zincir and i.yol else i.yer)}' && qemu-{q}-static '{y if y.startswith('/') else './' + y}'`" if q else ""
+            self.not_al(f"{i.kisa()}: {k.mimari} işlemcisi için derlenmiş, sanal işlemcide yürütülemedi. Yalnızca içindeki yazılara ve dizilere bakıldı. Ghidra ile aç.{q}")
             self._veri_dizileri(i, k)
             self._ghidra(i)
             return

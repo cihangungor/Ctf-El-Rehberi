@@ -94,6 +94,8 @@ def identify(arg):
 
 
 def main():
+    from . import koru
+    koru.basla()
     arg = sys.argv[1:]
     for akis in (sys.stdout, sys.stderr):
         if hasattr(akis, "reconfigure"):

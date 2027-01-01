@@ -1,4 +1,4 @@
-# ForensicsLens 1.3
+# ForensicsLens 1.6
 
 Disk imajı, RAM imajı ve adli dosyalarda (kayıt defteri, olay kaydı, tarayıcı geçmişi...) flag arar. **Silinmiş dosyalara** ve diskin boş alanına da bakar. Çıkan her dosyayı kendisi inceler. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -42,6 +42,8 @@ forensicslens identify challenge.raw
 | RAM imajı: `.raw`, `.mem`, `.vmem`, `.dmp`, `.lime` | Aynı komut. Disk mi RAM mi kendisi anlar |
 | Tek dosya: `NTUSER.DAT`, `SYSTEM`, `Security.evtx`, `History`, `$MFT`, `mail.eml`... | Aynı komut |
 | Diskten kopyalanmış bir klasör | Klasörü ver: `forensicslens quick klasor stmctf` |
+| `.ova` veya içinde disk imajı olan `.zip`, `.7z`, `.tar`, `.gz` | Aynı komut. Kendin açmana gerek yok, içindeki diski bulur |
+| Cihaz yazılımı veya çip dökümü: `.bin`, `.ubi`, `.squashfs`, ESP32 `flash.bin` | Aynı komut |
 | `.pcap` veya yalnızca log dosyası | [NetworkLens](../NetworkLens/README.md) |
 
 ## Soru flag değil, bilgi istiyorsa
@@ -62,6 +64,8 @@ less forensicslens_sonuc/inceleme.txt
 | Kullanıcı adı, son giriş, parola hash'i | KULLANICILAR, PAROLA HASH'LERİ |
 | Saldırı izleri, zararlı program ve hash'i | ŞÜPHELİ BULGULAR |
 | Silinen dosyanın adı | SİLİNEN DOSYALAR |
+| Dosyanın eski hâli, tarihi değiştirilmiş dosya | GÖLGE KOPYALAR, ŞÜPHELİ BULGULAR |
+| Cihazın Wi-Fi adı, parolası | CİHAZ YAZILIMI |
 | Yazılan komutlar | YAZILAN KOMUTLAR |
 | Çalıştırılan program, kaç kez, ne zaman | ÇALIŞTIRILAN PROGRAMLAR |
 | Her açılışta çalışan program, zararlı servis | AÇILIŞTA ÇALIŞANLAR |
@@ -106,6 +110,8 @@ Her şey `forensicslens_sonuc/` klasörüne yazılır:
 | Boş alan | Resim, ZIP, PDF, veritabanı kurtarma |
 | Windows | Kayıt defteri, olay kayıtları (evtx), Prefetch, kısayollar, çöp kutusu, `$MFT`, `$UsnJrnl`, zamanlanmış görevler |
 | Linux | `passwd`, `shadow`, komut geçmişi, cron, servisler, SSH anahtarları, `wtmp`, `/var/log` |
+| Gölge kopyalar (VSS) | Windows'un geri yükleme için sakladığı eski hâller: bugün silinmiş veya değiştirilmiş dosyalar |
+| Cihaz yazılımı | SquashFS, UBI, UBIFS, JFFS2, ESP32 bölümleri ve ayarları. NAND çip dökümündeki yedek alanları ayıklar |
 | Tarayıcı | Chrome, Edge, Firefox, Safari: geçmiş, indirilenler, aramalar. **Silinmiş kayıtlar** da |
 | Telefon | Android ve iPhone SMS, arama, rehber, WhatsApp veritabanları |
 | E-posta | `.eml`, `.mbox`, Outlook `.pst`: mesajlar ve ekler |
@@ -147,6 +153,7 @@ Volatility'nin RAM'i okuyabilmesi için o işletim sistemi sürümüne ait **sem
 
 - Parolası bilinmeyen BitLocker, LUKS, VeraCrypt. Şifreli olduğunu ve açma komutunu yazar
 - XFS, Btrfs, APFS: dosya listesi çıkaramaz, yalnızca ham tarama yapar
+- Bit hataları olan NAND dökümü: okuyabildiği kadarını çıkarır, hatayı düzeltmez
 - `.L01` ve **sertifikayla** şifrelenmiş `.ad1`: FTK Imager'da aç, en üst klasöre sağ tıkla, **Export Files** ile bir klasöre çıkar. Sonra klasörü tarat: `forensicslens quick klasor stmctf`
 - `.Ex01`, `.aff`: FTK Imager'da aç, sağ tıkla, **Export Disk Image** ile Raw (dd) olarak kaydet
 - Üzerine yeni veri yazılmış silinmiş dosyalar

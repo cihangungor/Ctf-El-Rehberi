@@ -7,7 +7,7 @@ sudo apt update
 sudo apt install -y python3 python3-numpy python3-pil sleuthkit openssl || { echo "Gerekli paketler kurulamadı. İnternetini kontrol et."; exit 1; }
 echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections 2>/dev/null
 # Tek tek kurulur: biri bulunamazsa diğerleri etkilenmez
-for p in qemu-utils john wordlists python3-impacket impacket-scripts pst-utils fcrackzip keepassxc-minimal file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess ffmpeg minimodem multimon-ng 7zip unrar poppler-utils tshark brotli zstd; do
+for p in qemu-utils john wordlists python3-impacket impacket-scripts pst-utils fcrackzip keepassxc-minimal file libimage-exiftool-perl zbar-tools tesseract-ocr steghide stegseek outguess ffmpeg minimodem multimon-ng 7zip unrar poppler-utils tshark brotli zstd squashfs-tools; do
     sudo DEBIAN_FRONTEND=noninteractive apt install -y "$p" >/dev/null 2>&1 && echo "  tamam: $p" || echo "  kurulamadı, atlandı: $p"
 done
 echo "[2/4] Volatility 3 (RAM incelemesi)..."

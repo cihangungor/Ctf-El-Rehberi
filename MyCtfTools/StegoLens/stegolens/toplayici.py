@@ -59,6 +59,7 @@ class Toplayici:
         self.kesik = []                                 # onarılan resimlerin ortaya çıkan bölümü: (dosya, okunan yazı)
         self.bozuk_qr, self.okunan, self.egriler, self.kirilan, self.depolar, self.jwtler, self.gizliler = [], {}, [], {}, [], {}, {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
+        self.adim = []                                  # modüllerin önerdiği sıradaki adımlar (sonraki.Durum)
         self.parcalar = {}                              # tamamlanmamış flag parçaları
         self.bas = time.time()
         self.desen = bicim.desen
@@ -443,6 +444,8 @@ class Toplayici:
                 print(f"  ... {len(k) - 20} tane daha, hepsi raporda")
             if self.tek_neden:
                 print(f"  Neden bu: {self.tek_neden}. Diğerlerini tuzak saydım.")
+            elif 3 <= len(k) <= 14:
+                print("  Birden çok flag var: çoğu tuzak olabilir. Nereden çıktıklarına bak, sorunun anlattığı yerdekini gönder.")
             elif len(k) > 14:
                 print("  Bu kadar çok flag varsa biri dışında hepsi sahtedir. Doğru olanı program seçiyordur: kabul ettiği girdiye bak.")
         elif dr:

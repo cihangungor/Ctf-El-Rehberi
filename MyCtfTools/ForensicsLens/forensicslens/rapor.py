@@ -10,7 +10,7 @@ NOT = """NOT: Bu tür sorularda dosyanın içinde hazır flag olmayabilir. Flag 
 aşağıdaki bilgilerden biri istenebilir: kullanıcı adı, IP, dosya adı, link, saat, hash...
 Soruyu dikkatle oku, istenen bilgiyi buradan bul, flag'i yarışmanın istediği biçimde
 KENDİN yaz. Bu bölüm flag önermez."""
-SIRA = ["DELİL", "DİSK BÖLÜMLERİ", "BİLGİSAYAR", "KULLANICILAR", "ŞÜPHELİ BULGULAR", "BULUNAN PAROLALAR", "PAROLA HASH'LERİ", "SİLİNEN DOSYALAR", "KULLANICI DOSYALARI", "YAZILAN KOMUTLAR", "ÇALIŞAN PROGRAMLAR (RAM)", "AĞ BAĞLANTILARI (RAM)", "ÇALIŞTIRILAN PROGRAMLAR", "AÇILIŞTA ÇALIŞANLAR (kalıcılık)", "GİRİŞLER VE ÇIKIŞLAR", "ÖNEMLİ WINDOWS OLAYLARI",
+SIRA = ["DELİL", "DİSK BÖLÜMLERİ", "BİLGİSAYAR", "KULLANICILAR", "ŞÜPHELİ BULGULAR", "BULUNAN PAROLALAR", "PAROLA HASH'LERİ", "GÖLGE KOPYALAR (diskin eski hâli)", "CİHAZ YAZILIMI (firmware)", "SİLİNEN DOSYALAR", "KULLANICI DOSYALARI", "YAZILAN KOMUTLAR", "ÇALIŞAN PROGRAMLAR (RAM)", "AĞ BAĞLANTILARI (RAM)", "ÇALIŞTIRILAN PROGRAMLAR", "AÇILIŞTA ÇALIŞANLAR (kalıcılık)", "GİRİŞLER VE ÇIKIŞLAR", "ÖNEMLİ WINDOWS OLAYLARI",
         "TAKILAN USB AYGITLARI", "İNDİRİLEN DOSYALAR", "İNTERNET ARAMALARI", "KULLANICININ YAZDIKLARI VE ARADIKLARI", "ZİYARET EDİLEN SAYFALAR", "KAYITLI HESAPLAR VE FORMLAR", "SON AÇILAN DOSYALAR", "AÇILAN KLASÖRLER (silinmiş veya USB'deki klasörler de görünür)", "BAĞLANILAN AĞLAR", "E-POSTALAR", "MESAJLAR VE ARAMALAR", "KURULU PROGRAMLAR"]
 SINIR = 400
 
@@ -204,7 +204,7 @@ class Rapor:
 
     def ozet(self, b):
         c = []
-        n = {"DELİL": 0, "BİLGİSAYAR": 4, "ŞÜPHELİ BULGULAR": 8, "BULUNAN PAROLALAR": 5, "PAROLA HASH'LERİ": 0, "YAZILAN KOMUTLAR": 4, "SİLİNEN DOSYALAR": 4, "TAKILAN USB AYGITLARI": 2, "DİSK BÖLÜMLERİ": 3}
+        n = {"DELİL": 0, "BİLGİSAYAR": 4, "ŞÜPHELİ BULGULAR": 8, "BULUNAN PAROLALAR": 5, "PAROLA HASH'LERİ": 0, "YAZILAN KOMUTLAR": 4, "SİLİNEN DOSYALAR": 4, "GÖLGE KOPYALAR (diskin eski hâli)": 6, "TAKILAN USB AYGITLARI": 2, "DİSK BÖLÜMLERİ": 3, "CİHAZ YAZILIMI (firmware)": 12}
         for ad, s in b:
             k = n.get(ad, 0)
             if ad == "KULLANICILAR":

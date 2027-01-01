@@ -203,6 +203,142 @@ def telsiz(m, hz=8000):
     return ses((s * np.cos(2 * np.pi * 1000 * np.arange(len(s)) / hz) * 0.5 + np.random.default_rng(3).normal(0, 0.03, len(s))) * 20000, hz)
 
 
+class Kablo:
+    """Mantık analizörü kaydı üretir: kanallar ve düzeyleri, adım adım"""
+
+    def __init__(self, hiz, *ad, ilk=1):
+        self.hiz, self.ad, self.son, self.k = hiz, ad, {a: ilk for a in ad}, {a: [] for a in ad}
+
+    def bekle(self, sn):
+        n = max(1, round(sn * self.hiz))
+        for a in self.ad:
+            self.k[a].append(np.full(n, self.son[a], np.uint8))
+
+    def yaz(self, sn, **d):
+        self.son.update(d)
+        self.bekle(sn)
+
+    def dizi(self):
+        return [np.concatenate(self.k[a]) for a in self.ad]
+
+    def sr(self):
+        d = self.dizi()
+        v = sum(x << j for j, x in enumerate(d)).astype(np.uint8).tobytes()
+        m = f"[global]\nsigrok version=0.5.2\n\n[device 1]\ncapturefile=logic-1\ntotal probes={len(d)}\nsamplerate={self.hiz // 1000} kHz\n" + "".join(f"probe{j + 1}={a}\n" for j, a in enumerate(self.ad)) + "unitsize=1\n"
+        return zp({"version": "2", "metadata": m, **{f"logic-1-{j // 4_000_000 + 1}": v[j:j + 4_000_000] for j in range(0, len(v), 4_000_000)}})
+
+    def vcd(self):
+        d, h = self.dizi(), "!\"#$%&"
+        c = ["$timescale 1 ns $end", "$scope module kayit $end"] + [f"$var wire 1 {h[j]} {a} $end" for j, a in enumerate(self.ad)] + ["$upscope $end", "$enddefinitions $end", "#0 " + " ".join(f"{x[0]}{h[j]}" for j, x in enumerate(d))]
+        t = np.flatnonzero(np.any([x[1:] != x[:-1] for x in d], 0)) + 1
+        for n in t:
+            c.append(f"#{round(n * 1e9 / self.hiz)} " + " ".join(f"{x[n]}{h[j]}" for j, x in enumerate(d) if x[n] != x[n - 1]))
+        return ("\n".join(c) + "\n").encode()
+
+    def csv(self):
+        d = self.dizi()
+        t = np.r_[0, np.flatnonzero(np.any([x[1:] != x[:-1] for x in d], 0)) + 1]
+        return ("Time [s]," + ",".join(self.ad) + "\n" + "".join(f"{n / self.hiz:.9f}," + ",".join(str(x[n]) for x in d) + "\n" for n in t)).encode()
+
+    def saleae(self):
+        x = self.dizi()[0]
+        t = (np.flatnonzero(x[1:] != x[:-1]) + 1) / self.hiz
+        return b"<SALEAE>" + struct.pack("<iiIddQ", 0, 0, int(x[0]), 0.0, len(x) / self.hiz, len(t)) + t.astype("<f8").tobytes()
+
+
+def uart_kaydi(m, baud, hiz, ters=False):
+    k = Kablo(hiz, "TX", "D1", ilk=0 if ters else 1)
+    k.son["D1"] = 0
+    k.bekle(0.002)
+    for c in m:
+        for b in [0] + [c >> j & 1 for j in range(8)] + [1]:
+            k.yaz(1 / baud, TX=b ^ ters)
+        k.bekle(0.3 / baud)
+    k.bekle(0.002)
+    return k
+
+
+def i2c_kaydi(m, hiz=2_000_000):
+    """EEPROM okuma: adres yazılır, yeniden başlanır, içerik okunur"""
+    k, y = Kablo(hiz, "SCL", "SDA"), 2.5e-6
+    k.bekle(1e-4)
+
+    def bayt(c, onay):
+        for b in [c >> j & 1 for j in range(7, -1, -1)] + [onay]:
+            k.yaz(y / 2, SDA=b)
+            k.yaz(y, SCL=1)
+            k.yaz(y / 2, SCL=0)
+
+    def basla():
+        k.yaz(y, SDA=1)
+        k.yaz(y, SCL=1)
+        k.yaz(y, SDA=0)
+        k.yaz(y, SCL=0)
+    for a in range(0, len(m), 16):
+        basla()
+        bayt(0xA0, 0)
+        bayt(a, 0)
+        basla()
+        bayt(0xA1, 0)
+        p = m[a:a + 16]
+        for j, c in enumerate(p):
+            bayt(c, int(j == len(p) - 1))
+        k.yaz(y, SDA=0)
+        k.yaz(y, SCL=1)
+        k.yaz(5e-5, SDA=1)
+    return k
+
+
+def spi_kaydi(m, hiz=4_000_000):
+    k, y = Kablo(hiz, "CS", "CLK", "MOSI", "MISO"), 1e-6
+    k.son.update(CLK=0, MOSI=0, MISO=0)
+    k.bekle(1e-4)
+    for a in range(0, len(m), 32):
+        k.yaz(2 * y, CS=0)
+        for c, d in zip(b"\x03" + a.to_bytes(3, "big") + bytes(32), bytes(4) + m[a:a + 32].ljust(32, b"\xff")):
+            for j in range(7, -1, -1):
+                k.yaz(y, MOSI=c >> j & 1, MISO=d >> j & 1)
+                k.yaz(y, CLK=1)
+                k.yaz(0.25e-6, CLK=0)
+        k.yaz(2 * y, CS=1)
+        k.bekle(2e-5)
+    return k
+
+
+def nec_kaydi(tuslar, adres=0x04, hiz=100_000):
+    k = Kablo(hiz, "IR")
+    k.bekle(0.05)
+    for c in tuslar:
+        k.yaz(0.009, IR=0)
+        k.yaz(0.0045, IR=1)
+        for d in (adres, adres ^ 255, c, c ^ 255):
+            for j in range(8):
+                k.yaz(0.00056, IR=0)
+                k.yaz(0.00169 if d >> j & 1 else 0.00056, IR=1)
+        k.yaz(0.00056, IR=0)
+        k.yaz(0.04, IR=1)
+    return k
+
+
+def teletekst(sayfalar):
+    """.t42: {sayfa no: satırlar}. Her paket 42 bayt: Hamming 8/4 adres ve tek eşlikli 40 harf"""
+    def ham(x):
+        d1, d2, d3, d4 = (x >> j & 1 for j in range(4))
+        p = (1 ^ d1 ^ d3 ^ d4, 1 ^ d1 ^ d2 ^ d4, 1 ^ d1 ^ d2 ^ d3)
+        b = (p[0], d1, p[1], d2, p[2], d3, 0, d4)
+        return sum(y << j for j, y in enumerate(b[:6] + (1 ^ sum(b) & 1, d4)))
+    es = lambda v: bytes(c | (0 if bin(c).count("1") & 1 else 128) for c in v)
+    c = b""
+    for tur in range(3):
+        for no, satir in sayfalar.items():
+            d, y = no >> 8 & 7, no & 255
+            adres = lambda r: bytes([ham(d | (r & 1) << 3), ham(r >> 1)])
+            c += adres(0) + bytes(map(ham, (y & 15, y >> 4, 0, 0, 0, 0, 0, 0))) + es(f"PITO TV {no:03X} 01 Oca 21:0{tur}:00".encode().ljust(32))
+            for r, z in satir:
+                c += adres(r) + es(z.ljust(40)[:40])
+    return c
+
+
 def uret():
     """ad → dosya içeriği (veya {ad: içerik} klasörü). Beklenen flag: STMCTF{ad}"""
     T, A = {}, foto()
@@ -467,9 +603,24 @@ def uret():
         h = v[y:y + 16].hex()
         ImageDraw.Draw(im).text((12, 12 + 28 * (y // 16)), f"{y:08x}: " + " ".join(h[j:j + 4] for j in range(0, len(h), 4)).ljust(41) + "".join(chr(x) if 32 <= x < 127 else "." for x in v[y:y + 16]), fill=(225, 225, 225), font=ImageFont.truetype(ESIT, 20))
     ekle("hex_ekran_goruntusu", "png", png(im))
+    # ---- mantık analizörü kayıtları
+    ac = lambda m: ("U-Boot 2019.07 (Nov 11 2024)\r\nDRAM: 64 MiB\r\nHit any key to stop autoboot: 0\r\n" + m + "\r\nlogin: ").encode()
+    ekle("sinyal_uart", "sr", uart_kaydi(ac(F("sinyal_uart")), 115200, 2_000_000).sr())
+    ekle("sinyal_uart_ters", "vcd", uart_kaydi(ac(F("sinyal_uart_ters")), 9600, 500_000, ters=True).vcd())
+    ekle("sinyal_uart_saleae", "bin", uart_kaydi(ac(F("sinyal_uart_saleae")), 57600, 4_000_000).saleae())
+    ekle("sinyal_i2c", "vcd", i2c_kaydi(b"\x01\x00cihaz-07\x00\x00" + n("sinyal_i2c") + bytes(20)).vcd())
+    ekle("sinyal_spi", "csv", spi_kaydi(b"\xff\xff\x00BOOT\x00" + n("sinyal_spi") + b"\xff" * 40).csv())
+    ekle("sinyal_nec", "sr", nec_kaydi(n("sinyal_nec")).sr())
+    ekle("teletekst_gizli_yazi", "t42", teletekst({0x100: [(2, b"ANA SAYFA"), (5, b"Haberler 200")], 0x237: [(3, b"Yemek tarifleri"), (9, b"Soru: en iyi tatli hangisi?"), (11, b"\x18" + n("teletekst_gizli_yazi").replace(b"{", b"{"))]}))
+    # ---- JPG'nin atlanan bölümünde, küçük resimle XOR'lanmış ham resim
+    kucuk = np.asarray(Image.fromarray(np.asarray(Image.fromarray(foto(520, 120, 31)).convert("L"))).convert("1")).astype(np.uint8)
+    q = np.asarray(yazi(F("jpg_atlanan_bolum"), 520, 120, 26)).copy() > 128
+    d = struct.pack(">HH", 520, 120) + np.packbits(kucuk ^ q, axis=1).tobytes()
+    ekle("jpg_atlanan_bolum", "jpg", J[:2] + b"\xff\xec" + struct.pack(">H", len(d) + 6) + b"GIZL" + d + J[2:] + png(kucuk * 255))
     # ---- temiz dosyalar: flag yok
     ekle("temiz_foto", "png", png(foto(tohum=77)))
     ekle("temiz_jpg", "jpg", jpg(foto(tohum=78)))
+    ekle("temiz_sinyal", "sr", uart_kaydi(ac("her sey yolunda"), 19200, 1_000_000).sr())
     ekle("temiz_ses", "wav", ses(M))
     return T
 

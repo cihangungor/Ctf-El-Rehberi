@@ -1,6 +1,7 @@
 """ForensicsLens motoru: disk ve RAM imajından çıkanları diğer üç aracın motorlarıyla inceler."""
 import os
 import re
+import shutil
 import sqlite3
 import struct
 import time
@@ -11,7 +12,7 @@ from stegolens import motor as sm
 from stegolens import yapi
 from stegolens.araclar import ARACLAR, calistir, var
 
-from . import adcrypt, disk, imaj, izler, kayit, ofis, olaylar, ram, tarama, tarayici, zaman
+from . import adcrypt, disk, firmware, imaj, izler, kayit, ofis, olaylar, ram, tarama, tarayici, zaman
 from .rapor import Rapor
 
 ARACLAR.setdefault("fls", ("sleuthkit", "disk imajındaki dosyalar ve silinenler"))
@@ -50,10 +51,49 @@ class Motor(nm.Motor):
             return                                      # parçalı imajın devamı
         if re.fullmatch(r"\.[aA][dD](?:[2-9]|[1-9]\d+)", son) and any(os.path.exists(kok + a) for a in (".ad1", ".AD1")):
             return
+        if (t == "dosya" or t == "disk" and b == "ham imaj") and self.kaptan_cikar(yol):
+            return
         if t == "dosya":
             super()._oku(yol)
         else:
             self.imajlar.append((yol, t, b))
+
+    def kaptan_cikar(self, yol, der=0):
+        """OVA, ZIP, 7z, tar, gz içinde disk veya RAM imajı varsa: belleğe almadan diske çıkar, imajları incelemeye ekle"""
+        with open(yol, "rb") as f:
+            b = f.read(600)
+        tar = b[257:262] == b"ustar"
+        if der > 2 or not (tar or b[:4] == b"PK\3\4" or b[:6] in (b"7z\xbc\xaf\x27\x1c", b"\xfd7zXZ\0") or b[:4] == b"Rar!" or b[:3] in (b"\x1f\x8b\x08", b"BZh")) or not var("7z"):
+            return False
+        o, _, _ = calistir(["7z", "l", "-slt", "-p" + (self.imaj_parolasi or "x"), yol], 60)
+        o = o.decode("utf-8", "replace").split("----------", 1)[-1]
+        c = [(x.group(1), int(x.group(2) or 0)) for x in re.finditer(r"Path = (.+?)\r?\n(?:(?!Path = )[^\n]*\n)*?Size = (\d*)", o)]
+        tek = len(c) <= 1 and b[:3] in (b"\x1f\x8b\x08", b"BZh") or b[:6] == b"\xfd7zXZ\0" and len(c) <= 1
+        gorunur = [(a, n) for a, n in c if re.search(r"(?i)\.(?:ova|e01|ex01|ad1|vmdk|vhdx?|vdi|qcow2?|dd|img|raw|iso|mem|vmem|lime|dmp|aff|001|tar|flash|nand)$", a)] or ([(os.path.basename(os.path.splitext(yol)[0]), os.path.getsize(yol) * 3)] if tek and re.search(r"(?i)\.(?:img|dd|raw|e01|mem|vmem|vmdk|qcow2?|iso|bin|tar)\.(?:gz|xz|bz2)$|\.tgz$", yol) else [])
+        if not gorunur or len(c) > 2000:
+            return False
+        d, top = self.gecici.klasor(), sum(n for _, n in c)
+        if shutil.disk_usage(d).free < top * 1.1 + (1 << 30):
+            self.not_al(f"{yol}: içinde imaj var ama açmak için {top >> 30} GB boş yer gerekiyor. Yer aç veya arşivi başka diske kendin çıkar, çıkan klasörü ver")
+            return False
+        self.durum(f"{yol}: içindeki imaj çıkarılıyor ({', '.join(a for a, _ in gorunur[:3])})")
+        for p in [self.imaj_parolasi, "x"] + (self.parolalar(300) if re.search(r"Encrypted = \+", o) else []):
+            if p and calistir(["7z", "x", "-y", "-aou", "-p" + p, "-o" + d, yol], 3600)[2] == 0:
+                break
+        else:
+            self.not_al(f"{yol}: arşiv açılamadı (parolalı olabilir). Parolayı parola.txt dosyasına yaz, arşivle aynı klasöre koy, klasörü ver")
+            return False
+        say = 0
+        for kok, _, ds in os.walk(d):
+            for a in sorted(ds):
+                y = os.path.join(kok, a)
+                if os.path.islink(y) or not os.path.isfile(y):
+                    continue
+                say += 1
+                if not self.kaptan_cikar(y, der + 1):
+                    self._oku(y)
+        self.r.ekle("DELİL", f"Arşiv: {yol}, içinden {say} dosya çıktı: " + ", ".join(f"{a} ({n} bayt)" for a, n in c[:12]))
+        return say > 0
 
     def _calis(self):
         for yol, t, b in self.imajlar:
@@ -145,8 +185,16 @@ class Motor(nm.Motor):
         if self.tani(i):
             return
         v = i.v
+        if i.derinlik < 4 and v[:4] in (b"KDMV", b"QFI\xfb") or v[:8] in (b"EVF\x09\x0d\x0a\xff\x00", b"vhdxfile", b"conectix") or v[64:68] == b"\x7f\x10\xda\xbe":
+            y = self.gecici.yaz(v, os.path.splitext(i.ad or i.yer)[1] or ".img")
+            t, b = imaj.tur(y)
+            if t == "disk":
+                disk.Imaj(self, y, b).incele()
+                return
         if i.derinlik < 4 and len(v) >= 65536 and len(v) % 512 == 0 and (imaj.dosya_sistemi(v[:70_000]) or imaj.mbr(v[:512]) or v[512:520] == b"EFI PART") and yapi.tur(v) is None:
             disk.Imaj(self, i.kisa(), "içinden çıkan imaj", self.gecici.yaz(v, ".img")).incele()
+            return
+        if i.derinlik < 4 and yapi.tur(v) in (None, "elf") and firmware.bak(self, i):
             return
         super().incele(i)
         t = yapi.tur(v)

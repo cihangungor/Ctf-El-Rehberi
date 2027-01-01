@@ -135,7 +135,7 @@ def cuzdan(yazilar):
     return []
 
 
-SUNUCU = re.compile(rb"socketserver|\.listen\(|app\.run\(|Flask\(|express\(\)|createServer\(|ListenAndServe|FastAPI\(|uvicorn|<\?php|StreamRequestHandler|while\s+(?:True|1)\s*:[\s\S]{0,1500}input\(")
+SUNUCU = re.compile(rb"socketserver|sys\.stdin|(?<!\w)input\(|\.listen\(|app\.run\(|Flask\(|express\(\)|createServer\(|ListenAndServe|FastAPI\(|uvicorn|<\?php|StreamRequestHandler|while\s+(?:True|1)\s*:[\s\S]{0,1500}input\(")
 BAYRAK = re.compile(rb"(?i)open\([^)\n]{0,40}flag|environ[^\n]{0,20}FLAG|getenv\([^)\n]{0,10}FLAG|process\.env\.\w*FLAG|(?:import|from)\s+\w*(?:flag|secret)\w*|file_get_contents\([^)\n]{0,40}flag|(?m:^\s*(?:FLAG|flag)\s*=)|cat\s+/?flag|[(\[][\"\x27]FLAG[\"\x27][)\]]|\.FLAG\b")
 # (kodda görünen, ne demek, yapılacaklar). Sıra önemli: ilk uyan söylenir
 ZAYIF = [
@@ -160,7 +160,8 @@ def sunucu_kodu(belgeler):
     kod = [(a, v) for a, v in belgeler if len(v) < 300_000 and b"\0" not in v[:2000] and re.search(r"(?i)\.(?:py|sage|js|ts|php|go|rb)$", str(a))]
     s = [(a, v) for a, v in kod if SUNUCU.search(v)]
     hep = b"\n".join(re.sub(rb"(?m)^\s*(?:#|//).*$", b"", v) for _, v in kod)
-    bul = next(((n, y) for d, n, y in ZAYIF if re.search(d, hep)), None)
+    taze = re.search(rb"nonce\s*=\s*\w*\.?(?:token_bytes|urandom|get_random_bytes|randomBytes)", hep)       # nonce her seferinde yeniden üretiliyor
+    bul = next(((n, y) for d, n, y in ZAYIF if re.search(d, hep) and not (taze and b"MODE_(?:CTR" in d)), None)
     web = re.search(rb"Flask\(|express\(|<\?php|FastAPI\(|ListenAndServe|createServer\(", hep)
     if not s or not web and not any(BAYRAK.search(v) for _, v in belgeler if len(v) < 300_000) or len(kod) > 200:
         return []
@@ -171,6 +172,7 @@ def sunucu_kodu(belgeler):
 def toplayicidan(t, notlar=True):
     """StegoLens ailesinin ortak bulgularından adaylar (t: Toplayici)"""
     c = []
+    c += getattr(t, "adim", [])                     # modüllerin kendi yazdığı adımlar
     o = [b for b in t.flagler.values() if b.guven == "olasi"]
     gz = [x[1:] for x in sorted(t.gozle, key=lambda x: -x[0])]
     ocr = [b for b in o if b.kontrol and not sahte(b.flag)]

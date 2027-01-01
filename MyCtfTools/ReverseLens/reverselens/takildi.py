@@ -39,6 +39,12 @@ def adaylar(m, rapor):
         c.append(Durum(YOL + 0.55, "Programın flag'i flag.txt dosyasından okuduğunu buldum", "O dosya sunucuda, sana verilen dosyalar arasında yok. Araç sunucuya bağlanmaz", "Sanal makinede programın yanına deneme dosyası koy: `echo 'flag{deneme}' > flag.txt`", "Programı çalıştır, hangi girdide deneme flag'ini gösterdiğini bul. Koşulu Ghidra'da oku: Reverse.md, 6. bölüm", "Aynı girdiyi sunucuya gönder: `nc adres port`", uzun=False))
     if any("oyuna benziyor" in x for x in el):
         c.append(Durum(YOL + 0.45, "Programın bir oyun olduğunu buldum", "Skoru veya canı değiştirerek flag çıkaramadım", "Cheat Engine ile skor, can veya altın değerini bul ve yükselt: Reverse.md, 9. bölüm"))
+    for y, v in m.incelenen_pe:
+        if v[:2] == b"MZ" and len(v) > 400 and v[(k := int.from_bytes(v[60:64], "little")):k + 2] == b"PE" and v[k + 92] in (10, 11, 12):
+            c.append(Durum(YOL + 0.5, f"{y.rsplit('/', 1)[-1]}: bu bir UEFI programı. Windows'ta değil, bilgisayar açılırken işletim sisteminden önce çalışır", "UEFI ekranı olmadan yürütemedim", "Sanal makinede aç: `sudo apt install qemu-system-x86 ovmf`", "Programı bir klasöre koy: `mkdir -p efi/EFI/BOOT && cp '" + y + "' efi/EFI/BOOT/BOOTX64.EFI`", "Başlat: `qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive format=raw,file=fat:rw:efi -net none`", "Ne istediğini gör, sonra kodunu Ghidra'da oku: Reverse.md, 6. bölüm"))
+            break
+    if m.sunucu_izi and not kabul:
+        c.append(Durum(YOL + 0.5, f"Sorunun bir pwn sorusu olduğunu buldum: programın yanında {m.sunucu_izi} verilmiş. Bu dosya ancak sunucuya saldırırken işe yarar", "Flag programın içinde değil, sunucuda. Bu programda bilinen kolay açıklardan birini de göremedim: açık başka bir türde olabilir", f"PWN KARNESİ bölümünü oku (korumalar, tehlikeli fonksiyonlar): {rapor}" if pwn else f"Programın fonksiyonları ve karşılaştırmaları: {rapor}", "Programı çalıştır, her menüye çok uzun yazı, eksi sayı ve %p yaz. Nerede çöküyor veya garip sayı gösteriyorsa açık oradadır", "Pwn.md, 2. bölüm", uzun=False))
     k = al("KARŞILAŞTIRILAN DEĞERLER")
     if k:
         c.append(Durum(YOL + 0.6, "Programın girdini neyle karşılaştırdığına baktım, gördüklerimi rapora yazdım", "Doğru girdiyi bütünüyle bulamadım", f"KARŞILAŞTIRILAN DEĞERLER bölümünü oku: {rapor}", "Karşılaştırmayı Ghidra'da bul (Reverse.md, 6. bölüm) veya kontrolü tersine çevir (7. bölüm)"))

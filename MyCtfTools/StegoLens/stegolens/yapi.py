@@ -258,6 +258,39 @@ def jpg_bitis(v):
     return sof, len(v)
 
 
+BILDIK_APP = re.compile(rb"JFIF\0|JFXX\0|Exif\0|http://ns\.adobe|ICC_PROFILE\0|Photoshop |Adobe|MPF\0|Ducky|JP\x02\x11|JP\0|FPXR\0|AROT|HDR_RI|AVI1|PictureInfo|PICTINFO|\[picture info\]|CIFF|META\0|Meta\0|SEFT|urn:iso|Qualcomm|SAMSUNG", re.I)
+
+
+def jpg_yabanci(v):
+    """Hiçbir programın yazmadığı APP bölümleri: [(adı, konumu, içeriği)]. Resim gösterilirken atlanırlar, içine veri saklanır"""
+    k, c = 2, []
+    while k + 4 <= len(v) and v[k] == 0xFF and v[k + 1] not in (0xDA, 0xD9):
+        n = struct.unpack(">H", v[k + 2:k + 4])[0]
+        d = v[k + 4:k + 2 + n]
+        if 0xE0 <= v[k + 1] <= 0xEF and len(d) >= 8 and not BILDIK_APP.match(d):
+            c.append((f"APP{v[k + 1] - 0xE0}", k, d))
+        k += 2 + n
+    return c
+
+
+def ham_resim(d):
+    """Kısa bir başlık (en, boy) ve ardından düz pikseller: [(en, boy, bit, piksel baytları)]"""
+    c = []
+    for k in range(0, min(33, len(d) - 8)):
+        for u in (">HH", "<HH", ">II", "<II"):
+            b = struct.calcsize(u)
+            if k + b > len(d):
+                continue
+            w, h = struct.unpack_from(u, d, k)
+            if not (8 <= w <= 8192 and 8 <= h <= 8192):
+                continue
+            kalan = len(d) - k - b
+            for bit, n in ((1, (w + 7) // 8 * h), (8, w * h), (24, w * h * 3), (32, w * h * 4)):
+                if n >= 200 and 0 <= kalan - n <= 16:
+                    c.append((w, h, bit, d[len(d) - n:] if kalan - n < 9 and kalan != n and k + b + (kalan - n) <= 32 else d[k + b:k + b + n]))
+    return list({(w, h, b): x for *x, in c for w, h, b in [x[:3]]}.values())[:3]
+
+
 def jpg_metinleri(v):
     k = 2
     while k + 4 <= len(v) and v[k] == 0xFF and v[k + 1] != 0xDA:

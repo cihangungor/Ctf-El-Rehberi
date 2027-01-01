@@ -163,6 +163,8 @@ def okunur(yazi):
     if re.search(r"https?://[\w.-]+\.\w{2,}", yazi):
         return 1.0
     k = yazi.lower().translate(SADE)
+    if re.search(r"([a-z])\1{5,}", k):                  # "ssssssss": yazı değil
+        return 0.0
     s = [x for x in re.findall(r"[a-z]+", k) if len(x) > 1]
     c = [x[j:j + 2] for x in s for j in range(len(x) - 1)]
     if len(s) < 2 or len(c) < 8 or sum(map(len, s)) < len(yazi) * 0.6:
