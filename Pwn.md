@@ -84,7 +84,7 @@ Ekrandaki `PWN KARNESİ` bölümüne bak. `.c` dosyası verildiyse onu da aynı 
 | `ÇAĞRILMAYAN FONKSİYON` | Gitmen gereken yer ve adresi ([7](#7-ret2win-çağrılmayan-fonksiyona-gitmek)) |
 | `SORU TÜRÜ` ve `REHBER` | Bu rehberde okuyacağın bölüm |
 
-Karne çözümü yazmaz, sana neyi kullanacağını söyler. Araç yoksa aynı bilgileri elle topla:
+Karne çözümü yazmaz, sana neyi kullanacağını söyler. Klasik bir soruysa [hazır otomatik araçları](#8-hazır-otomatik-araçlar) da deneyebilirsin. Araç yoksa aynı bilgileri elle topla:
 
 ### Elle
 
@@ -295,6 +295,52 @@ python3 coz.py
 | `PIE enabled` | Fonksiyonun adresi her seferinde değişir, önce adres sızdırmak gerekir. [6](#6-daha-ileri-sorular) |
 
 **Fonksiyon bilgi istiyorsa** (karnede `1. bilgi (parametre) 0x... olmalı` yazar): 32 bitte bilgiler yığından, 64 bitte `rdi` ve `rsi` adlı kutulardan okunur. Bu yüzden 64 bitte küçük kod parçaları (gadget) gerekir. Örnek: [04](https://github.com/cihangungor/CTF/tree/main/pwn/binary_exploitation_101/04-ret2win_with_params)
+
+## 8. Hazır otomatik araçlar
+
+Başkalarının yazdığı bu araçlar kolay ve klasik pwn sorularını kendileri çözmeyi dener. Önce [pwn karnesini](#kısa-yol-pwn-karnesi) çıkar, çünkü aracın işe yarayıp yaramayacağını karne söyler:
+
+| Karnedeki `SORU TÜRÜ` | Otomatik araç dener mi? |
+|---|---|
+| ret2win, ret2libc, shellcode | Evet, en çok burada işe yarar |
+| Format string | Evet, ama daha sık takılır |
+| Değişkenin üzerine yazma | Çoğu zaman hayır. Elle daha kolay → [4.1](#41-taşma-buffer-overflow) |
+| Heap, menülü program, adres okuma / yazma | Hayır → [6](#6-daha-ileri-sorular) |
+
+### Hangisini seçmeliyim?
+
+| Sıra | Araç | Neden? |
+|---|---|---|
+| **1** | [PwnPasi](https://github.com/heimao-box/pwnpasi) | En güncel olanı. Kurulumu Kali'ye göre hazırlanmış, tek komutla çalışır. Taşma ve format string sorularını dener |
+| 2 | [autorop](https://github.com/mariuszskon/autorop) | Yalnızca klasik taşma (ret2libc) soruları. 2022'den beri güncellenmedi |
+| 3 | [Zeratool](https://github.com/ChrisTheCoolHut/Zeratool) | Taşma ve format string. 2023'ten beri güncellenmedi, eski Ubuntu sürümlerinde denenmiş. Kurulumu uğraştırabilir |
+| Yardımcı | [pwninit](https://github.com/io12/pwninit) | Soruyu çözmez. Yanında `libc.so.6` verilen programı kendi bilgisayarında çalışır hâle getirir |
+
+### PwnPasi
+
+**Yarışmadan önce** sanal makineye kur, kolay bir soruda dene:
+
+```bash
+git clone https://github.com/heimao-box/pwnpasi.git
+cd pwnpasi
+python3 setup.py
+```
+
+Önce kendi bilgisayarında, sonra soruda verilen adreste:
+
+```bash
+python3 pwnpasi.py -l ./challenge
+python3 pwnpasi.py -l ./challenge -ip ADRES -p PORT
+```
+
+- `./challenge` yerine programın tam yolunu yaz. `ADRES` ve `PORT` sorudaki `nc` satırında yazar.
+- Soruda `libc.so.6` verildiyse sona ekle: `-libc ./libc.so.6`
+- Uzaklığı yanlış buluyorsa karnedeki `dönüş adresine` sayısını elle ver: `-f 40`
+- Bağlantı açık kaldıysa `ls` ve `cat flag.txt` yaz.
+
+> **⚠️ Yalnızca sorunun verdiği adreste kullan.** Yarışma sitesinde, başka takımlarda veya başka bir sunucuda denemek suçtur. Bazı yarışmalar otomatik araçları yasaklar, önce kuralları oku.
+
+**Araç çözemediyse** 5 dakikadan fazla uğraşma, karnedeki `REHBER` bölümüne dön. **Çözdüyse** ne yaptığını [7. bölümle](#7-ret2win-çağrılmayan-fonksiyona-gitmek) karşılaştır: benzer soruda araç takılırsa kendin yapabilirsin.
 
 ## Takıldım
 
