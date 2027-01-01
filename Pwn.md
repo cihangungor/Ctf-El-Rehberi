@@ -315,6 +315,7 @@ Başkalarının yazdığı bu araçlar kolay ve klasik pwn sorularını kendiler
 | 2 | [BinSmasher](#binsmasher) | En güncel ve en çok yöntem deneyen. Kurulumu ve seçenekleri daha karışık |
 | 3 | [autorop](#autorop) | Yalnızca klasik taşma (ret2libc) soruları. 2022'den beri güncellenmedi |
 | 4 | [Zeratool](#zeratool) | Taşma ve format string. 2023'ten beri güncellenmedi, eski Ubuntu sürümlerinde denenmiş |
+| Yardımcı | [one_gadget](#one_gadget-yardımcı) | Soruyu çözmez. `libc.so.6` verilen sorularda gidilecek hazır adresi bulur |
 | Yardımcı | [pwninit](https://github.com/io12/pwninit) | Soruyu çözmez. Yanında `libc.so.6` verilen programı kendi bilgisayarında çalışır hâle getirir |
 
 Hepsini kurman gerekmez. **Yarışmadan önce** sanal makinede birini kur, kolay bir soruda dene.
@@ -445,6 +446,32 @@ zerapwn.py ./challenge -u ADRES -p PORT
 | Soruda `libc.so.6` verildi | `-l ./libc.so.6` |
 | Yalnızca taşma arasın | `--overflow_only` |
 | Yalnızca format string arasın | `--format_only` |
+
+### one_gadget (yardımcı)
+
+Kaynak: [github.com/david942j/one_gadget](https://github.com/david942j/one_gadget)
+
+Bazı `libc.so.6` dosyalarının içinde, **tek başına komut satırı açan** küçük kod parçaları vardır. Bu araç onların yerini söyler. Soruda `libc.so.6` verildiyse ve çözüm betiğini kendin yazıyorsan işini kısaltır.
+
+**Kur:**
+
+```bash
+sudo apt install -y ruby
+sudo gem install one_gadget
+```
+
+**Kullan** (programı değil, sorudaki libc dosyasını ver):
+
+```bash
+one_gadget ./libc.so.6
+```
+
+| Çıktıda | Anlamı |
+|---|---|
+| `0x...` ile başlayan satır | Parçanın libc içindeki yeri. Gerçek adres = libc'nin bellekteki başlangıcı + bu sayı |
+| `constraints` | Çalışması için gereken koşullar. Koşulu en az olandan başla, olmazsa sıradakini dene |
+
+Libc'nin başlangıcı her çalışmada değişir, önce programdan bir adres sızdırman gerekir → [6](#6-daha-ileri-sorular), `ret2libc` satırı. Hiçbiri olmazsa `one_gadget -l 1 ./libc.so.6` daha fazlasını gösterir.
 
 ### Takılırsan
 
