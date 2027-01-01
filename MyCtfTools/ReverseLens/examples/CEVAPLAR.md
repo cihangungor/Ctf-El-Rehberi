@@ -13,6 +13,7 @@
 | `csharp_parola.exe` | `STMCTF{csharp_parola}` | sayı dizisini al → diziyi çöz: XOR 0x11 |
 | `csharp_uretilen_kod.exe` | `STMCTF{csharp_uretilen_kod}` | sayı dizisini al → diziyi çöz: XOR 0x75 |
 | `girdi_xor_kontrol` | `STMCTF{girdi_xor_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{girdi_xor_kontrol}) |
+| `go_parola` | `stmctf{go_da_yuruyor}` | girdiyi harf harf bul (stmctf{go_da_yuruyor}) |
 | `hata_ayiklayici` | `STMCTF{hata_ayiklayici}` | koda gömülü diziyi al → diziyi çöz: XOR 0x21 |
 | `hex_anahtar` | `STMCTF{6865785f696c655f79617a696c616e21}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{6865785f696c655f79617a696c616e21}) |
 | `java_kontrol.jar` | `STMCTF{java_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_kontrol}) |
@@ -21,6 +22,7 @@
 | `oyun_motor.exe` | `STMCTF{oyun_motor}` | Oyuncu::Update fonksiyonunu doğrudan yürüt, değişkenin değerini değiştir (Cheat Engine gibi): Oyuncu::Update içinde (IL_001d) 1000000 ile karşılaştırılan değişken → 1000000 ve Oyuncu::Update içinde (IL_0029) 3 ile karşılaştırılan değişken → 3 |
 | `oyun_skor` | `STMCTF{oyun_skor}` | değişkenin değerini değiştir (Cheat Engine gibi): 0x1308 adresinde 31336 ile karşılaştırılan değişken → 31337 |
 | `ozel_base64` | `STMCTF{ozel_base64}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{ozel_base64}) |
+| `parcali_programlar.zip` | `stmctf{her_biri_bir_parca}` | 7 programı sanal işlemcide yürüt  →  yazdıklarını değiştirilme tarihi sırasıyla birleştir (kedi, aslan, zebra, fil, maymun, balik, tilki) |
 | `parola_strcmp` | `STMCTF{parola_strcmp}` | koda gömülü diziyi al → diziyi çöz: XOR 0x5a |
 | `pin_kodu` | `STMCTF{pin_kodu}` | .rodata bölümündeki veriyi al → diziyi çöz: XOR 0x11 |
 | `powershell_gizli.ps1` | `STMCTF{powershell_gizli}` | PowerShell -EncodedCommand'ı aç  →  Koddaki yazıları birleştir |

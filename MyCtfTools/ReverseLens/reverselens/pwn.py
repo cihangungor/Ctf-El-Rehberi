@@ -352,6 +352,11 @@ def karne(m, i, k, st):
         elif puan:
             kazan.append((-puan, f, [f'{x}("{komutlar[0]}")' if komutlar and komutlar[0] and x in ("system", "execve", "popen", "execl", "execlp", "execvp") else x for x in sorted(c & ISE_YARAR)], sorted({(x[1], x[2], x[3]) for x in q.karsi if x[0] == "bilgi"}) if q else []))
     kazan.sort(key=lambda x: (x[0], x[1].adres))
+    if not acik:
+        y = _heap(k, st, fs)
+        if y:
+            acik.append(y)
+            tur.append("heap")
     ozel = [x for x in k.kitaplik if not STD.match(x)]
     if ozel and not acik and st.main:
         m.r.ekle("ELLE DEVAM ET", f"Programın asıl kodu kendi kitaplığında olabilir: {', '.join(ozel[:4])}. O dosyayı da araca ver")
@@ -390,7 +395,30 @@ def bp_li(st, f):
     return any(x[2] == "push" and x[3] in ("rbp", "ebp") for x in st.L[j:j + 3])
 
 
+MENU = re.compile(rb"(?i)(?:^|\0|\n)\W*\d\W{1,3}\s?(?:[\w ]{0,20})(?:alloc|creat|add|new|ekle|olu\xc5\x9ftur|delet|remov|free|sil|edit|write|view|show|print|read)")
+
+
+def _heap(k, st, fs):
+    """Menülü bellek programı: malloc, free ve 1) Ekle 2) Sil gibi seçenekler"""
+    al = {x.split("@")[0] for x in k.ithal.values()} | {s.ad for s in k.sembol if s.dis}
+    if not ("free" in al and al & {"malloc", "calloc", "realloc"}) or len(MENU.findall(k.v)) < 2:
+        return None
+    c = ["HEAP: menüden bellek ayrılıyor (malloc) ve geri veriliyor (free)"]
+    for f in fs:
+        if f.kitap or f.adres not in st.yer:
+            continue
+        j = st.yer[f.adres]
+        g = st.L[j:j + f.adet]
+        for n, x in enumerate(g):
+            if x[2] == "call" and st.adlar.get(st._hedef(*x[:2], x[3]) or (int(x[3], 16) if re.fullmatch(r"0x[0-9a-f]+", x[3]) else 0), "").split("@")[0] == "free":
+                if not any(y[2] == "mov" and re.search(r"\[.*\], 0$", y[3]) or y[2] in ("and", "movups", "movaps") and "ptr [" in y[3].split(",")[0] for y in g[n + 1:n + 14]):
+                    c.append(f"   free çağrısından sonra adres silinmiyor ({f.ad}, 0x{x[0]:x}): geri verilen bellek hâlâ kullanılabiliyor olabilir (use after free)")
+    return "\n".join(c[:6])
+
+
 def _tur(tur, kazan, k, canary):
+    if "heap" in tur:
+        return "heap: malloc, free ve menü (zor)", "6"
     if "yaz" in tur or "oku" in tur:
         return "istediğin adresi " + ("okuma ve yazma" if "yaz" in tur and "oku" in tur else "yazma" if "yaz" in tur else "okuma"), "6"
     if "degisken" in tur and not kazan:

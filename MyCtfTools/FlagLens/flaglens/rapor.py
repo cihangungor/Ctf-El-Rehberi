@@ -142,6 +142,7 @@ def durum(m, klasor, mod, tek):
         c.append(D(2.6, f"Şifreli bir yazıyı çözdüm ({islem(z)[:70]}): {' '.join(y.split())[:300]}", "Çıkan yazı flag biçiminde değil", "Aşağıdaki ÇÖZÜLEN YAZILAR bölümünü oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))
     if any("parolalı dosya var" in n for n in m.notlar):
         c.append(D(2.3, "İçinde parolalı bir ZIP buldum", "FlagLens arşiv parolası denemez", f"StegoLens dosyalardaki kelimeleri, dosya adındaki işlemi ve yaygın parolaları dener: `stegolens quick {tek}`", "O da açamazsa: Misc.md, 2. bölüm (Parolalı dosyalar)", uzun=False))
+    c += sonraki.sunucu_kodu(list(m.veriler.items())[:300])
     c += sonraki.cuzdan(v for v in list(m.veriler.values())[:300] if len(v) < 200_000)
     son = "Resim, ses, program veya parolalı dosya ise o kategorinin aracını kullan (StegoLens, ReverseLens...)"
     c.append(D(3, "Açık yazılmış, kodlanmış, kaydırılmış ve XOR'lanmış flag aradım", "Hiçbiri tutmadı. Anahtar gerekiyor olabilir veya dosya yazı değildir", "Yazının şifresini sor: `flaglens identify 'yazı'`", "Crypto.md, 'Bir şey çıktı ama flag değil' tablosuna bak", son))
@@ -158,7 +159,11 @@ def ozet(m, klasor, mod, tek):
             print(boya("1;32", f"  {b.flag}") + f"   <- {yer(b)}")
         if len(k) > 20:
             print(f"  ... {len(k) - 20} tane daha, hepsi raporda")
-        if len(k) > 3:
+        if m.tek_neden:
+            print(f"  Neden bu: {m.tek_neden}. Diğerlerini tuzak saydım.")
+        elif len(k) > 14:
+            print("  Bu kadar çok flag varsa biri dışında hepsi sahtedir. Farklı olanı ara: uzunluğu, harfleri, yeri.\n  Bir programın içindeyse doğru olanı program seçiyordur: reverselens quick DOSYA")
+        elif len(k) > 3:
             print("  Çok sayıda flag var, bazıları sahte olabilir.")
     else:
         dr = durum(m, klasor, mod, tek)

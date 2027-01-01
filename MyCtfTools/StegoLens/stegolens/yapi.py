@@ -1,4 +1,6 @@
 """Dosya yapısı: tür tanıma, bozuk dosyayı onarma, sonuna veya içine eklenmiş dosyaları bulma."""
+import bz2
+import lzma
 import re
 import struct
 import zlib
@@ -12,7 +14,7 @@ TURLER = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF87a", "
 RESIM = {"png", "jpg", "gif", "bmp", "tiff", "webp", "ico", "ppm", "psd"}
 SES = {"wav", "mp3", "flac", "ogg", "au", "m4a"}
 VIDEO = {"mp4", "mkv", "avi", "flv"}
-ARSIV = {"zip", "7z", "rar", "gz", "bz2", "xz", "tar", "docx", "xlsx", "pptx", "jar", "odt", "epub"}
+ARSIV = {"zip", "7z", "rar", "gz", "bz2", "xz", "lzma", "tar", "docx", "xlsx", "pptx", "jar", "odt", "epub"}
 UZANTI = {"exe": "exe", "ole": "doc"}
 
 
@@ -28,6 +30,8 @@ def tur(v):
         return "ppm"
     if v[257:262] == b"ustar":
         return "tar"
+    if v[:3] == b"\x5d\0\0" and len(v) > 20 and v[4:5] == b"\0" and v[3] in (0, 1, 2, 4, 8, 16, 32, 64, 128) and v[13] == 0 and (v[5:13] == b"\xff" * 8 or v[9:13] == b"\0" * 4):
+        return "lzma"
     for i, ad in TURLER:
         if v.startswith(i):
             if ad == "zip":
@@ -364,7 +368,23 @@ def gif_bitis(v):
     return None
 
 
-GOMULU = re.compile(rb"\x89PNG\r\n\x1a\n|PK\x03\x04[\x0a\x14\x2d\x33]\x00|%PDF-1|7z\xbc\xaf\x27\x1c|Rar!\x1a\x07|GIF8[79]a|\xff\xd8\xff[\xe0\xe1\xdb\xee]|RIFF....(?:WAVE|AVI |WEBP)|SQLite format 3\0|\x7fELF[\x01\x02]\x01\x01|\x1f\x8b\x08[\x00\x08]....[\x00\x02\x04][\x03\x0b\xff]|\xfd7zXZ\x00|fLaC\0\0\0\x22|OggS\0\x02|ID3[\x02\x03\x04]\0", re.S)
+GOMULU = re.compile(rb"\x89PNG\r\n\x1a\n|PK\x03\x04[\x0a\x14\x2d\x33]\x00|%PDF-1|7z\xbc\xaf\x27\x1c|Rar!\x1a\x07|GIF8[79]a|\xff\xd8\xff[\xe0\xe1\xdb\xee]|RIFF....(?:WAVE|AVI |WEBP)|SQLite format 3\0|\x7fELF[\x01\x02]\x01\x01|\x1f\x8b\x08[\x00\x08]....[\x00\x02\x04][\x03\x0b\xff]|\xfd7zXZ\x00|fLaC\0\0\0\x22|OggS\0\x02|ID3[\x02\x03\x04]\0|BZh[1-9](?:1AY&SY|\x17rE8P\x90)|\x5d\0\0[\x01-\x80]\0(?:\xff{8}|.{4}\0{4})\0", re.S)
+
+
+def sikisik_boy(v, t):
+    """Sıkıştırılmış akışın gerçek boyu; açılmıyorsa 0, yarım kalmışsa None."""
+    a = {"bz2": bz2.BZ2Decompressor, "xz": lzma.LZMADecompressor, "lzma": lzma.LZMADecompressor, "gz": lambda: zlib.decompressobj(31)}[t]()
+    try:
+        n = 0
+        for k in range(0, len(v), 65536):
+            n += len(a.decompress(v[k:k + 65536]))
+            if a.eof:
+                return k + len(v[k:k + 65536]) - len(a.unused_data)
+            if n > 300_000_000:
+                break
+        return None if n else 0
+    except (OSError, EOFError, ValueError, lzma.LZMAError, zlib.error):
+        return None if n else 0
 
 
 def gomulu(v, t):
@@ -378,7 +398,12 @@ def gomulu(v, t):
         x = tur(d)
         if not x or x == "jpg" and t in ("pdf",):
             continue
-        b = bitis(d, x)
+        if x in ("bz2", "xz", "lzma", "gz"):
+            b = sikisik_boy(d, x)
+            if b == 0:
+                continue
+        else:
+            b = bitis(d, x)
         if x == "jpg" and (b is None or b < 200 or jpg_bitis(d)[0] is None):
             continue
         if x == "png" and (b is None or b < 60):

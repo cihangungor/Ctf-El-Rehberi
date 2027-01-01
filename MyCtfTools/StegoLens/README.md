@@ -90,7 +90,9 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 | Metin | Görünmez karakterler, stegsnow |
 | Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, spektrogramda okuduğu yazı, yaygın parolalar, sonra rockyou |
 | Adı bir işlem olan zip (`12 + 30.zip`, `[682 gab 856]`) | İşlemin sonucunu parola olarak dener. İşaretin yerine uydurma kelime yazılmışsa hangi kelimenin hangi işlem olduğunu kendisi bulur. İç içe yüzlerce zip varsa hepsini sırayla açar |
-| Her dosya | Sonuna veya içine eklenmiş dosya, ters çevrilmiş veya XOR'lanmış dosya, iç içe arşiv |
+| Bölünmüş dosya (`x.z01` + `x.zip`, `x.7z.001`, `x.part1.rar`, `parca1`, `parca2`) | Parçaları birleştirir, sonra açar. Klasörü ver |
+| Hex dökümünün ekran görüntüsü | Resimdeki haneleri okuyup yeniden dosya yapar |
+| Her dosya | Sonuna veya içine eklenmiş dosya ve sıkıştırılmış veri (gzip, bzip2, xz), ters çevrilmiş veya XOR'lanmış dosya, iç içe arşiv |
 
 İçinden çıkan her dosyayı yeniden inceler. Çıkan her metni **FlagLens** ile çözer, o yüzden Base64, ROT13, XOR gibi ek adımları ayrıca yapman gerekmez.
 

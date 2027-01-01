@@ -59,6 +59,24 @@ def b32(t):
             pass
 
 
+B32_DIGER = (("z-base-32", b"ybndrfg8ejkmcpqxot1uwisza345h769"), ("Crockford Base32", b"0123456789abcdefghjkmnpqrstvwxyz"), ("Geohash / Base32 (0-9 b-z)", b"0123456789bcdefghjkmnpqrstuvwxyz"))
+
+
+def b32_diger(t):
+    """Harf sırası değişik Base32'ler: z-base-32, Crockford"""
+    g = t.rstrip(b"=")
+    if not (g.islower() or g.isupper()) or not 13 <= len(g) <= 20000 or not re.search(rb"\d", g):
+        return
+    g = g.lower()
+    for ad, alfabe in B32_DIGER:
+        if not g.translate(None, alfabe):
+            n = 0
+            yer = {h: i for i, h in enumerate(alfabe)}
+            for h in g:
+                n = n << 5 | yer[h]
+            yield ad, (n >> len(g) * 5 % 8).to_bytes(len(g) * 5 // 8, "big")
+
+
 def hexa(t):
     g = re.sub(rb"(?i)^0x", b"", t)
     if len(g) >= 6 and re.fullmatch(rb"[0-9A-Fa-f]+", g):
@@ -200,7 +218,7 @@ def ikilik(t):
                     yield "İkilik (binary), 8 bit", bayt
 
 
-TOKEN = [b64, b32, hexa, b58_62, buyuk_sayi, bitisik_ondalik]
+TOKEN = [b64, b32, b32_diger, hexa, b58_62, buyuk_sayi, bitisik_ondalik]
 SEMBOLLU = [b85, b91, b45]
 
 

@@ -115,13 +115,15 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Sunucu ve giriş dosyaları (`pam_unix.so`) | Koda elle yazılmış arka kapı parolasını gösterir |
 | Bomba soruları | Program aşama aşama parola soruyorsa her aşamayı sırayla öğrenir |
 | Tuzaklar | Sahte flag, `ud2`, `ptrace`, `fork`, `/proc` ve süre kontrolleri. Programın kabul etmediği flag'leri `OLABİLİR` bölümüne ayırır |
+| Birden çok küçük program | Her biri bir parça yazıyorsa hepsini yürütür, parçaları dosya tarihine, adına veya özetine göre sıralayıp birleştirir |
 | Paketlenmiş | UPX (`UPX!` imzası veya bölüm adları değiştirilmişse onarır), PyInstaller |
+| Go | Linux programlarını kendi çalışma ortamıyla yürütür, goroutine ve bekleme dahil |
 | C++, Rust ve Nim | Windows ve Linux programlarını yürütür. Rust programları büyük olduğu için 10-60 saniye sürebilir |
 | Yalnızca belirli bilgisayarda açılan program | Disk seri numarası, kullanıcı veya bilgisayar adı kontrol ediliyorsa beklenen değeri bulur, programa o değeri verip yürütür |
 | C# (.NET) | Kodu kendisi yürütür, tek dosyalık (60-80 MB) programın içinden asıl `.dll` dosyasını çıkarır, pencereli programda düğmeye basar, kaynakları çıkarır. ConfuserEx korumasında şifreli kodu açar (anti tamper), programın çalışırken ürettiği kodu da yürütür |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
 | Java | `.jar` ve `.class` dosyasını kendisi yürütür |
-| Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür |
+| Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür. `bincrypter` ile şifrelenmiş kabuk betiğini çalıştırmadan çözer; makine kimliği gerekiyorsa soru metnini de aynı klasöre koy |
 
 Çıkan resim ve belgeleri **StegoLens**, yazıları **FlagLens** yöntemleriyle çözer. İkisi de içinde gelir, ayrıca kurman gerekmez.
 
@@ -145,7 +147,7 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 ## Neleri bulamaz?
 
 - Her çalıştığında rastgele başka bir kontrol yapan programlar (`rand`). Rapor bunu söyler
-- Go programlarını **yürütemez**, yalnızca yazılarına ve dizilerine bakar
+- **Windows için** derlenmiş Go programlarını yürütemez, yalnızca yazılarına ve dizilerine bakar
 - Flag'i `flag.txt` dosyasından okuyan sunucu programları: flag sende değil sunucudadır, araç ne yapacağını yazar
 - Telefon için derlenmiş (ARM) kodu yürütemez
 - VMProtect, Themida gibi güçlü koruyucular

@@ -226,6 +226,8 @@
 | `220_jwt.txt` | `STMCTF{jeton_sifreli_degildir}` | JWT'nin ortası Base64, içindeki `not` da Base64. İmza anahtarı da zayıf: `sunshine` |
 | `221_git_gecmisi.zip` | `STMCTF{silinen_dosya_gecmiste}` | `.git` klasörü: sonradan silinen `ayar.php` geçmişte duruyor |
 | `222_aes_ctr.txt` | `STMCTF{sayac_kipinde_dolgu_yok}` | AES-CTR, anahtar ve nonce verilmiş |
+| `223_sahte_flagler.txt` | `stmctf{051d60259e0d12a7ec969386981024ba}` | 400 flag'in 399'unda hex olmayan bir harf var (`g`, `O`, `S`, `l`, `q`). Yalnızca biri kurala uyuyor |
+| `224_zbase32.txt` | `stmctf{farkli_base32_alfabesi}` | Base32'nin başka bir alfabesi (z-base-32) |
 
 ## İngilizce örnekler (`yabanci/`)
 

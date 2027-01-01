@@ -31,6 +31,7 @@ class Motor(sm.Motor):
         self.gecit = None                               # 32 → 64 bit geçişi (dosya, konum)
         self.kabul = []                                 # programın kabul ettiği girdiler
         self.elle = {}
+        self.parca, self.yapboz = [], []                # birden çok program: her birinin yazdığı kısa yazı
 
     # ------------------------------------------------------------ sonuçlar
     def flag_bul(self, f, i, nasil, yer, kesin=True, zorla=False):
@@ -65,6 +66,9 @@ class Motor(sm.Motor):
         t = yapi.tur(v)
         if v[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe") or v[:2] == b"MZ" or v[:4] == b"\xca\xfe\xba\xbe" and 0 < int.from_bytes(v[4:8], "big") < 20:
             k = ikili.ac(v)
+            if k is not None and not i.zincir and re.match(r"(?:ld-(?:linux|musl|\d)|lib(?:c|m|pthread|dl|stdc\+\+|gcc_s)[.-])\S*so", os.path.basename(i.yer)) and len(self.dosyalar) > 1:
+                self.not_al(f"{i.kisa()}: sistem kitaplığı, sorunun programı değil. Pwn sorularında adres hesaplamak için verilir, incelemedim.")
+                return
             if k is not None:
                 self.program(i, k)
                 return
@@ -74,7 +78,7 @@ class Motor(sm.Motor):
 
     def ozel(self, i, t):
         """Python, Java, betik dosyaları"""
-        from . import betik, java, python_
+        from . import betik, bincrypter, java, python_
         v = i.v
         if v[:4] == b"\xca\xfe\xba\xbe":
             java.sinif(self, i)
@@ -87,6 +91,8 @@ class Motor(sm.Motor):
             return True
         if t in ("zip", "apk") or t is None and v[:4] == b"PK\x03\x04":
             return bool(java.arsiv(self, i))
+        if v[:2] == b"#!" and bincrypter.coz(self, i):
+            return True
         if t is None and b"\0" not in v[:4000]:
             return betik.incele(self, i)
         return False
@@ -305,9 +311,9 @@ class Motor(sm.Motor):
         st = statik.Statik(k, 1_500_000 if self.derin or not buyuk else 600_000)
         self._veri_dizileri(i, k, st)
         self._fonksiyonlar(i, k, st, buyuk)
-        if "Rust" in dil:                               # Rust sanal işlemcide yürür; Go ve Haskell'in çalışma ortamı çok büyük
+        if "Rust" in dil or "Go" in dil and _go_yurur(k):       # sanal işlemcide yürür; Haskell'in çalışma ortamı çok büyük
             buyuk = False
-        self.rust = "Rust" in dil
+        self.rust = "Rust" in dil or "Go" in dil
         if not buyuk and i.derinlik == 0:
             from . import pwn
             pwn.karne(self, i, k, st)
@@ -388,6 +394,7 @@ class Motor(sm.Motor):
         y = bytes(c.cikti0).decode("utf-8", "replace").strip()
         if y:
             r.ekle("PROGRAMIN YAZDIKLARI", f"{i.kisa()}: {y[:500]}")
+            self.parca.append((i, y, getattr(c.k, "tarih", None) or None))
         for (tur, s) in c.olay:
             if "Qw7zKx1" in s or "Jd4pVn2" in s or BOS_GOVDE.search(s.strip().encode("utf-8", "replace")):    # bizim deneme yazımız
                 continue
@@ -434,9 +441,18 @@ class Motor(sm.Motor):
         self.elle.setdefault(i.kisa(), (y, st, c))
 
     def son(self):
-        from . import angr_
+        from . import angr_, parcalar
+        parcalar.dene(self)
         for ad, (y, st, c) in list(self.elle.items())[:3]:
             angr_.hazirla(self, ad, y, st, c)
+
+
+def _go_yurur(k):
+    try:
+        from . import gocalis
+    except ImportError:                                 # unicorn kurulu değil
+        return False
+    return gocalis.go_mu(k)
 
 
 def sabit_yazi(f):

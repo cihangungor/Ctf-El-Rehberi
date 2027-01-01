@@ -5,6 +5,7 @@ import itertools
 import os
 import re
 import sys
+import time
 import shutil
 import struct
 import zipfile
@@ -14,7 +15,7 @@ from base64 import b64decode as b64
 from flaglens import depo
 from flaglens.parola import YAYGIN
 
-from . import yapi, zipaes
+from . import birlestir, yapi, zipaes
 from .araclar import calistir, oku, rockyou, var
 
 
@@ -294,11 +295,21 @@ def zip_ac(m, i, t):
     m.metin("\n".join(u.filename + ("  " + u.comment.decode("utf-8", "replace") if u.comment else "") for u in icerik), i, "Arşivdeki dosya adları")
     sifreli = [u for u in icerik if u.flag_bits & 1]
     ofis = t in ("docx", "xlsx", "pptx", "odt")
+    for u in icerik:                                    # saatler: parçaları sıraya dizmek gerekebilir
+        m.saatler.setdefault(os.path.basename(u.filename), time.mktime(u.date_time + (0, 0, -1)) if u.date_time[1] and u.date_time[2] else 0)
     toplam = 0
     if any(u.filename.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")) for u in icerik):
         from . import resim
         parca = resim.parcali(m, i, z.read, [u.filename for u in icerik if not u.flag_bits & 1 and u.file_size < 20_000_000])
         icerik = [u for u in icerik if u.filename not in parca or m.derin]
+    ad = [u.filename for u in icerik if not u.is_dir() and not u.flag_bits & 1]
+    if not ofis and len(ad) <= 200 and birlestir.olabilir(ad) and sum(u.file_size for u in icerik) < 600_000_000:
+        try:
+            for a, v, ne, p in birlestir.bul([(x, z.read(x)) for x in ad]):
+                m.dosya(v, i, f"{t.upper()} içindeki {ne}", ad=a)
+                icerik = [u for u in icerik if u.filename not in p]
+        except Exception as h:
+            m.not_al(f"{i.yer}: parçalı dosya birleştirilemedi ({type(h).__name__}).")
     for u in sorted(icerik, key=lambda u: u.file_size)[:4000]:
         if u.is_dir() or u.flag_bits & 1 or u.file_size > 300_000_000 or toplam > 1_000_000_000:
             continue
@@ -477,14 +488,21 @@ def yedi_zip(m, i, t):
 
 
 def klasor_ekle(m, i, d, t, on=""):
-    n = 0
+    n, hep = 0, []
     for kok, _, ds in os.walk(d):
         for a in sorted(ds):
             y = os.path.join(kok, a)
             if os.path.islink(y) or not os.path.isfile(y) or os.path.getsize(y) > 300_000_000 or n > 4000:
                 continue
             n += 1
-            m.dosya(oku(y), i, (on + " → " if on else "") + f"{t.upper()} içindeki {os.path.relpath(y, d)}", ad=a)
+            hep.append(y)
+    par = birlestir.bul([(y, oku(y)) for y in hep]) if birlestir.olabilir(hep) and sum(map(os.path.getsize, hep)) < 600_000_000 else []
+    for ad, v, ne, p in par:
+        m.dosya(v, i, (on + " → " if on else "") + f"{t.upper()} içindeki {ne}", ad=ad)
+    for y in hep:
+        if not any(y in x[3] for x in par):
+            m.saatler.setdefault(os.path.basename(y), os.path.getmtime(y))
+            m.dosya(oku(y), i, (on + " → " if on else "") + f"{t.upper()} içindeki {os.path.relpath(y, d)}", ad=os.path.basename(y))
 
 
 def parolali(m, i, t, adlar, ac=None):

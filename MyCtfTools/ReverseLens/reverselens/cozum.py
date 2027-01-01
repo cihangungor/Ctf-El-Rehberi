@@ -13,6 +13,9 @@ OLUMLU = re.compile(rb"(?i)congrat|correct|tebrik|do[gG\xc4][\x9f\xf0r]?r?u|succ
 OLUMSUZ = re.compile(rb"(?i)wrong|incorrect|yanl|hatal|fail|invalid|denied|tekrar|try again|yeniden|nope|olmad|ba[sS\xc5][\x9f\xfe]?ar[iI\xc4][\xb1]?s|bad |error|de[gG\xc4][\x9f]?il|reddedil|not |sorry|maalesef|denied|reject|\blocked|try harder|lose\b|lost\b|nah\b|\bno[!.]|who are you|go away|too (?:short|long|bad)|unknown command|bilinmeyen|unrecognized|desteklenm|falsch|mauvais|errado|ge[cC\xc3][\xa7]?ersiz")
 
 
+TERS = re.compile(rb"(?i)\b(?:in|un|not |isn't |yanl\w* |de[g\xc4]\S* )(?:correct|valid|accept|success|solved|authenticated|right)\w*")     # "Incorrect" içindeki "correct"
+
+
 class Cozucu:
     def __init__(self, m, i, k, st, t=None):
         from . import denet                         # izleme kancaları işlemci kurulmadan önce yüklensin
@@ -27,6 +30,7 @@ class Cozucu:
         self.kabul = []                             # (girdi türü, girdi, çıktı)
         self.not_, self.zayif = [], []
         self.olay, self.kiyas, self.cikti0 = {}, {}, b""
+        self.kod_adi = ""
         self.uzun = m.derin
         self.narg = 4
         self.on, self.agir = (), False              # menüde seçilen satırlar; programın yürütülmesi uzun mu
@@ -318,6 +322,9 @@ class Cozucu:
                 for p, q in ((x, y), (y, x)):
                     if p.rstrip(b"\r\n") == ISARET[0] and 0 < len(q.strip()) < 200 and b"\n" not in q.strip():
                         bulundu = bulundu or q.rstrip(b"\r\n\0")
+            if bulundu is None:                         # yazı, ama strcmp ile değil
+                for n in sorted({q for _, x, y, _ in s.cmp for p, q in ((x, y), (y, x)) if p == len(ISARET[0]) and 2 < q < 100})[:4]:
+                    bulundu = bulundu or self._parcali(n, kos)
             if bulundu is None:                         # sayılar istiyor
                 for ayrac in (b" ", b",", b"-"):
                     d, hic = list(A), 0
@@ -334,7 +341,7 @@ class Cozucu:
             if bulundu is None:
                 break
             on.append(bulundu)
-        if len(on) < 2:
+        if len(on) < 2 or len(on) >= 4 and any(on[k:] == on[:-k] for k in range(1, len(on) // 2 + 1)):      # 1, 256, 1, 256...: menüye dönüp duruyor, parola değil
             return
         s = self.kos(self.on + tuple(on), izle=True)
         nasil = f"programın sırayla istediği {len(on)} satırı karşılaştırmalardan öğren"
@@ -454,9 +461,10 @@ class Cozucu:
         if c == self.cikti0 and s.blok <= self.ilk.blok:
             return False
         yeni = self._yeni(c)
-        eski = {x.group(0).lower() for r in (OLUMLU, OLUMSUZ) for x in r.finditer(self.cikti0)}
+        ters0 = [x.span() for x in TERS.finditer(self.cikti0)]
+        eski = {x.group(0).lower() for r in (OLUMLU, OLUMSUZ) for x in r.finditer(self.cikti0) if r is OLUMSUZ or not any(a <= x.start() < b for a, b in ters0)}
         kotu = {x.group(0).lower() for x in OLUMSUZ.finditer(yeni)}
-        ters = [x.span() for x in re.finditer(rb"(?i)\b(?:in|un|not |isn't |yanl\w* |de[g\xc4]\S* )(?:correct|valid|accept|success|solved|authenticated|right)\w*", yeni)]     # "Incorrect" içindeki "correct"
+        ters = [x.span() for x in TERS.finditer(yeni)]
         iyi = {x.group(0).lower() for x in OLUMLU.finditer(yeni) if not any(a <= x.start() < b for a, b in ters)} - eski | {x.group(0) for x in self.m.b.desen.finditer(yeni) if x.group(0) not in self.cikti0}
         if not yeni.strip() or kotu and not iyi or kotu & eski and not self.m.b.desen.search(yeni):
             return False
@@ -500,7 +508,7 @@ class Cozucu:
         if c in e or len({z.strip()[-12:] for z in e}) != 1:
             return False
         yanlis = next(iter(e)).strip().split(b"\n")[-1]
-        return not c.strip().endswith(yanlis[-12:]) if yanlis else True
+        return not c.strip().endswith(yanlis[-12:]) or bool(OLUMSUZ.search(yanlis)) and not OLUMSUZ.search(c.strip().split(b"\n")[-1]) if yanlis else True
 
     # ------------------------------------------------------------ 1) strcmp ile karşılaştırılan yazı
     def _girdi(self, l_):
@@ -697,6 +705,10 @@ class Cozucu:
             self.ilgi = {q for q in x if x[q] != y.get(q)} | {q for q in y if y[q] != x.get(q)}
             self.ilgisiz = x.keys() | y.keys()
             self.ilgisiz -= self.ilgi
+            if n >= 4:
+                v = self._parcali(n, kos)
+                if v and self._son_dene(v, kos):
+                    return
             if not self.ilgi and not any(q[1:3] != r[1:3] for q, r in zip(a.kiyas, b.kiyas)):
                 continue
             self._doldur(n, kos)
@@ -705,12 +717,15 @@ class Cozucu:
 
     def _demet(self, kos, A, B):
         """Girdi önce kodlanıp (Base64 gibi) sonra karşılaştırılıyorsa: karşılaştırılan yazıyı baştan uzatan harfleri ara"""
-        x, y = kos((A * 5)[:24]), kos((B * 5)[:24])
         hedef = yer = None
-        for q, r in zip(x.kiyas, y.kiyas):
-            for j in (1, 2):
-                if hedef is None and q[j] == r[j] and q[3 - j] != r[3 - j] and 6 <= len(q[j]) < 400:
-                    hedef, yer = q[j], q[3]
+        for n in [24] + self._katli(kos)[:5]:
+            x, y = kos((A * 5)[:n]), kos((B * 5)[:n])
+            for q, r in zip(x.kiyas, y.kiyas):
+                for j in (1, 2):
+                    if hedef is None and q[j] == r[j] and q[3 - j] != r[3 - j] and 6 <= len(q[j]) < 600:
+                        hedef, yer = q[j], q[3]
+            if hedef:
+                break
         if hedef is None:
             return
 
@@ -724,7 +739,17 @@ class Cozucu:
                         n += 1
                     return n, len(z)
             return 0, -1
-        uz = [n for n in range(3, 100) if bak((A * 5)[:n])[1] == len(hedef)]
+        uz = [n for n in range(3, max(100, n + 3)) if bak((A * 5)[:n])[1] == len(hedef)]
+
+        def kodla(v):
+            for k in kos(v).kiyas:
+                if k[3] == yer and hedef in k[1:3]:
+                    return k[2] if k[1] == hedef else k[1]
+        for v, ad in self._taban_coz(hedef, kodla, uz):
+            self.kod_adi = ad
+            if self._son_dene(v, kos) or self.kabul:
+                return
+            self.kod_adi = ""
         for n in uz[-1:] + uz[:-1][::-1][:3]:
             demet, en, bos = [b""], 0, 0
             for i in range(n):
@@ -766,6 +791,55 @@ class Cozucu:
             u = sorted(r, key=lambda n: (-(len(r[n].kiyas) > en), -sum(say[b] == 1 for b in r[n].blok)))
         return u or None
 
+    def _katli(self, kos):
+        """Girdi önce kodlanıyorsa (Base64, Base32, hex) karşılaştırılan boy girdiyle orantılı büyür: doğru boyu oranla bul"""
+        if self.vm:
+            return []
+        c, M = {}, b"Qw7zKx1Jd4pVn2Hm9tRb3Gs6fLc5" * 8
+        for n in (12, 30, 60):
+            for a, x, y, b in kos(M[:n]).cmp:
+                c.setdefault((a, 0, y), {})[n] = x
+                c.setdefault((a, 1, x), {})[n] = y
+        u = []
+        for (a, j, q), d in c.items():
+            if len(d) == 3 and 8 <= q < 600 and d[60] > d[30] > d[12] >= 12 and d[60] > 66 and abs((d[60] - d[30]) / 30 - (d[30] - d[12]) / 18) < 0.35:
+                n = round(q * 60 / d[60])
+                u += [x for x in (n, n - 1, n + 1, n - 2, n + 2) if x > 2]
+        iyi = []
+        for n in list(dict.fromkeys(u))[:15]:
+            s = kos(M[:n])
+            if any(x == y and (a, 0, y) in c and len(c[a, 0, y]) == 3 and c[a, 0, y][60] != y or x == y and (a, 1, x) in c and len(c[a, 1, x]) == 3 and c[a, 1, x][60] != x for a, x, y, _ in s.cmp):
+                iyi.append(n)
+        return iyi
+
+    def _taban_coz(self, hedef, kodla, boylar):
+        """Girdiyi Base64, Base32 veya hex gibi (alfabesi değiştirilmiş de olabilir) kodlayan program: harf tablosunu deneyerek öğren, hedefi geri çöz"""
+        for n in boylar:
+            for bit in (6, 5, 4):
+                if abs(len(hedef.rstrip(b"=")) - -(-n * 8 // bit)) > 1:
+                    continue
+                tablo, ters = {}, {}
+                for t in range(14):
+                    v = bytes(HARF[(k * k * 7 + t * 31 + k * (t + 3)) % len(HARF)] for k in range(n))
+                    z = kodla(v)
+                    if z is None:
+                        break
+                    b = "".join(f"{x:08b}" for x in v)
+                    b += "0" * (-len(b) % bit)
+                    for k in range(0, len(b), bit):
+                        h = z[k // bit] if k // bit < len(z) else None
+                        if h is None or tablo.setdefault(b[k:k + bit], h) != h or ters.setdefault(h, b[k:k + bit]) != b[k:k + bit]:
+                            break
+                    else:
+                        continue
+                    break
+                else:
+                    b = "".join(ters.get(h, "x" * bit) for h in hedef.rstrip(b"="))[:n * 8]
+                    y = [b[k:k + 8] for k in range(0, len(b), 8)]
+                    if sum("x" in h for h in y) <= 2:
+                        yield bytes(63 if "x" in h else int(h, 2) for h in y), {6: "Base64", 5: "Base32", 4: "Base16"}[bit]
+                    break
+
     def _dongu(self, A, B, kos):
         """Uzunluk denetimi yoksa: girdiye bağlı karşılaştırma kaç kez yapılıyor, sayaç kaça kadar gidiyor?"""
         a, b = kos((A * 5)[:70]), kos((B * 5)[:70])
@@ -785,6 +859,28 @@ class Cozucu:
                     self.kesin_uz.append(len(q[j].rstrip(b"\r\n")))
         c = [n for n in c if 4 <= n < 70]
         return sorted(set(c), key=lambda n: -c.count(n))
+
+    def _parcali(self, n, kos):
+        """Yazı 8, 4, 2 harflik parçalar hâlinde sayı gibi karşılaştırılıyorsa (Go, Rust, -O2): parçaları sırayla öğren"""
+        v = bytearray(AYRI[j % len(AYRI)] for j in range(n))
+        belli = bytearray(n)
+        for _ in range(n // 2 + 3):
+            yeni = False
+            for a, x, y, b in kos(bytes(v)).cmp:
+                if b < 8 or x == y:
+                    continue
+                for p, q in ((x, y), (y, x)):
+                    w, u = p.to_bytes(b // 8, "little"), q.to_bytes(b // 8, "little")
+                    yer = [k for k in range(n - len(w) + 1) if not any(belli[k:k + len(w)]) and v[k:k + len(w)] == w]
+                    k = yer[0] if len(yer) == 1 else -1
+                    if k >= 0 and all(32 <= c < 127 or c >= 0xC2 for c in u) and (b > 8 or sum(belli) * 2 >= n - 1):
+                        v[k:k + b // 8], belli[k:k + b // 8], yeni = u, b"\1" * (b // 8), True
+                        break
+                if yeni:
+                    break
+            if not yeni:
+                break
+        return bytes(v) if all(belli) else None
 
     def _doldur(self, n, kos):
         on = next((x for x in self.m.b.ipler if self.m.b.verildi), b"")
@@ -876,7 +972,7 @@ class Cozucu:
 
     def _son_dene(self, v, kos, tam=True):
         """Bulunan girdiyle yürüt: kabul ediliyor mu, flag çıkıyor mu?"""
-        nasil = f"girdiyi harf harf bul ({v.decode('latin-1')})"
+        nasil = (f"programın karşılaştırdığı {self.kod_adi} yazıyı geri çöz" if self.kod_adi else "girdiyi harf harf bul") + f" ({v.decode('latin-1')})"
         s = kos(v)
         y = self.bak(s, nasil, [v])
         return tam and (self.kabul_mu(s, [v], "yazı", nasil) or y)

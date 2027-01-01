@@ -20,7 +20,7 @@ from . import ilave as E
 from . import parcalar as P
 from . import parola, rsa, shamir
 from . import sifreler as S
-from .bicim import KALIP, dil_puani, govde_puani, metin_mi, sahte, yazdirilabilir
+from .bicim import KALIP, dil_puani, govde_puani, metin_mi, sahte, yazdirilabilir, tek_uyan
 from .konum import Yer, konumla
 
 EGRI = re.compile(r"(?i)y\s*(?:\^|\*\*)?\s*[2²]\s*(?:=|≡)\s*x\s*(?:\^|\*\*)?\s*[3³]|EllipticCurve|elli[pb]ti[ck]|\bECDH\b|\bECDLP\b")
@@ -98,6 +98,7 @@ class Motor:
         self.dagitik = D.Dagitik(bicim)
         self.cizimler, self.okunanlar, self.etiketli = [], {}, set()
         self.bitler = {}                            # uzun 0-1 dizileri
+        self.tek_neden = ""
         self.aes_hex = set()                             # AES anahtarı, iv veya şifreli metin olduğu anlaşılan hex'ler: hash değil
         self.anahtar_d, self.kucuk_d = [], []       # RSA anahtar dosyaları, onlarla şifrelenmiş olabilecek dosyalar
         self.depolar = []                           # git depoları
@@ -178,6 +179,10 @@ class Motor:
 
     def ele(self):
         """Aynı şifreli yazıdan tahminle birden çok sonuç çıktıysa en anlamlısı kalır."""
+        for a, b in list(self.flagler.items()):          # f"... from {addr}": kodun kendi değişkeni, şifreli flag değil
+            m = re.search(rb"\{([A-Za-z_]\w*)\}", b.girdi or b"") if b.zincir and b.guven == "olasi" else None
+            if m and len(re.findall(rb"\b" + m.group(1) + rb"\b", self.veriler.get(b.dosya, b""))) >= 2 and re.search(r"(?i)\.(?:py|js|ts|sage|rb|cs|kt|rs)$", str(b.dosya)):
+                del self.flagler[a]
         grup = {}
         for b in self.flagler.values():
             if b.guven == "kesin" and self.b.tahminli(b.zincir) and b.girdi:
@@ -210,8 +215,16 @@ class Motor:
             for b in g:
                 if dil.govde(b.flag[b.flag.find("{"):]) < en - 0.25:
                     b.guven = "olasi"
+        ks = [b for b in self.flagler.values() if b.guven == "kesin"]
+        if len(ks) > 14:                        # yüzlerce sahte flag arasında kurala uyan tek flag
+            tek, neden = tek_uyan([b.flag for b in ks if not b.zincir] or [b.flag for b in ks])
+            for b in ks:
+                if tek and b.flag not in tek:
+                    b.guven = "tuzak"
+            if tek:
+                self.tek_neden = neden
         for b in self.flagler.values():
-            if b.guven == "kesin" and b.flag not in self.duyurulan:
+            if b.guven == "kesin" and b.flag not in self.duyurulan and len(ks) < 200:
                 self.duyurulan.add(b.flag)
                 self.konumla(b)
                 self.haber(b)

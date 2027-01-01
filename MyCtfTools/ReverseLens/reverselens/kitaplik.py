@@ -1409,6 +1409,17 @@ def _(t):
     return 0
 
 
+@f("pthread_key_create", "tss_create")
+def _(t):                                               # anahtar 0 olamaz: Rust'ın çalışma ortamı 0'ı "yok" sayar ve çöker
+    n = t.kutu["ptk"] = t.kutu.get("ptk", 0) + 1
+    t.koy_say(t.arg(0), n, 4)
+    return 0
+
+
+F["pthread_setspecific"] = F["tss_set"] = lambda t: (t.kutu.setdefault("ptkv", {}).__setitem__(t.arg(0) & 0xFFFFFFFF, t.arg(1)), 0)[1]
+F["pthread_getspecific"] = F["tss_get"] = lambda t: t.kutu.get("ptkv", {}).get(t.arg(0) & 0xFFFFFFFF, 0)
+
+
 @f("sysconf")
 def _(t):                                               # Rust ve Go'nun çalışma ortamı sayfa boyunu sorar, 0 dönerse çöker
     return {30: 4096, 83: 1, 84: 1, 4: 1024, 0: 2097152, 2: 100, 85: 1 << 20, 86: 1 << 19}.get(t.arg(0) & 0xFFFFFFFF, 0)
@@ -1994,6 +2005,32 @@ def _(t):
     if t.arg(3):
         t.koy_say(t.arg(3), len(v), 4)
     return 1
+
+
+@w("NtWriteFile", "ZwWriteFile")
+def _(t):                                               # yeni Rust programları ekrana doğrudan ntdll ile yazar
+    b, v = t.n, t.bellek(t.arg(5), min(t.arg(6) & 0xFFFFFFFF, 1 << 20))
+    if t.arg(0) in (0x11, 0x12):
+        yaz(t, v)
+    else:
+        t.s.yazi.append(v)
+        t.s.olay.append(("dosyaya yazılan", v[:300].decode("latin-1")))
+    t.koy_say(t.arg(4), 0, b)
+    t.koy_say(t.arg(4) + b, len(v), b)
+    return 0
+
+
+@w("NtReadFile", "ZwReadFile")
+def _(t):
+    b, n = t.n, min(t.arg(6) & 0xFFFFFFFF, 65536)
+    v = _satir_al(t, n).replace(b"\n", b"\r\n")[:n]
+    t.koy(t.arg(5), v)
+    t.koy_say(t.arg(4), 0 if v else 0xC0000011, b)
+    t.koy_say(t.arg(4) + b, len(v), b)
+    return 0 if v else 0xC0000011                       # STATUS_END_OF_FILE
+
+
+W["RtlNtStatusToDosError"] = lambda t: {0xC0000011: 38, 0: 0}.get(t.arg(0) & 0xFFFFFFFF, 317)
 
 
 @w("WriteConsoleW")

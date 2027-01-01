@@ -61,7 +61,7 @@ def dil_puani(yazi):
 
 
 # flag{password}, flag{bulduğunşifre}: flag değil, "bulduğunu buraya yaz" kalıbı
-KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[gğ]un(?:uz)?)[ _-]?)*(?:(?:the|your)[ _-]?(?:answer|input|text|here)|input|pass(?:word|phrase|code)?|pwd|key|serial|pin|licen[sc]e(?:[ _-]?key)?|secret[ _-]?key|parola(?:n[ıi]?z?)?|[sş]ifre(?:n[ıi]?z?)?|anahtar|cevap)(?:[ _-]?(?:here|buraya))?")
+KALIP = re.compile(r"(?i)(?:(?:the|your|enter|insert|correct|dogru|doğru|buldu[gğ]un(?:uz)?)[ _-]?)*(?:(?:the|your)[ _-]?(?:answer|input|text|here)|input|pass(?:word|phrase|code)?|pwd|key|serial|pin|licen[sc]e(?:[ _-]?key)?|secret[ _-]?key|(?:md5|sha-?(?:1|256|512))?[ _-]?(?:hash|sum|value|degeri|değeri)|md5|sha-?(?:1|256)|parola(?:n[ıi]?z?)?|[sş]ifre(?:n[ıi]?z?)?|anahtar|cevap)(?:[ _-]?(?:here|buraya))?")
 
 
 # flag{fake_flag}, flag{bu_bir_yem}: yanıltmak için konmuş sahte flag
@@ -79,6 +79,27 @@ def sahte(flag):
     g = flag[flag.find("{") + 1:].rstrip("}").strip()
     d = re.sub(r"[^a-z0-9]", "", g.lower().translate(_LEET))
     return SAHTE.search(g) is not None or any(SAHTE_DUZ.search(d.replace("1", x)) for x in "il")
+
+
+KURALLAR = [re.compile(x) for x in (r"[0-9a-f]{32}", r"[0-9A-F]{32}", r"[0-9a-f]{40}", r"[0-9a-f]{64}", r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")]
+
+
+def tek_uyan(flaglar):
+    """Yüzlerce flag içinde bir tanesi doğruysa çoğu zaman kurala yalnızca o uyar: hepsi 32 hane ama yalnızca birinde 'g', 'O', 'l' gibi yabancı harf yok. → (doğru olanlar, neden)"""
+    g = {f: f[f.find("{") + 1:].rstrip("}") for f in flaglar}
+    if len(g) < 15:
+        return [], ""
+    for k in KURALLAR:
+        c = [f for f, x in g.items() if k.fullmatch(x)]
+        if 0 < len(c) <= 2 and sum(len(x) == len(g[c[0]]) for x in g.values()) > len(g) * 0.6:
+            return c, f"{len(g)} flag içinde yalnızca bunun bütün harfleri kurala uyuyor ({len(g[c[0]])} haneli onaltılık)"
+    boy = {}
+    for f, x in g.items():
+        boy.setdefault(len(x), []).append(f)
+    tek = [x for x in boy.values() if len(x) == 1]
+    if len(boy) == 2 and len(tek) == 1:
+        return tek[0], f"{len(g)} flag içinde yalnızca bunun uzunluğu farklı"
+    return [], ""
 
 
 def tekrar(ad, govde):

@@ -1,5 +1,6 @@
 """StegoLens için gizlenmiş flag'li örnek dosyalar üretir: python3 tests/ornekler.py KLASOR"""
 import base64
+import bz2
 import io
 import os
 import random
@@ -19,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 R = np.random.default_rng(5)
 random.seed(5)
 FONT = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf") if os.path.exists(f)), None)
+ESIT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"      # eş aralıklı: terminal görüntüsü gibi
 
 
 def foto(w=640, h=420, tohum=1):
@@ -448,6 +450,23 @@ def uret():
     ekle("ters_dosya", "bin", png(yazi(F("ters_dosya")))[::-1])
     ekle("xor_dosya", "bin", bytes(np.frombuffer(png(yazi(F("xor_dosya"))), np.uint8) ^ 0x5A))
     ekle("uzantisiz", "", png(lsb(A, n("uzantisiz") + b"\0")))
+    # ---- parçalı, gömülü ve resme çekilmiş dosyalar
+    d = tempfile.mkdtemp()
+    with open(os.path.join(d, "belge.txt"), "w") as f:
+        f.write(R.integers(0, 256, 120_000, dtype=np.uint8).tobytes().hex() + "\n" + F("bolunmus_zip") + "\n" + R.integers(0, 256, 30_000, dtype=np.uint8).tobytes().hex() + "\n")
+    subprocess.run(["zip", "-q", "-j", "-s", "64k", os.path.join(d, "belge.zip"), os.path.join(d, "belge.txt")], check=True)
+    ekle("bolunmus_zip", "zip", zp({x: oku(os.path.join(d, x)) for x in sorted(os.listdir(d)) if x != "belge.txt"}))
+    k = b"KAYIT1\0\0" + R.integers(0, 256, 300, dtype=np.uint8).tobytes()
+    for m in ("deneme 1: burada bir sey yok", "asil yazi: " + F("gomulu_bz2"), "deneme 3: bos"):
+        c = bz2.compress((m + "\n").encode() * 3)
+        k += struct.pack("<II", 7, len(c)) + c
+    ekle("gomulu_bz2", "bin", k)
+    v = zp({"not.txt": "Ekrandan okudun, tebrikler tebrikler tebrikler\n" + F("hex_ekran_goruntusu") + "\n"})
+    im = Image.new("RGB", (880, 28 * (len(v) // 16 + 2)), (24, 26, 31))
+    for y in range(0, len(v), 16):
+        h = v[y:y + 16].hex()
+        ImageDraw.Draw(im).text((12, 12 + 28 * (y // 16)), f"{y:08x}: " + " ".join(h[j:j + 4] for j in range(0, len(h), 4)).ljust(41) + "".join(chr(x) if 32 <= x < 127 else "." for x in v[y:y + 16]), fill=(225, 225, 225), font=ImageFont.truetype(ESIT, 20))
+    ekle("hex_ekran_goruntusu", "png", png(im))
     # ---- temiz dosyalar: flag yok
     ekle("temiz_foto", "png", png(foto(tohum=77)))
     ekle("temiz_jpg", "jpg", jpg(foto(tohum=78)))

@@ -10,7 +10,7 @@ from html import unescape
 import numpy as np
 from PIL import Image, ImageFile, ImageOps
 
-from . import kare, yapi
+from . import hexresim, kare, yapi
 from .araclar import calistir, var
 from .bitler import IMZALI, bit_dizisi, kaydir_ara, paketle
 
@@ -351,8 +351,16 @@ def goruntu_bak(m, i, liste, ocr=6, sakla=8):
     for k, t in sorted(c.items(), key=lambda x: liste[x[0]][1] != "resmin kendisi"):
         y = "" if liste[k][1] == "resmin kendisi" else m.sakla(liste[k][2], i, liste[k][1], 100)
         m.metin(t, i, *(() if liste[k][1] == "resmin kendisi" else (f"Şuna bak: {liste[k][1]}",)), "QR kodu oku", dosya=y)
+    hx = 0
     for k, t in yazi_oku(m, [(k, g) for k, (_, _, g) in enumerate(liste[:ocr])], [(k, g) for k, (_, ad, g) in enumerate(liste) if ad == "resmin kendisi" and 5000 < g.size < 4_000_000] if ocr else ()):
         ad = liste[k][1]
+        if ad == "resmin kendisi" and not hx and hexresim.benzer(t):
+            hx = 1
+            r = hexresim.oku(liste[k][2], lambda g: _ocr(m, g, 6, m.ocr_dil()))
+            if r:
+                m.dosya(r[0], i, "Resimdeki hex dökümünü dosyaya çevir")
+                if r[1]:
+                    m.not_al(f"{i.kisa()}: resimdeki hex dökümünde {r[1]} haneden emin değilim.")
         m.ocr_metni(t, i, () if ad == "resmin kendisi" else (f"Şuna bak: {ad}",), lambda k=k: m.sakla(liste[k][2], i, liste[k][1], 95))
     say = 0
     for k, (puan, ad, g) in enumerate(liste):

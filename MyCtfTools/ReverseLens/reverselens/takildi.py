@@ -11,6 +11,8 @@ def adaylar(m, rapor):
     kabul = list(dict.fromkeys(g for _, g, _ in m.kabul))
     pwn = "\n".join(al("PWN KARNESİ"))
     tur = re.search(r"SORU TÜRÜ \(tahmin\): (.+)", pwn)
+    if m.yapboz and not kabul:
+        c.append(Durum(SON + 0.02, f"{len(m.yapboz)} programı yürüttüm, her biri kısa bir parça yazıyor: " + ", ".join(f"{a} → {y}" for a, y in m.yapboz[:12]), "Parçaların doğru sırasını bulamadım", "Parçaları sıraya diz: flag'in başı ({ işaretli parça) ilk, } ile biten sondadır", "Sırayı dosyaların tarihinden, adından veya simgesinden anlayabilirsin: `ls -lrt --time-style=full-iso`"))
     if m.apk:
         c.append(Durum(YOL, "Dosyanın bir Android uygulaması olduğunu buldum", "Android uygulamasını MobilLens inceler", f"Şunu çalıştır: `mobillens quick {m.apk[0] if isinstance(m.apk[0], str) else 'challenge.apk'}`"))
     if tur and "belirsiz" not in tur.group(1):

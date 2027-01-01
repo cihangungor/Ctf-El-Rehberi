@@ -26,6 +26,15 @@ ENGEL = [
 ]
 
 
+def _program(y):
+    try:
+        with open(y, "rb") as f:
+            b = f.read(4)
+        return b[:2] == b"MZ" or b == b"\x7fELF"
+    except OSError:
+        return False
+
+
 GIZLI = re.compile(r"QR kodu|[Bb]arkod|Mors sesini|Telsiz yazısı|[Mm]odem sesi|steghide|outguess|stegsnow|[Gg]örünmez")
 
 
@@ -126,6 +135,39 @@ def cuzdan(yazilar):
     return []
 
 
+SUNUCU = re.compile(rb"socketserver|\.listen\(|app\.run\(|Flask\(|express\(\)|createServer\(|ListenAndServe|FastAPI\(|uvicorn|<\?php|StreamRequestHandler|while\s+(?:True|1)\s*:[\s\S]{0,1500}input\(")
+BAYRAK = re.compile(rb"(?i)open\([^)\n]{0,40}flag|environ[^\n]{0,20}FLAG|getenv\([^)\n]{0,10}FLAG|process\.env\.\w*FLAG|(?:import|from)\s+\w*(?:flag|secret)\w*|file_get_contents\([^)\n]{0,40}flag|(?m:^\s*(?:FLAG|flag)\s*=)|cat\s+/?flag|[(\[][\"\x27]FLAG[\"\x27][)\]]|\.FLAG\b")
+# (kodda görünen, ne demek, yapılacaklar). Sıra önemli: ilk uyan söylenir
+ZAYIF = [
+    (rb"random\.seed\([^)\n]*time|srand\(\s*time|seed\(int\(", "Anahtar saatten üretiliyor: aynı saniyede bağlanan herkese aynı anahtar çıkar", ("Sunucuya bağlan, şifreli flag'i kopyala. Aynı bağlantıda flag'den uzun bir AAAA... yazısı gönder", "Cevabı AAAA... ile XOR'la: anahtar çıkar. Şifreli flag'i bu anahtarla XOR'la (CyberChef: From Hex, XOR)")),
+    (rb"MODE_ECB|aes-\d+-ecb", "AES, ECB kipinde kullanılmış: aynı 16 harf hep aynı şifreli bloğa dönüşür", ("Sunucuya aynı harften 32 tane gönder, cevapta tekrarlayan blokları gör", "Google'a yaz: `ECB byte at a time ctf`")),
+    (rb"PKCS1_v1_5|PKCS#?1|pkcs1", "RSA, eski dolgu yöntemiyle (PKCS#1 v1.5) kullanılmış", ("Sunucu yanlış dolguda farklı bir hata mı veriyor? Cevapları karşılaştır", "Google'a yaz: `RSA PKCS1 v1.5 padding oracle ctf`")),
+    (rb"MODE_CBC|aes-\d+-cbc", "AES, CBC kipinde kullanılmış", ("Sunucu bozuk şifreli yazıda 'padding' hatası mı veriyor? Google'a yaz: `padding oracle ctf`", "Çerezin içindeki bir harfi değiştirmek yetiyorsa: `CBC bit flipping ctf`")),
+    (rb"MODE_(?:CTR|OFB|GCM)|ChaCha20|ARC4", "Veri, anahtar akışıyla XOR'lanarak şifreleniyor", ("Her mesajda aynı nonce (sayaç) kullanılıyor mu, kodda bak. Aynıysa bildiğin bir yazıyı şifrelet, cevapla XOR'la: anahtar akışı çıkar", "Aynı akışla şifreli flag'i XOR'la (CyberChef: From Hex, XOR)")),
+    (rb"(?:sha1|sha256|md5|sha512)\(\s*\w*(?:secret|key|SECRET|KEY)\w*(?:\.encode\(\))?\s*\+", "İmza hash(gizli + veri) biçiminde yapılıyor", ("Google'a yaz: `hash length extension attack ctf hashpump`",)),
+    (rb"render_template_string\(|Template\([^)\n]*(?:request|\+|%|format)", "Yazdığın yazı sayfa şablonuna karışıyor olabilir (SSTI)", ("Web.md, 11. bölüm",)),
+    (rb"(?i)(?:execute|query)\(\s*(?:f[\"']|[\"'`][^\n]{0,200}(?:[\"']\s*(?:\+|%|\.)|\$\{))", "Yazdığın yazı veritabanı sorgusuna karışıyor (SQL Injection)", ("Web.md, 6. bölüm",)),
+    (rb"os\.system\(|shell\s*=\s*True|child_process|shell_exec\(|passthru\(", "Sunucu yazdığını komut satırına veriyor olabilir (Command Injection)", ("Web.md, 8. bölüm",)),
+    (rb"jwt\.(?:encode|decode|sign|verify)|secret_key\s*=|SECRET_KEY", "Oturum bilgisi imzalı bir çerezde duruyor", ("Anahtar kodda yazıyorsa veya zayıfsa çerezi kendin imzalarsın: Web.md, 15. bölüm",)),
+    (rb"requests\.get\(|urlopen\(|curl_exec|fetch\(\s*req", "Sunucu senin verdiğin adrese bağlanıyor olabilir (SSRF)", ("Web.md, 12. bölüm",)),
+    (rb"send_file\(|file_get_contents\(|include\s*\(?\s*\$|sendFile\(|open\([^)\n]*request", "Sunucu adını senin verdiğin dosyayı okuyor olabilir (LFI)", ("Web.md, 9. bölüm",)),
+    (rb"random\.(?:getrandbits|randint|randrange|random)\(", "Rastgele sayılar Python'ın random modülünden geliyor: yeterince çıktı görülürse devamı hesaplanabilir", ("Google'a yaz: `mersenne twister predict randcrack`",)),
+]
+
+
+def sunucu_kodu(belgeler):
+    """Verilen dosya sunucunun kaynak kodu: flag sunucuda. [(ad, içerik)]"""
+    kod = [(a, v) for a, v in belgeler if len(v) < 300_000 and b"\0" not in v[:2000] and re.search(r"(?i)\.(?:py|sage|js|ts|php|go|rb)$", str(a))]
+    s = [(a, v) for a, v in kod if SUNUCU.search(v)]
+    hep = b"\n".join(re.sub(rb"(?m)^\s*(?:#|//).*$", b"", v) for _, v in kod)
+    bul = next(((n, y) for d, n, y in ZAYIF if re.search(d, hep)), None)
+    web = re.search(rb"Flask\(|express\(|<\?php|FastAPI\(|ListenAndServe|createServer\(", hep)
+    if not s or not web and not any(BAYRAK.search(v) for _, v in belgeler if len(v) < 300_000) or len(kod) > 200:
+        return []
+    return [Durum(YOL + 0.06, f"Bu, sunucunun kaynak kodu ({dosya_adi(s[0][0])}). Flag sana verilen dosyalarda yok, sunucuda duruyor" + (f". Koda baktım. {bul[0]}" if bul else ""), "Araç sunucuya bağlanmaz. Soruda verilen adrese sen bağlanacaksın",
+                  *(bul[1] if bul else ("Kodda flag'in okunduğu satırı bul, oraya hangi koşulla gidildiğine bak",)), "Web.md, 18. bölüm (Kaynak kod verildiyse)" if web else "Crypto.md, 8. bölüm (Sunucunun kodu verildiyse)", uzun=False)]
+
+
 def toplayicidan(t, notlar=True):
     """StegoLens ailesinin ortak bulgularından adaylar (t: Toplayici)"""
     c = []
@@ -144,11 +186,20 @@ def toplayicidan(t, notlar=True):
                        "Harfleri kesin okuyamadım" + (", flag iki resme bölünmüş görünüyor" if bas and son else ""), *[f"{'Bunu da' if j else 'Şu resmi'} aç, gözünle oku: `{y}`" for j, (y, _) in enumerate(k[:4])],
                        "Yazılar flag'in parçalarıysa sırayla birleştir" if len(k) > 1 and not (bas and son) else "",
                        f"Parçaları birleştir: `{bas}{son}` gibi olmalı, harfleri resimden düzelt" if bas and son else ""))
+    prog = []
     ac = [(y, z) for y, _, z in getattr(t, "cikan", ()) if any(str(x).startswith("Parolayı dene (") for x in z)]
     if ac:
         par = next(x for x in ac[0][1] if str(x).startswith("Parolayı dene ("))[15:-1]
+        prog = [y for y, _ in ac if _program(y)]
+        ac = [x for x in ac if x[0] not in prog]
+    if ac or prog:
+        if prog and not ac:
+            arac = "reverselens" in t.klasor
+            c.append(Durum(YOL + 0.5 if arac else SON + 0.35, f"Parolalı arşivi açtım (parola: {par}), içinden {len(prog)} program çıktı", "Programlar flag'i doğrudan göstermiyor" if arac else "Programları bu araç incelemez", *(["Her programın ne yazdığına rapordan bak"] if arac else []) + [f"Programları ReverseLens'e ver, kendin çalıştırma: `reverselens {'deep' if arac else 'quick'} {os.path.dirname(prog[0])}`"]))
+            ac = []
         gor = [y for y, _ in ac if str(y).lower().endswith((".png", ".jpg", ".bmp", ".gif", ".webp"))] or [y for y, _ in ac]
-        c.append(Durum(SON + 0.35, f"Parolalı arşivi açtım (parola: {par}), içinden {len(ac)} dosya çıktı", "Çıkanlarda okunur bir flag göremedim", *[f"{'Bunu da aç' if j else 'Şu dosyayı aç, gözünle bak'}: `{y}`" for j, y in enumerate(gor[:3])],
+        if ac:
+            c.append(Durum(SON + 0.35, f"Parolalı arşivi açtım (parola: {par}), içinden {len(ac)} dosya çıktı", "Çıkanlarda okunur bir flag göremedim", *[f"{'Bunu da aç' if j else 'Şu dosyayı aç, gözünle bak'}: `{y}`" for j, y in enumerate(gor[:3])],
                        "Şekillerden oluşan bir şifreyse ve yanında tablosu varsa harf harf karşılaştır"))
     iyi = [x for x in t.gozle if x[0] >= 95 and ("cikan_dosyalar" in str(x[1]) or "uğultusu silinmiş" in str(x[2]))]      # spektrogram gibi her dosyada çıkanlar sayılmaz
     if iyi:
@@ -179,6 +230,7 @@ def toplayicidan(t, notlar=True):
     if any(ad.startswith("BU BİR RSA") for ad, _ in t.bilgi):
         c.append(Durum(YOL + 0.25, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {t.klasor}/rsactftool.sh`" if os.path.isfile(os.path.join(t.klasor, "rsactftool.sh")) else "Crypto.md, 6. bölüm (RSA)"))
     c += cuzdan(v for _, _, v, asil, _ in t.belgeler.values() if asil and len(v) < 200_000)
+    c += sunucu_kodu([(y, v) for y, _, v, asil, _ in t.belgeler.values() if asil])
     if getattr(t, "okunan", None):
         y, (_, z) = max(t.okunan.items(), key=lambda x: len(x[0]))
         c.append(Durum(YOL + 0.28, f"Şifreli bir yazıyı çözdüm ({str(z[-1])[:70]}): {' '.join(y.split())[:300]}", "Çıkan yazı flag biçiminde değil", "Yazıyı oku: cevap bu cümle olabilir veya sıradaki ipucunu verir"))

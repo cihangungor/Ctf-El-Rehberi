@@ -6,7 +6,7 @@ import time
 from unicorn import UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_INSN, UC_HOOK_INTR, UC_HOOK_MEM_INVALID, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_MODE_32, UC_MODE_64, UC_PROT_ALL, Uc, UcError
 from unicorn import x86_const as X
 
-from . import kitaplik, msvccpp
+from . import gocalis, kitaplik, msvccpp
 from .sanal import Bitti, Sonuc
 
 try:
@@ -85,6 +85,7 @@ class Taklit:
             uc.hook_add(UC_HOOK_INSN, self._sistem, None, 1, 0, X.UC_X86_INS_SYSCALL)
         self.kip, self.kanca, self.cb, self.kesirli = None, [], [], {}
         self.bas_mesaj = b""
+        self.go = gocalis.Go(self) if gocalis.go_mu(k) else None
 
     def _cmp_kancasi(self, a, e):
         """Karşılaştırma kancası. unicorn 2.0.x'in Python kısmı bir argümanı eksik geçirir: orada doğrudan C işlevi çağrılır"""
@@ -111,7 +112,8 @@ class Taklit:
             uc.hook_del(h)
         self.kanca = []
         if kip != "hizli":
-            self.kanca.append(uc.hook_add(UC_HOOK_BLOCK, self._blok))
+            for a, e in self.kod_ara if self.go else [(1, 0)]:
+                self.kanca.append(uc.hook_add(UC_HOOK_BLOCK, self._blok, None, a, e))
         if kip in ("izle", "yaz") and UC_HOOK_TCG_OPCODE is not None:
             for a, e in self.kod_ara:
                 self.kanca.append(self._cmp_kancasi(a, e))
@@ -438,7 +440,7 @@ class Taklit:
 
     def _blok(self, uc, a, n, _):
         s = self.s
-        if a < OBEK or a >= ORTAM + ORTAM_BOY or OBEK <= a < SAHTE:
+        if self.go or a < OBEK or a >= ORTAM + ORTAM_BOY or OBEK <= a < SAHTE:
             s.blok.add(a - self.kayma)
         s.adim += 1
         if s.adim >= self.sinir:
@@ -474,6 +476,8 @@ class Taklit:
         self.dizi[p] = [a, 0, bytearray((x,))]
 
     def _hata(self, uc, tur, a, n, x, _):
+        if self.go and self.go.eksik(a, n):
+            return True
         self.s.neden = f"geçersiz adres 0x{a:x}"
         self.s.yer = self.r("ip") - self.kayma
         return False
@@ -491,16 +495,25 @@ class Taklit:
 
     def _sistem(self, uc, _):
         r = self.uc.reg_read
-        self.w("a", self._syscall(self.r("a"), self.r("di"), self.r("si"), self.r("d"), r(X.UC_X86_REG_R10)))
+        try:
+            self.w("a", self._syscall(self.r("a"), self.r("di"), self.r("si"), self.r("d"), r(X.UC_X86_REG_R10)))
+        except Bitti as h:
+            self._dur(str(h))
 
     def _syscall(self, no, a, b, c, d=0):
         s = self.s
+        if self.go:
+            x = self.go.cagri(no, a, b, c, d)
+            if x is not None:
+                return x
         if no == 1 or no == 20:
             if no == 1 and a in (1, 2):
                 v = self.bellek(b, min(c, 1 << 20))
                 self.yazdir_g(v)
                 return len(v)
             return c
+        if no == 0 and a & 0xFFFFFFFF > 2:
+            return -9
         if no == 0:
             v = self.oku_girdi(min(c, 65536))
             self.koy(b, v)
@@ -510,6 +523,9 @@ class Taklit:
             return 0
         if no == 101:
             s.olay.append(("hata ayıklayıcı kontrolü", "ptrace"))
+            if a == 0:                                  # PTRACE_TRACEME: gerçek çekirdekte yalnızca ilki başarılıdır
+                self.kutu["traceme"] = self.kutu.get("traceme", 0) + 1
+                return 0 if self.kutu["traceme"] == 1 else -1
             return 0
         if no == 12:                                # brk
             if a > self.obek:
@@ -517,6 +533,8 @@ class Taklit:
                 self.obek_en = max(self.obek_en, self.obek)
             return self.obek
         if no == 9:
+            if not 0 < b < OBEK_BOY // 2:
+                return -12
             return self.ayir(b + 0x1000) + 0xFFF & ~0xFFF
         if no == 158:
             if a == 0x1002:
@@ -652,10 +670,21 @@ class Taklit:
                 sp -= 4
             self.koy_say(sp, SON)
         self.w("sp", sp)
+        if self.go:
+            if not self.go.hazirla(tuple(self.args), self.k.giris + self.kayma, YIGIN + YIGIN_BOY - 0x2000, self.bitis):
+                s.neden = s.neden or "Go çalışma ortamı başlatılamadı"
+                return s
+            self._kip(kip or ("izle" if izle else "blok"))
+            bas = self.go.ana if basla is None else self.go.cagir(basla + self.kayma, basla_arg, SON)
+            s.neden, s.cikti = "", s.cikti[:0]
+            self.bitis = time.time() + sure
         t0 = time.time()
         try:
             while True:
                 try:
+                    if self.go:
+                        self.go.yurut(bas, 0xFFFFFFF0, self.bitis)
+                        break
                     uc.emu_start(bas, 0xFFFFFFF0, timeout=int(sure * (1.5e6 if self.kip != "hizli" else 1e6)))
                     break
                 except UcError as h:                    # program ud2 (geçersiz komut) hatasını kendisi yakalayıp atlıyor
@@ -681,6 +710,10 @@ class Taklit:
                 for y in (z, z[::-1]):
                     self.uretilen.setdefault(b"".join(y).replace(b"\0", b""), p - self.kayma)
                     self.uretilen.setdefault(b"".join(x[::-1] for x in y).replace(b"\0", b""), p - self.kayma)
+        if self.go and basla is not None and s.neden == "bitti":
+            y = self.go.donen()
+            if y:
+                self.uretilen.setdefault(y, basla)
         s.uretilen, s.sure = self.uretilen, time.time() - t0
         return s
 

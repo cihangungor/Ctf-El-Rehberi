@@ -96,6 +96,9 @@
 | `temiz_foto.png` | Yok (temiz dosya) |  |
 | `temiz_jpg.jpg` | Yok (temiz dosya) |  |
 | `temiz_ses.wav` | Yok (temiz dosya) |  |
+| `bolunmus_zip.zip` | `STMCTF{bolunmus_zip}` | İçindeki `.z01`, `.z02`... ve `.zip` parçalarını birleştir, çıkan zip'i aç |
+| `gomulu_bz2.bin` | `STMCTF{gomulu_bz2}` | Dosyanın içine gömülü üç ayrı bzip2 verisini bul ve aç |
+| `hex_ekran_goruntusu.png` | `STMCTF{hex_ekran_goruntusu}` | Ekran görüntüsündeki hex dökümünü oku, dosyaya çevir (ZIP çıkar), aç |
 | `ters_dosya.bin` | `STMCTF{ters_dosya}` | Dosyayı baştan sona ters çevir  →  Resimdeki yazıyı oku (OCR) |
 | `tiff_lsb.tiff` | `STMCTF{tiff_lsb}` | LSB: b1,rgb,msb,xy |
 | `uzantisiz` | `STMCTF{uzantisiz}` | LSB: b1,rgb,msb,xy |

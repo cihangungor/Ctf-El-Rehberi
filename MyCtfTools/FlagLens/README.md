@@ -66,6 +66,8 @@ Formatı hiç bilmiyorsan sorduğunda Enter'a bas. Araç `SEKAI{...}` gibi tanı
 
 - Her çalıştırmada rapor kendiliğinden oluşur: `flaglens_sonuc/rapor.txt`. Yeni aramada `flaglens_sonuc_2` açılır, eskisi silinmez.
 - Şifrenin içinden resim, ZIP gibi bir dosya çıkarsa aynı klasöre kaydeder.
+- Yüzlerce sahte flag varsa kurala uyan tek flag'i seçer (örneğin yalnızca birinin içi düzgün hex ise) ve nedenini yazar.
+- Sunucunun kaynak kodunu verirsen (`server.py`) kodda gördüğü hatayı ve ne yapacağını yazar.
 - **OLABİLİR** başlığı altındakiler tahmindir, gözle kontrol et.
 - **Zincir**, flag'e ulaşana kadar yapılan çözme işlemleridir, soldan sağa okunur.
 - İkili dosyalarda (exe, png) satır olmadığı için `bayt 20480 (0x5000)` gibi adres yazar.

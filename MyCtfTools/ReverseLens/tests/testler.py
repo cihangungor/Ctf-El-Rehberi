@@ -16,7 +16,7 @@ SORULAR = {"soru_kayit_mutex": ["Global\\KEDI_2024", "Software\\KEDI\\Ayarlar", 
           "soru_pwn_ret2win": ["dönüş adresine: 40 bayt", "ÇAĞRILMAYAN FONKSİYON: kazandin", "ret2win: çağrılmayan", "PIE: KAPALI"],
           "soru_pwn_degisken": ["Kutudan 44 bayt sonra", "0x41424344 ile", "komşu değişkeni değiştirme"]}
 
-OZEL = {"hex_anahtar": "STMCTF{6865785f696c655f79617a696c616e21}"}                 # flag dosya adı değil
+OZEL = {"hex_anahtar": "STMCTF{6865785f696c655f79617a696c616e21}", "go_parola": "stmctf{go_da_yuruyor}", "parcali_programlar": "stmctf{her_biri_bir_parca}"}                 # flag dosya adı değil
 
 
 def dene(is_):

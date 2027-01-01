@@ -10,7 +10,7 @@ from PIL import Image
 from flaglens import depo
 from flaglens.bicim import sahte as fr_sahte
 
-from . import belge, resim, ses, video, yapi
+from . import belge, birlestir, resim, ses, video, yapi
 from .araclar import ARACLAR, Gecici, calistir, var
 from .bitler import Arayici
 from .toplayici import Toplayici, guvenli
@@ -39,6 +39,7 @@ class Motor:
         self.bas = time.time()
         self.kuyruk, self.no, self.gorulen = [], 0, set()
         self.dosyalar, self.bekleyen, self.kokler = [], [], []
+        self.saatler = {}                               # arşivden çıkan dosyaların saatleri: parçaları sıraya dizmek için
         self.steg_bekle = []                            # steghide parolası bulunamayan resimler: (iş, geçici dosya, denenenler)
         self.not_al, self.parolalar, self.yaz = self.t.not_al, self.t.parolalar, self.t.yaz
         self.kirilan = set()
@@ -97,6 +98,8 @@ class Motor:
         if len(self.t.cikan) < 400 and (t or goster or len(v) < 5_000_000):
             a, son = os.path.splitext(guvenli(ad)) if ad else (i.guvenli().split(".")[0] + ("_onarilmis" if onarim else "_icinden"), "")
             y.yol = self.t.yaz(os.path.join("cikan_dosyalar", a + (son if son.lower() in (".dll", ".sys", ".scr", ".ocx", ".drv", ".jar", ".apk", ".docx", ".xlsx", ".pptx") and t in ("exe", "zip") else "." + yapi.UZANTI.get(t, t) if t else son or ".bin")), v)
+            if self.saatler.get(y.ad) and y.yol and os.path.exists(y.yol):
+                os.utime(y.yol, (self.saatler[y.ad],) * 2)
             self.t.cikan.append((y.yol, i.yer, z))
             if t in yapi.RESIM and (goster or onarim):
                 self.t.bak(y.yol, z[-1], goster or 96)
@@ -137,6 +140,7 @@ class Motor:
             for x in re.finditer(harf + r"\s?[{(\[|<fI1l]\s?([^\n{}]{2,80}?)\s?(?:[})\]>]|$)", t, re.M):
                 yol = yol or kaydet()
                 f = f"{a.upper() if t[x.start()].isupper() else a}{{{x.group(1).strip().replace(' ', '_') if ' ' in x.group(1).strip() else x.group(1).strip()}}}"
+                f = hash_gibi(f)
                 if fr_sahte(f):                         # resimdeki tuzak: SKYSEC{f4k3_fl4g}
                     self.not_al(f"{i.kisa()}: resimde sahte flag var ({f})")
                     continue
@@ -193,6 +197,9 @@ class Motor:
             self.gecici.sil()
 
     def _calis(self):
+        for ad, v, ne, p in birlestir.bul(self.dosyalar):
+            self.dosya(v, Is(b"", p[0], (), 0, ""), ne, ad=ad)
+            self.dosyalar = [x for x in self.dosyalar if x[0] not in p]
         for yol, v in self.dosyalar:
             for k in re.findall(r"[^\W_]{3,30}", os.path.splitext(os.path.basename(yol))[0]):
                 self.t.sozcukler.setdefault(k, 1)
@@ -307,7 +314,7 @@ class Motor:
             belge.pdf(self, i)
         elif t in ("zip", "docx", "xlsx", "pptx", "odt", "apk"):
             belge.zip_ac(self, i, t)
-        elif t in ("7z", "rar", "gz", "bz2", "xz", "tar"):
+        elif t in ("7z", "rar", "gz", "bz2", "xz", "lzma", "tar"):
             belge.yedi_zip(self, i, t)
         elif t == "ole":
             belge.ole(self, i)
@@ -334,7 +341,7 @@ class Motor:
         pass
 
     def ust_veri(self, i, t):
-        if t is None or t in ("zip", "gz", "7z", "xz", "bz2", "tar", "sqlite", "pcap", "pcapng"):
+        if t is None or t in ("zip", "gz", "7z", "xz", "lzma", "bz2", "tar", "sqlite", "pcap", "pcapng"):
             return
         if not var("exiftool"):
             self.eksik("exiftool")
@@ -369,7 +376,7 @@ class Motor:
                         self.dosya(k, i, ad)
         elif t in ("zip",) and v[:4] != b"PK\x03\x04":
             pass
-        if t in ("zip", "docx", "xlsx", "pptx", "odt", "apk", "gz", "7z", "xz", "bz2", "rar", "tar") or t in yapi.VIDEO and not self.derin:
+        if t in ("zip", "docx", "xlsx", "pptx", "odt", "apk", "gz", "7z", "xz", "lzma", "bz2", "rar", "tar") or t in yapi.VIDEO and not self.derin:
             return
         if t not in ("png", "pdf") and len(v) < 60_000_000:
             for k, d in yapi.gomulu_zlib(v):
@@ -385,6 +392,16 @@ class Motor:
                 except Exception:
                     continue
             self.dosya(d, i, f"İçine gömülü {x.upper()} dosyası (bayt {k})", goster=97 if t in yapi.RESIM and x in yapi.RESIM else 0)
+
+
+def hash_gibi(f):
+    """flag{Odb031...F}: içi 32, 40, 64 haneli hex olan flag'de OCR'ın karıştırdığı harfleri düzelt"""
+    a, _, b = f.partition("{")
+    b = b.rstrip("}")
+    if len(b) not in (32, 40, 64) or sum(h in "0123456789abcdef" for h in b) < len(b) * 0.8:
+        return f
+    y = b.translate(str.maketrans("OoQDIl|iSsZzGgqBACEF", "00001111552269984" + "cef"))
+    return f"{a}{{{y}}}" if re.fullmatch(r"[0-9a-f]+", y) else f
 
 
 KARISAN = {"S": "5$", "T": "7I1", "M": "N", "C": "G(", "F": "EP", "O": "0Q", "I": "1l|", "L": "1I", "E": "F", "B": "8", "A": "4", "G": "6C", "H": "N", "P": "F"}

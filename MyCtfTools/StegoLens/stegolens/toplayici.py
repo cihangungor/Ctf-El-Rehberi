@@ -6,7 +6,7 @@ import time
 
 from flaglens import depo, egri, parola, sonraki
 from flaglens import rapor as fr
-from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, yazdirilabilir
+from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, tek_uyan, yazdirilabilir
 from flaglens.motor import IPUCU, SOZCUK, Motor, format_ornegi
 
 boya = fr.boya
@@ -55,6 +55,7 @@ class Toplayici:
         self.flagler, self.sozcukler, self.ipuclari = {}, {}, {}
         self.gozle, self.cikan, self.notlar, self.hashler = [], [], [], {}
         self.eksik, self.bilgi = {}, []
+        self.tek_neden = ""                            # çok sayıda flag içinden yalnızca biri kurala uyuyorsa nedeni
         self.kesik = []                                 # onarılan resimlerin ortaya çıkan bölümü: (dosya, okunan yazı)
         self.bozuk_qr, self.okunan, self.egriler, self.kirilan, self.depolar, self.jwtler, self.gizliler = [], {}, [], {}, [], {}, {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
@@ -200,7 +201,7 @@ class Toplayici:
             return
         if e is None:
             self.flagler[flag] = y
-            if guven == "kesin" and not self.sessiz:
+            if guven == "kesin" and not self.sessiz and self._say():
                 print(boya("1;32", f"\n[+] FLAG: {flag}"))
                 for s in self.satirlar(y, "    "):
                     print(s)
@@ -212,6 +213,13 @@ class Toplayici:
                 print(boya("1;32", f"\n[+] FLAG: {flag}") + f"   <- {yer}", flush=True)
         elif yer != e.yer and yer not in e.ayrica:
             e.ayrica.append(yer)
+
+    def _say(self):
+        """Yüzlerce sahte flag'i tek tek ekrana basma"""
+        self.basilan = getattr(self, "basilan", 0) + 1
+        if self.basilan == 16:
+            print("\n... çok sayıda flag çıkıyor, hepsini sonunda özetleyeceğim", flush=True)
+        return self.basilan < 16
 
     def egri_ekle(self, yer, r):
         ad = f"{egri.BASLIK}: {yer}"
@@ -364,7 +372,17 @@ class Toplayici:
 
     def ayir(self):
         k = [b for b in self.flagler.values() if b.guven == "kesin"]
+        if len(k) > 14 and not self.tek_neden:          # yüzlerce sahte flag arasında kurala uyan tek flag
+            tek, self.tek_neden = tek_uyan([b.flag for b in k if not b.zincir] or [b.flag for b in k])
+            for b in k:
+                if tek and b.flag not in tek:
+                    b.guven = "tuzak"
+            k = [b for b in k if b.guven == "kesin"]
         o = [b for b in self.flagler.values() if b.guven == "olasi"]
+        net = [b for b in k if re.search(r"\{(?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})\}$", b.flag)]
+        for b in [b for b in k if b.kontrol.startswith("OCR") and b not in net]:       # aynı flag'in yanlış okunmuş hâli
+            if any(len(n.flag) == len(b.flag) and sum(x != y for x, y in zip(n.flag, b.flag)) <= 4 for n in net):
+                k.remove(b)
         return sorted(k, key=lambda b: len(b.zincir)), sorted(o, key=lambda b: (not b.kontrol, len(b.zincir)))
 
     def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam, durum=None):
@@ -421,6 +439,12 @@ class Toplayici:
             print(boya("1;32", f"{len(k)} FLAG BULUNDU"))
             for b in k[:20]:
                 print(boya("1;32", f"  {b.flag}") + f"   <- {b.yer}")
+            if len(k) > 20:
+                print(f"  ... {len(k) - 20} tane daha, hepsi raporda")
+            if self.tek_neden:
+                print(f"  Neden bu: {self.tek_neden}. Diğerlerini tuzak saydım.")
+            elif len(k) > 14:
+                print("  Bu kadar çok flag varsa biri dışında hepsi sahtedir. Doğru olanı program seçiyordur: kabul ettiği girdiye bak.")
         elif dr:
             print(boya("1;36" if dr.seviye < 3 else "1;33", ("Flag'e yaklaştım. " if dr.seviye == 1 else "Flag bulunamadı. ") + dr.baslik()))
             print("\n".join(dr.satirlar()))
