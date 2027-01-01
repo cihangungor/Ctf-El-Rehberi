@@ -39,6 +39,7 @@ Reverse sorularında sana bir program verilir. Görevin içine saklanmış flag'
 | `PE` veya `ELF` + `PyInstaller` | Python | pyinstxtractor + PyLingual | [4.2](#42-python-programı) |
 | `PE` + `C/C++`, `MinGW`, `Visual C++` | Windows, C/C++ | Ghidra | [4.3](#43-cc-programı--ghidra) |
 | `ELF` + `GCC` | Linux, C/C++ | ltrace, sonra Ghidra | [5](#5-linux-elf) |
+| `Go` veya `Rust` | Binlerce fonksiyonlu büyük program | Önce ReverseLens. Ghidra'da yalnızca `main.` ile başlayan fonksiyonlara bak | [8](#8-reverselens) |
 
 `PE` Windows programı (EXE), `ELF` Linux programı demektir.
 
@@ -55,6 +56,7 @@ Sanal makinede çalıştır.
 | "Debugger detected", "sanal makinede çalışmaz" | Bu mesajın kontrolünü ters çevir → [7](#7-patch-kontrolü-tersine-çevir). ReverseLens bunu kendisi geçer |
 | Çok uzun bekletiyor | Bekleme komutu (`Sleep`) var. ReverseLens beklemez |
 | Hiç çalışmıyor: "cannot execute", `ARM` | Çalıştırman gerekmez, kodu oku → [6](#6-ghidra-windows-ve-linux) |
+| Birden çok küçük program var, her biri birkaç harf yazıyor | Parçaları sıraya diz: `ls -lrt` ile tarihlerine bak. ReverseLens'e klasörü ver, kendisi dizer |
 | Yazıların hepsi anlamsız | Paketlenmiş olabilir → [3](#3-upx-varsa-aç) |
 
 > **⚠️ `yarismaformati` yazan yere girdiğin yarışmanın flag formatını yaz.** Her yarışmada değişir: `stmctf`, `bayraksende`, `mebrobot` gibi.

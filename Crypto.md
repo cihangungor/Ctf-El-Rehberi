@@ -28,8 +28,9 @@ Metnin **görünüşüne** bak, uyan satıra git.
 | `eyJ` ile başlıyor | `eyJhbGci...` | JWT → [Web rehberi](Web.md#15-jwt-ve-çerezler) |
 | Yalnızca `+ - < > [ ] . ,` | `++++[>+++<-]` | Brainfuck → [2.3](#23-en-sık-çıkan-şifreler) |
 | Şifreleyen kod (`.py`, `.c`) ve çıktısı | | [CodingLens](MyCtfTools/CodingLens/README.md) |
+| Sunucunun kodu (`server.py`) ve `nc adres port` | `random.seed(...)` | [8](#8-sunucunun-kodu-verildiyse) |
 | Çok sayıda metin veya uzun dosya | | FlagLens → [3](#3-flaglens) |
-| Hiçbiri | | [8. Google araması](#8-google-araması) |
+| Hiçbiri | | [9. Google araması](#9-google-araması) |
 
 ### Her soruda: ilk 2 dakika
 
@@ -306,7 +307,35 @@ openssl enc -d -aes-256-cbc -pbkdf2 -in challenge.enc -k elma
 - Metin ise (`U2FsdGVkX1...`) dosyaya kaydet, komutun sonuna `-a` ekle.
 - `bad decrypt` derse `-pbkdf2` kısmını silip tekrar dene (eski sürümle şifrelenmiştir).
 
-## 8. Google araması
+## 8. Sunucunun kodu verildiyse
+
+Soruda bir `.py` dosyası ve `nc adres port` varsa flag sana verilen dosyada **yoktur**. Kod, sunucuda çalışan programdır. Koddaki hatayı bulup cevabı sunucudan alırsın.
+
+**Önce dene:** `flaglens quick server.py yarismaformati`. Kodda bilinen bir hata görürse ne olduğunu ve ne yapacağını yazar.
+
+Elle, kodda şunları ara:
+
+| Kodda gördüğün | Ne demek? | Yap |
+|---|---|---|
+| `random.seed(time...)` | Anahtar saatten üretiliyor, aynı saniyede hep aynı | Aşağıdaki örnek |
+| `a ^ b` ve hep aynı `key` | Flag ile senin yazın aynı anahtarla XOR'lanıyor | Aşağıdaki örnek |
+| `MODE_ECB` | Aynı 16 harf hep aynı şifreli bloğa dönüşür | Google: `ECB byte at a time ctf` |
+| `MODE_CBC` ve "padding" hatası | Hata mesajı ipucu sızdırıyor | Google: `padding oracle ctf` |
+| `MODE_CTR`, `nonce` sabit | Anahtar akışı tekrar kullanılıyor | Aşağıdaki örnek |
+| `PKCS1_v1_5` | RSA'nın eski dolgu yöntemi | Google: `RSA PKCS1 v1.5 padding oracle ctf` |
+| `sha256(secret + data)` | İmzanın sonuna ekleme yapılabilir | Google: `hash length extension ctf` |
+| `random.getrandbits`, `random.randint` | Yeterince sayı görülürse devamı hesaplanır | Google: `randcrack mersenne twister` |
+
+**Örnek: aynı anahtarla XOR.** Sunucu önce şifreli flag'i veriyor, sonra senin yazdığını aynı anahtarla şifreliyor.
+
+1. Bağlan: `nc adres port`. Şifreli flag'i (hex) kopyala.
+2. **Aynı bağlantıda** flag'den uzun bir yazı gönder: 60 tane `A`. Gelen cevabı kopyala.
+3. CyberChef'te cevaba `From Hex`, sonra `XOR` uygula. Anahtar kutusuna `A` yaz (`UTF8`), en alta `To Hex` ekle. Çıkan, sunucunun anahtarıdır.
+4. Yeni sayfada şifreli flag'e `From Hex`, sonra `XOR` uygula. Anahtar kutusuna 3. adımda çıkanı yapıştır, yanındaki listeyi `Hex` yap. Flag görünür.
+
+Kod bir web sitesininse (`Flask`, `express`, `<?php`): [Web rehberi, 18. bölüm](Web.md#18-kaynak-kod-verildiyse).
+
+## 9. Google araması
 
 Takıldığında Google da bir araçtır. Neyi aratacağını bilmek önemlidir:
 
@@ -324,7 +353,7 @@ Takıldığında Google da bir araçtır. Neyi aratacağını bilmek önemlidir:
 - "Writeup", bir CTF sorusunun çözüm yazısıdır. Benzer sorulardan yöntemi öğren.
 - Yapay zekâ yasaksa Google'ın üstte gösterdiği yapay zekâ özetini kullanma. Arama sonuçlarında `Web` sekmesini seçersen yalnızca siteler görünür.
 
-## 9. Takıldım, ne yapayım?
+## 10. Takıldım, ne yapayım?
 
 - [ ] Soru başlığını ve açıklamasını kelime kelime tekrar oku; şifrenin adı veya anahtar orada olabilir.
 - [ ] Çıkan sonucu yeniden CyberChef'e koy; bir kat daha olabilir.
