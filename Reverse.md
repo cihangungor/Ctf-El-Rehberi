@@ -365,6 +365,7 @@ Kurulumu ve örnekleri: [ReverseLens](MyCtfTools/ReverseLens/README.md). Bulamaz
 |---|---|
 | Küçük oyun (EXE, Linux, Java, Python) | Önce `reverselens quick oyun.exe stmctf`. Skoru kendisi değiştirir |
 | Unity oyunu (yanında `Oyun_Data` klasörü var) | `Oyun_Data/Managed/Assembly-CSharp.dll` dosyasını ReverseLens'e ver, sonra [dnSpy](#41-net-programı--dnspy) ile aç |
+| Godot oyunu (yanında `.pck` var) | `reverselens quick oyun.pck stmctf`. Kodu okunur hale getirir. Sahneler ve resimler için: [GDRE Tools](https://github.com/GDRETools/gdsdecomp) |
 | Android oyunu (`.apk`) | `mobillens quick oyun.apk stmctf` |
 | Tarayıcı oyunu | `F12` → `Console`. `score`, `win`, `flag` geçen değişkenleri koddan bul, elle değiştir → [Web.md](Web.md) |
 | Kayıt dosyası olan oyun (`save.json`, `save.dat`) | Kayıttaki sayıyı değiştir, oyunu yeniden aç |

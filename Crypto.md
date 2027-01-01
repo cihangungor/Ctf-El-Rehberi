@@ -171,6 +171,7 @@ Kurulumu: [MyCtfTools/FlagLens](MyCtfTools/FlagLens/README.md)
 **Ne zaman?** Metin Hex veya Base64'e benziyor ama çözünce anlamsız karakterler çıkıyor. Ya da soruda "XOR" geçiyor.
 
 - **Anahtarı bilmiyorsan:** CyberChef'te `Magic` + `Intensive mode` + `Crib` dene ([1.1](#11-magic--önce-bunu-dene)). Olmazsa [dCode XOR](https://www.dcode.fr/xor-cipher) sayfasında `Automatic (Bruteforce 1 to 16 bytes)` seçeneğini kullan.
+- **Aynı anahtarla şifrelenmiş birkaç dosya varsa** (`.locked`, `.enc` uzantılı bir klasör): [FlagLens](MyCtfTools/FlagLens/README.md)'e klasörü ver. Birinin şifresiz hali varsa (yarışmanın logosu gibi) onu da aynı klasöre koy: ikisinin XOR'u anahtarı verir.
 - **Anahtarı biliyorsan:** CyberChef'te `From Hex` ekle, altına `XOR` ekle. Anahtarı `Key` kutusuna yaz ve yanındaki listeyi `HEX` yerine **`UTF8`** yap.
 
 Denemen için: `06180b3a2e2321203c133e2e373930`, anahtar: `ELMA`
@@ -197,6 +198,8 @@ john --format=raw-md5 --wordlist=/usr/share/wordlists/rockyou.txt hash.txt
 
 Flag çoğu zaman bulduğun kelimedir: `CTF{password}`
 
+**Bir sürü hash alt alta verildiyse** her biri flag'in ilk 1, ilk 2, ilk 3... harfine ait olabilir. Dosyayı FlagLens'e ver, harf harf çözer.
+
 ## 6. RSA
 
 Soruda `n`, `e`, `c` adlı büyük sayılar veya bir anahtar dosyası verilir.
@@ -205,6 +208,7 @@ Soruda `n`, `e`, `c` adlı büyük sayılar veya bir anahtar dosyası verilir.
 |---|---|
 | `n`, `e`, `c` (veya `p`, `q`, `d`) sayıları | dCode RSA, olmazsa RsaCtfTool |
 | `n` ikiden çok asal sayının çarpımı ("bir sürü asal kullandım") | [FlagLens](MyCtfTools/FlagLens/README.md), 1 dakika sürebilir. İnternet varsa [Alpertron](https://www.alpertron.com.ar/ECM.HTM): `n` sayısını yapıştır, çarpanlarını verir |
+| Bir `n`, `e` ve **sayı listesi** (`[123..., 456..., ...]`) | Her harf ayrı şifrelenmiştir. [FlagLens](MyCtfTools/FlagLens/README.md)'e ver: 256 karakteri tek tek dener |
 | Aynı `n` ve `e` ile **iki** şifreli sayı, ikinci mesaj birincinin değişmişi (`m + d`) | Hazır script: [rsa-iliskili-mesaj](HazirScriptler/crypto/rsa-iliskili-mesaj/README.md) |
 | Fazladan bir değer (`p+q`, `p^q`, `C*n + 2*k`) veya Python kodu ve çıktısı | [CodingLens](MyCtfTools/CodingLens/README.md): kodu ve çıktıyı aynı klasöre koy, klasörü ver |
 | Açık anahtar (`BEGIN PUBLIC KEY`) ve şifreli dosya | [FlagLens](MyCtfTools/FlagLens/README.md): ikisini aynı klasöre koy, klasörü ver. Olmazsa RsaCtfTool |

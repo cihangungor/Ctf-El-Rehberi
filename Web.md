@@ -869,7 +869,7 @@ Parola kontrolü tarayıcıdaysa cevap elindedir, siteye bir şey göndermen ger
 | `_0x3f2a`, uzun yazı listesi | [deobfuscate.io](https://deobfuscate.io/). İnternet yoksa listenin adını konsola yaz, içi görünür |
 | Parola parça parça karşılaştırılıyor (`substring(0,4)`) | Parçaları **sayılarına göre** sırala |
 | Yazdığını şifreleyip karşılaştırıyor | Kodu dosyaya kaydet, [CodingLens](MyCtfTools/CodingLens/README.md) ve [Crypto](Crypto.md) |
-| `.wasm` dosyası | `F12` → `Network` listesinden indir: `strings dosya.wasm`, sonra `flaglens quick dosya.wasm yarismaformati` |
+| `.wasm` dosyası | `F12` → `Network` listesinden indir: `reverselens quick dosya.wasm yarismaformati`, sonra rapordaki **WEBASSEMBLY** bölümünü oku |
 
 **Kodu durdurup içine bakmak:** `Sources` içinde karşılaştırma satırının numarasına tıkla (mavi olur), sayfada formu gönder. Kod orada durur. Fareyi değişkenin üstüne götür veya konsola adını yaz: doğru parola karşında durur.
 

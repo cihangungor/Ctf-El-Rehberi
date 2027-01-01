@@ -173,6 +173,29 @@ sudo fls -r -p golge/vss1 | head -100
 | Hangi dosyanın tarihi değiştirilmiş? | Aynı dosyanın gölge kopyadaki ve bugünkü oluşturma tarihini karşılaştır. Farklıysa odur. ForensicsLens bunu **ŞÜPHELİ BULGULAR** bölümüne yazar |
 | Dosya ne zaman silindi, adı neydi? | `$UsnJrnl` kaydı: ForensicsLens `arac_ciktilari/` klasörüne tablo olarak yazar. Tabloda dosyanın adını ara |
 
+### 2.7. BitLocker ile şifrelenmiş disk
+
+Araç "BitLocker" diyorsa parola veya 48 haneli kurtarma anahtarı gerekir. Sorunun metninde, başka bir dosyada veya ağ kaydında yazar.
+
+1. Parolayı `parola.txt` dosyasına yaz, imajla aynı klasöre koy.
+2. Klasörü ver:
+
+```bash
+forensicslens quick klasor yarismaformati
+```
+
+Elle açmak istersen (`dislocker` diski açar, `mount` içindekileri gösterir):
+
+```bash
+sudo apt install -y dislocker
+sudo mkdir -p /mnt/bl /mnt/disk
+sudo dislocker -V challenge.img -u'PAROLA' -- /mnt/bl
+sudo mount -o loop,ro /mnt/bl/dislocker-file /mnt/disk
+ls /mnt/disk
+```
+
+Kurtarma anahtarı için `-u'PAROLA'` yerine `-p'111111-222222-...'` yaz.
+
 ## 3. Bellek (RAM)
 
 **Kurulum (yarışmadan önce):**
@@ -327,6 +350,12 @@ Ayrıca PDF'i aç, `Ctrl+A` ile hepsini seç; beyaz yazılar ortaya çıkar.
 ```bash
 pipx install oletools
 olevba challenge.docm
+```
+
+Çok sayıda makrolu belge varsa veya makro boş görünüyorsa klasörü [ZararliLens](MyCtfTools/ZararliLens/README.md)'e ver. Okunur kodu silinmiş makroyu (VBA stomping) derlenmiş kodundan okur:
+
+```bash
+zararlilens quick belgeler yarismaformati
 ```
 
 ## 8. Saat ve tarih

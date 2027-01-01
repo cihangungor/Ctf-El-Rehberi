@@ -99,7 +99,8 @@ ls -R icerik/assets icerik/res/raw
 | `a.a.b()` gibi anlamsız adlar | Kod karıştırılmış; adları boş ver, tırnak içindeki yazılara bak |
 | `index.android.bundle` (assets) | React Native: dosyayı aç, `flag` ara |
 | `assets/www` | Web tabanlı uygulama: HTML ve JS dosyalarını oku |
-| `libflutter.so`, `libapp.so` | Flutter: `strings libapp.so` çıktısında `flag` ara |
+| `libflutter.so`, `libapp.so` | Flutter: JADX kodu göstermez. `strings libapp.so` çıktısında `flag` ara. Kod için [blutter](https://github.com/worawit/blutter), trafiği görmek için [reFlutter](https://github.com/Impact-I/reFlutter) |
+| `libgodot_android.so`, `.gdc` dosyaları | Godot oyunu: `mobillens quick oyun.apk stmctf` betikleri okunur koda çevirir |
 | `assemblies` klasörü, `.dll` dosyaları | Xamarin / Unity: DLL'i dnSpy ile aç → [Reverse rehberi](Reverse.md#41-net-programı--dnspy) |
 
 ## 4. Native kütüphane (.so)
