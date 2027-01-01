@@ -37,7 +37,9 @@ def adaylar(m, rapor):
     f = any(v[:4] == b"\x7fELF" or v[:2] == b"MZ" for _, v in m.dosyalar if b"flag.txt" in v)
     if f and not any(y.replace("\\", "/").endswith("flag.txt") for y, _ in m.dosyalar):
         c.append(Durum(YOL + 0.55, "Programın flag'i flag.txt dosyasından okuduğunu buldum", "O dosya sunucuda, sana verilen dosyalar arasında yok. Araç sunucuya bağlanmaz", "Sanal makinede programın yanına deneme dosyası koy: `echo 'flag{deneme}' > flag.txt`", "Programı çalıştır, hangi girdide deneme flag'ini gösterdiğini bul. Koşulu Ghidra'da oku: Reverse.md, 6. bölüm", "Aynı girdiyi sunucuya gönder: `nc adres port`", uzun=False))
-    if any("oyuna benziyor" in x for x in el):
+    if m.hamle:
+        c.append(Durum(YOL + 0.44, f"Programın, hamleleri dosyadan okuyan bir oyun olduğunu buldum ({m.hamle})", "Doğru hamle dizisini bulamadım. Skoru Cheat Engine ile yükseltmek yetmeyebilir: program çoğu zaman belirli bir diziyi arar", f"PROGRAMIN KULLANIMI bölümünü oku (dosya biçimi, kaç hamle, hedef): {rapor}", "Programı sanal makinede aç, bu biçimde küçük bir deneme dosyası ver, ne yazdığına bak", "Oyunun kurallarını Ghidra'da bul (Reverse.md, 6. bölüm), kuralları Python'da yaz ve hamleleri bilgisayara denet", uzun=False))
+    elif any("oyuna benziyor" in x for x in el):
         c.append(Durum(YOL + 0.45, "Programın bir oyun olduğunu buldum", "Skoru veya canı değiştirerek flag çıkaramadım", "Cheat Engine ile skor, can veya altın değerini bul ve yükselt: Reverse.md, 9. bölüm"))
     for y, v in m.incelenen_pe:
         if v[:2] == b"MZ" and len(v) > 400 and v[(k := int.from_bytes(v[60:64], "little")):k + 2] == b"PE" and v[k + 92] in (10, 11, 12):

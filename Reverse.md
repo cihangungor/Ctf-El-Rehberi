@@ -368,6 +368,7 @@ Kurulumu ve örnekleri: [ReverseLens](MyCtfTools/ReverseLens/README.md). Bulamaz
 | Android oyunu (`.apk`) | `mobillens quick oyun.apk stmctf` |
 | Tarayıcı oyunu | `F12` → `Console`. `score`, `win`, `flag` geçen değişkenleri koddan bul, elle değiştir → [Web.md](Web.md) |
 | Kayıt dosyası olan oyun (`save.json`, `save.dat`) | Kayıttaki sayıyı değiştir, oyunu yeniden aç |
+| Hamleleri dosyadan okuyan oyun (`--replay`, `--moves`) | Skoru yükseltmek yetmez, doğru hamle dizisi aranır. Raporda **PROGRAMIN KULLANIMI** bölümünü oku, kuralları Ghidra'da bul, hamleleri küçük bir Python programına denet |
 | Yukarıdakiler olmadı | Cheat Engine, aşağıda |
 
 **Cheat Engine**, çalışan programın belleğindeki sayıyı bulup değiştirir. Windows'ta çalışır: [cheatengine.org](https://www.cheatengine.org/). Kurulumda önerilen ek programları reddet. Kali'de aynı işi GameConqueror yapar:

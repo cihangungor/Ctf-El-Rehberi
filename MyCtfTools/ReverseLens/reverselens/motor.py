@@ -23,6 +23,9 @@ def oyun_mu(v):
     return len(k) >= 3 or bool(re.search(rb"(?i)SDL2?\.dll|libSDL|raylib|UnityEngine|pygame|glfw|sfml-graphics|libopenal", v)) and len(k) >= 1
 
 
+HAMLE = re.compile(rb"(?i)--(?:replay|moves|actions|inputs|demo|playback)\b[ =]?(?:<?[A-Z_]{2,12}>?)?")
+
+
 class Motor(sm.Motor):
     def __init__(self, *a):
         super().__init__(*a)
@@ -31,6 +34,7 @@ class Motor(sm.Motor):
         self.gecit = None                               # 32 → 64 bit geçişi (dosya, konum)
         self.kabul = []                                 # programın kabul ettiği girdiler
         self.elle = {}
+        self.hamle = ""                                 # oyun hamleleri dosyadan okuyor: seçeneğin adı
         self.incelenen_pe = []                          # (yer, baş kısmı)
         self.sunucu_izi = ""                            # libc veya socat/xinetd ayarı verilmiş: pwn sorusu
         self.parca, self.yapboz = [], []                # birden çok program: her birinin yazdığı kısa yazı
@@ -305,7 +309,11 @@ class Motor(sm.Motor):
         r = self.r
         if k.mimari not in ("x86", "x64"):
             q = {"arm64": "aarch64", "arm": "arm", "mips": "mips"}.get(str(k.mimari).lower()) if i.v[:4] == b"\x7fELF" else None
-            q = f" Linux'ta denemek için: `sudo apt install qemu-user-static` sonra `chmod +x '{(y := i.yol if i.zincir and i.yol else i.yer)}' && qemu-{q}-static '{y if y.startswith('/') else './' + y}'`" if q else ""
+            izler_ = k.mimari == "arm64" and re.search(rb"(?s)[\xa8]\x0e\x80[\xd2\x52](?:.{4}){0,20}?\x01\x00\x00\xd4", i.v) or b"ptrace\0" in i.v
+            if q and izler_:
+                q = " Program ptrace kullanıyor: kendini veya başka bir programı izliyor. qemu-user bunu desteklemez, çalıştırmak için tam bir ARM Linux sanal makinesi gerekir (Google: `qemu-system-aarch64 debian arm64`)"
+            else:
+                q = f" Linux'ta denemek için: `sudo apt install qemu-user-static` sonra `chmod +x '{(y := i.yol if i.zincir and i.yol else i.yer)}' && qemu-{q}-static '{y if y.startswith('/') else './' + y}'`" if q else ""
             self.not_al(f"{i.kisa()}: {k.mimari} işlemcisi için derlenmiş, sanal işlemcide yürütülemedi. Yalnızca içindeki yazılara ve dizilere bakıldı. Ghidra ile aç.{q}")
             self._veri_dizileri(i, k)
             self._ghidra(i)
@@ -433,7 +441,13 @@ class Motor(sm.Motor):
         for s in c.not_:
             r.ekle("KARŞILAŞTIRILAN DEĞERLER" if "girdi" in s else "ELLE DEVAM ET", s[0].upper() + s[1:])
         if not c.bulunan and not c.kabul:
-            if oyun_mu(i.v):
+            h = HAMLE.search(i.v) if oyun_mu(i.v) or b"replay" in i.v.lower() else None
+            if h:
+                self.hamle = h.group(0).decode("latin-1").strip()
+                for x in [x for x in yazilar(i.v) if re.search(r"(?i)usage:|replay|objective|exactly \d+|rotation|must be", x) and 14 <= len(x) < 300][:25]:
+                    r.ekle("PROGRAMIN KULLANIMI", x)
+                r.ekle("ELLE DEVAM ET", f"{i.kisa()}: hamleleri dosyadan okuyan bir oyun ({self.hamle}). Skoru değiştirmek yetmeyebilir, program doğru hamle dizisini arıyor olabilir")
+            elif oyun_mu(i.v):
                 r.ekle("ELLE DEVAM ET", f"{i.kisa()}: oyuna benziyor. Cheat Engine ile skor, can veya altın değerini bul ve yükselt (Reverse.md, Oyunlar bölümü). Gereken sayı KARŞILAŞTIRILAN DEĞERLER bölümünde olabilir")
             self._ghidra(i, st, c)
 
