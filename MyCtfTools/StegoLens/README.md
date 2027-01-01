@@ -1,4 +1,4 @@
-# StegoLens 1.10
+# StegoLens 1.11
 
 Resim, ses, video, PDF, Office ve arşiv dosyalarına gizlenmiş flag'i arar. Bulunca **nerede** ve **hangi yöntemle** gizlendiğini yazar. Bulamazsa gözle bakman gereken resimleri hazırlar.
 
@@ -89,7 +89,7 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 | JPG'nin gizli bölümleri | Görüntüleyicilerin atladığı bölümlere saklanmış resim. Aynı boydaki diğer resimle XOR'lar |
 | Sinyal kaydı: `.sr`, `.vcd`, `.csv`, Saleae `.bin` | UART (hızı kendisi bulur), I2C, SPI, kumanda (NEC, RC-5), HDMI-CEC |
 | Teletekst kaydı: `.t42` | Bütün sayfalar, REVEAL tuşuyla açılan gizli yazı ve çizimler |
-| QR kod | Ters renkli, saydam, soluk, bölünmüş. Ortası boyanmış veya köşesi silinmiş olanı kutu kutu okuyup hata düzeltme kodlarıyla tamamlar |
+| QR kod | Ters renkli, saydam, soluk, bölünmüş, dikdörtgen (rMQR), küçük (Mikro QR). Ortası boyanmış veya köşesi silinmiş olanı kutu kutu okuyup hata düzeltme kodlarıyla tamamlar |
 | Metin | Görünmez karakterler, stegsnow |
 | Parolalı zip, 7z, rar, PDF, LibreOffice, KeePass | Dosyalarda geçen kelimeler, spektrogramda okuduğu yazı, yaygın parolalar, sonra rockyou |
 | Adı bir işlem olan zip (`12 + 30.zip`, `[682 gab 856]`) | İşlemin sonucunu parola olarak dener. İşaretin yerine uydurma kelime yazılmışsa hangi kelimenin hangi işlem olduğunu kendisi bulur. İç içe yüzlerce zip varsa hepsini sırayla açar |

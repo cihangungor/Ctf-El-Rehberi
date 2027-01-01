@@ -228,6 +228,13 @@
 | `222_aes_ctr.txt` | `STMCTF{sayac_kipinde_dolgu_yok}` | AES-CTR, anahtar ve nonce verilmiş |
 | `223_sahte_flagler.txt` | `stmctf{051d60259e0d12a7ec969386981024ba}` | 400 flag'in 399'unda hex olmayan bir harf var (`g`, `O`, `S`, `l`, `q`). Yalnızca biri kurala uyuyor |
 | `224_zbase32.txt` | `stmctf{farkli_base32_alfabesi}` | Base32'nin başka bir alfabesi (z-base-32) |
+| `225_harf_harf_rsa.txt` | `STMCTF{harf_harf_rsa}` | Her harf ayrı ayrı RSA ile şifrelenmiş: 256 karakterin hepsini şifrele, aynı çıkanı bul |
+| `226_adim_adim_hash.txt` | `STMCTF{adim_adim_hash}` | İlk 1, 2, 3... harfin MD5'i alınmış: her satırda yalnızca bir harf dene |
+| `227_base92.txt` | `STMCTF{base92_harfleri}` | Base92 |
+| `228_openssl_komutu.sh` | `STMCTF{openssl_parolasi_yaninda}` | `openssl enc` komutu: parolası da komutta yazıyor |
+| `229_ad_icinde.c` | `stmctf{9a9192f7d647d812542d95d9225bc167}` | Fonksiyon adındaki alt çizgilerin yerine `{` ve `}` koy |
+| `230_fernet.zip` | `STMCTF{fernet_anahtari_baska_dosyada}` | Fernet: şifreli yazı bir dosyada, anahtar ötekinde |
+| `231_ayni_anahtar.zip` | `STMCTF{ayni_anahtar_iki_kez}` | 11 yazı aynı anahtarla XOR'lanmış: alt alta koy, harf sıklığından anahtarı bul |
 
 ## İngilizce örnekler (`yabanci/`)
 

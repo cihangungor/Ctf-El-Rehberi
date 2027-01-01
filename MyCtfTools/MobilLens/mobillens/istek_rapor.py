@@ -1,7 +1,8 @@
 """API istekleri raporu: uygulama sunucuyla nasıl konuşuyor, aynı istek curl ile nasıl atılır?"""
 import json
 import re
-from urllib.parse import parse_qsl, urljoin, urlsplit
+from urllib.parse import parse_qsl, urljoin
+from urllib.parse import urlsplit as _urlsplit
 
 from . import ag
 
@@ -23,6 +24,14 @@ KOD = """YANIT NE DEMEK?
 404          böyle bir adres yok
 405          yöntem yanlış: GET yerine POST dene (veya tersi)
 500          sunucu hata verdi: gönderdiğin değer kontrol edilmiyor olabilir, Web.md rehberine bak"""
+
+def urlsplit(u):
+    try:
+        return _urlsplit(u)
+    except ValueError:                                  # http://[%s]:%d gibi kalıplar
+        return _urlsplit("")
+
+
 SIKICI = re.compile(r"(?i)^https?://(?:[\w.-]+\.)?(?:android\.com|w3\.org|adobe\.com|apache\.org|xmlpull\.org|google\.com|googlesource\.com|zetetic\.net|sqlite\.org|openssl\.org|llvm\.org|gstatic\.com|googlesyndication\.com|google-analytics\.com|googletagmanager\.com|doubleclick\.net|crashlytics\.com|github\.com|github\.io|githubusercontent\.com|jetbrains\.(?:com|org)|kotlinlang\.org|java\.sun\.com|oracle\.com|mozilla\.org|facebook\.com|reactjs\.org|reactnative\.dev|fb\.me|npmjs\.com|unpkg\.com|cloudflare\.com|jsdelivr\.net|jquery\.com|angularjs\.org|bit\.ly|goo\.gl|schema\.org|openid\.net|ietf\.org|iana\.org|whatwg\.org|stackoverflow\.com|wikipedia\.org|bouncycastle\.org|slf4j\.org|eclipse\.org|flutter\.dev|dart\.dev|microsoft\.com|squareup\.com|youtube\.com|twitter\.com|t\.co|gnu\.org|opensource\.org|creativecommons\.org|mopub\.com|unity3d\.com)(?::\d+)?(?:/|$)")
 URL = re.compile(r"\b(?:[Hh][Tt][Tt][Pp][Ss]?|[Ww][Ss][Ss]?)://[^\s\"'`<>\\\x00-\x1f|^\x7f-\uffff]{3,300}")
 YOL = re.compile(r"^/?(?:api|rest|v\d|auth|login|giris|register|kayit|user|users|kullanici|admin|yonetim|flag|bayrak|secret|gizli|token|graphql|account|profile|profil|debug|internal|upload|download|note|notes|not|message|mesaj|order|siparis|product|urun|hidden|backup|config)(?:[/?.][\w\-./{}?=&%:$]*)?$", re.I)

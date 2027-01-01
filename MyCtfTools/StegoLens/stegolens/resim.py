@@ -12,7 +12,7 @@ from PIL import Image, ImageFile, ImageOps
 
 from flaglens.sonraki import SON, Durum
 
-from . import hexresim, kare, yapi
+from . import hexresim, kare, rmqr, yapi
 from .araclar import calistir, var
 from .bitler import IMZALI, bit_dizisi, kaydir_ara, paketle
 
@@ -317,6 +317,11 @@ def qr_oku(m, resimler):
         pass
     for p in y:
         os.remove(p)
+    for k, g in resimler:                               # dikdörtgen QR (rMQR) ve Micro QR: zbar okuyamaz
+        r = rmqr.bul(g) if k not in c and g.size < 30_000_000 else None
+        if r:
+            c[k] = r[1].decode("utf-8", "replace")
+            m.not_al(f"{r[0]} buldum. Telefonlar ve çoğu site bunu okuyamaz, kendin denemek istersen 'rMQR' destekleyen bir okuyucu gerekir.")
     return c
 
 

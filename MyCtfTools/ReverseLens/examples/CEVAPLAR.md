@@ -14,6 +14,7 @@
 | `csharp_uretilen_kod.exe` | `STMCTF{csharp_uretilen_kod}` | sayı dizisini al → diziyi çöz: XOR 0x75 |
 | `girdi_xor_kontrol` | `STMCTF{girdi_xor_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{girdi_xor_kontrol}) |
 | `go_parola` | `stmctf{go_da_yuruyor}` | girdiyi harf harf bul (stmctf{go_da_yuruyor}) |
+| `godot_oyunu.pck` | `STMCTF{godot_oyunu}` | Godot paketindeki oyun.gdc  →  Godot betiğini (.gdc) koda çevir  →  Koddaki parçalı yazıları birleştir ("a" + "b")  →  Base64 |
 | `hata_ayiklayici` | `STMCTF{hata_ayiklayici}` | koda gömülü diziyi al → diziyi çöz: XOR 0x21 |
 | `hex_anahtar` | `STMCTF{6865785f696c655f79617a696c616e21}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{6865785f696c655f79617a696c616e21}) |
 | `java_kontrol.jar` | `STMCTF{java_kontrol}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{java_kontrol}) |
@@ -34,12 +35,13 @@
 | `tek_tek_harf` | `STMCTF{tek_tek_harf}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{tek_tek_harf}) |
 | `toplama_sira` | `STMCTF{toplama_sira}` | .data bölümündeki veriyi al → diziyi çöz: her bayttan 0 + sıra × 3 çıkar |
 | `uc_asamali` | `STMCTF{uc_asamali}` | koda gömülü diziyi al → diziyi çöz: XOR 0x44 |
-| `ud2_tuzagi` | `STMCTF{ud2_tuzagi}` | girdiyi harf harf bul (tuzak_komutu) |
+| `ud2_tuzagi` | `STMCTF{ud2_tuzagi}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (tuzak_komutu) |
 | `upx_imzasi_degismis.exe` | `STMCTF{upx_imzasi_degismis}` | UPX paketini aç (upx -d) (UPX! yerine yazılmış 'KEDI' imzasını düzelt, değiştirilmiş bölüm adlarını düzelt) |
 | `upx_paketli.exe` | `STMCTF{upx_paketli}` | UPX paketini aç (upx -d)  →  koda gömülü diziyi al → diziyi çöz: XOR 0x1d |
 | `windows_disk_seri.exe` | `STMCTF{windows_disk_seri}` | programı beklediği bilgisayardaymış gibi yürüt (disk seri numarası 1923CAFE) |
 | `windows_kayit_defteri.exe` | `STMCTF{windows_kayit_defteri}` | koda gömülü diziyi al → diziyi çöz: XOR 0x66 |
 | `windows_parola.exe` | `STMCTF{windows_parola}` | koda gömülü diziyi al → diziyi çöz: XOR 0x4d |
+| `yan_dosya.zip` | `STMCTF{ea8f07fccd2f196d826811288c0ddd8c}` | ZIP içindeki parola_md5  →  denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (kedi evde uyuyor) |
 | `yigin_yazisi` | `STMCTF{yigin_yazisi}` | main fonksiyonunda koda gömülü yazı |
 | `zaman_kapisi` | `STMCTF{zaman_kapisi}` | koda gömülü diziyi al → diziyi çöz: XOR 0x3c |
 
@@ -53,6 +55,16 @@
 | Kayıt defterinde hangi anahtarı oluşturuyor? | `Software\KEDI\Ayarlar` | PROGRAMIN YAPTIKLARI |
 | Lisans anahtarı nedir? | `MEBI-1923-CTF` | PROGRAMIN KABUL ETTİĞİ GİRDİ |
 | Debugger'ı hangi fonksiyonla anlıyor? | `IsDebuggerPresent` | HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ |
+
+## WebAssembly sorusu
+
+`soru_wasm_kontrol.wasm` dosyasında flag yok. Rapordaki `WEBASSEMBLY` bölümünü oku: iki sayı hangi değerde kabul ediliyor?
+
+<details><summary>Cevap</summary>
+
+Birinci sayı `2719` olmalı. İki sayının XOR'u `1881` olmalı, demek ki ikinci sayı `2719 ^ 1881 = 3526`. XOR yapıldığını görmek için kodu `wasm-decompile` ile aç.
+
+</details>
 
 ## Pwn örnekleri
 

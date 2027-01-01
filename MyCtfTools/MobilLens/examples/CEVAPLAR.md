@@ -7,6 +7,7 @@
 | `aes_asset.apk` | `STMCTF{aes_asset}` | programı sanal işlemcide yürüt |
 | `db_assets.apk` | `STMCTF{db_assets}` | APK içindeki assets/veriler.db  →  Base64 |
 | `gizli_ekran.apk` | `STMCTF{gizli_ekran}` | karşılaştırılan parolayı öğren (kedi42), programa yaz |
+| `godot_oyunu.apk` | `stmctf{eeafbf4d9b3957b139da7b7f2e7f2d4a}` | APK içindeki assets/scripts/odul.gdc  →  Godot betiğini (.gdc) koda çevir  →  Addaki alt çizgilerin yerine { ve } koy |
 | `jni_kayitli.apk` | `STMCTF{jni_kayitli}` | girdiyi harf harf bul (STMCTF{jni_kayitli}) |
 | `native_strcmp.apk` | `STMCTF{native_strcmp}` | denetimdeki her işlemi kaydet, karşılaştırmalardan geriye doğru çöz (STMCTF{native_strcmp}) |
 | `parcali_anahtar.apk` | `STMCTF{parcali_anahtar}` | com.kedi.kasa.Kasa sınıfındaki 8 fonksiyonun döndürdüğü parçaları birleştir, anahtar 4b6564694d616d617369323032362121 (Hex), bu anahtarla 'RNImH6P/gnv6Mi4KJ568PiVqyPePfoBGvd5JwQfckDU=' yazısını çöz (Base64 → AES-ECB) |

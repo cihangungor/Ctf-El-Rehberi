@@ -71,6 +71,7 @@ less reverselens_sonuc/inceleme.txt
 | Kayıt defteri yolu, mutex adı, açtığı dosya, bağlandığı adres | PROGRAMIN YAPTIKLARI |
 | "Debugger'ı nasıl anlıyor?" | HATA AYIKLAYICI VE SANAL MAKİNE KONTROLLERİ |
 | Fonksiyon adı, adresi | ÖNEMLİ FONKSİYONLAR |
+| `.wasm` dosyası neyi kontrol ediyor? | WEBASSEMBLY |
 | Hiç çalışmayan gizli kod | HİÇ ÇAĞRILMAYAN FONKSİYONLAR |
 | Link, IP, dosya yolu | DİKKAT ÇEKEN YAZILAR |
 
@@ -122,6 +123,9 @@ Her şey `reverselens_sonuc/` klasörüne yazılır:
 | Yalnızca belirli bilgisayarda açılan program | Disk seri numarası, kullanıcı veya bilgisayar adı kontrol ediliyorsa beklenen değeri bulur, programa o değeri verip yürütür |
 | C# (.NET) | Kodu kendisi yürütür, tek dosyalık (60-80 MB) programın içinden asıl `.dll` dosyasını çıkarır, pencereli programda düğmeye basar, kaynakları çıkarır. ConfuserEx korumasında şifreli kodu açar (anti tamper), programın çalışırken ürettiği kodu da yürütür |
 | Python | `.pyc` (2.7 ve 3.6 - 3.14), iç içe `exec`, Base64, zlib, marshal katmanları |
+| Godot oyunu | `.pck` paketini açar, derlenmiş betikleri (`.gdc`) okunur koda çevirir |
+| WebAssembly (`.wasm`) | Fonksiyonlarını, karşılaştırdığı sayıları ve yazıları rapora yazar. Kodun içine gömülmüşse çıkarır |
+| Yanındaki dosyayı okuyan program | Hepsini aynı klasöre koy veya zip'i açmadan ver: program dosyayı okuyabilir |
 | Java | `.jar` ve `.class` dosyasını kendisi yürütür |
 | Betik | JavaScript, PowerShell (`-enc` dahil), VBScript, Batch karıştırmalarını açar. Assembly kodunu derleyip sanal işlemcide yürütür. `bincrypter` ile şifrelenmiş kabuk betiğini çalıştırmadan çözer; makine kimliği gerekiyorsa soru metnini de aynı klasöre koy |
 

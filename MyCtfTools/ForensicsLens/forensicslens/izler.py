@@ -265,7 +265,7 @@ def mft_rapor(v, r, yaz):
         if m.silik and not m.klasor:
             r.ekle("SİLİNEN DOSYALAR", f"{y}   ({m.boy} bayt, son değişiklik {zaman.tr(t[1])})")
         for ad, d in [("", m.veri)] + list(m.akis.items()):
-            if ad and ad not in ("Zone.Identifier", "SmartScreen"):
+            if ad and ad not in ("Zone.Identifier", "SmartScreen") and not y.startswith("$"):
                 r.supheli(f"Gizli veri akışı (ADS): {y}:{ad}")
             if d and len(d) > 3:
                 yazi.append((y + (":" + ad if ad else ""), d))

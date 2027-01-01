@@ -347,7 +347,7 @@ def kitaplar(apk):
             L = [a for a in apk.adlar if a.startswith(f"lib/{abi}/") and a.endswith(".so")]
             for a in L:
                 ad = a.rsplit("/", 1)[-1][3:-3]
-                if ad in ("c++_shared", "flutter", "unity", "il2cpp", "main", "mono"):
+                if ad in ("c++_shared", "flutter", "app", "unity", "il2cpp", "main", "mono", "godot_android", "hermes", "reactnativejni", "fbjni", "jsc"):
                     continue
                 try:
                     k = ikili.ac(apk.oku(a))

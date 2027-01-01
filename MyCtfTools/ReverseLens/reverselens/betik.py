@@ -5,6 +5,8 @@ import os
 import re
 import zlib
 
+from stegolens import yapi
+
 
 def tur(v, ad):
     """Betik türü"""
@@ -40,13 +42,17 @@ AD = {"py": "Python", "js": "JavaScript", "ps1": "PowerShell", "vbs": "VBScript"
 def incele(m, i):
     v = i.v
     t = tur(v, i.ad or os.path.basename(i.yer))
-    if not t or len(v) > 5_000_000:
+    if not t or len(v) > 60_000_000:
         return False
     if v[:2] in (b"\xff\xfe", b"\xfe\xff"):
         v = v.decode("utf-16", "replace").encode()
+    v = gomulu(m, i, v)
+    if len(v) > 5_000_000:
+        return False
     m.durum(f"{i.kisa()}: {AD[t]} kodu")
     m.r.ekle("PROGRAM", f"{i.kisa()}: {AD[t]} kaynak kodu, {v.count(10) + 1} satır")
     acik(m, i, v)
+    aes_coz(m, i, v)
     if t == "py":
         python(m, i, v)
     elif t == "asm":
@@ -58,6 +64,37 @@ def incele(m, i):
         temizle(m, i, v, t)
     sayi_listeleri(m, i, v)
     return True
+
+
+UZUN = re.compile(rb"(['\"`])([0-9a-fA-F]{2000,}|[A-Za-z0-9+/\r\n]{2000,}={0,2})\1")
+
+
+def gomulu(m, i, v):
+    """Kodun içine hex veya base64 olarak gömülmüş dosyalar: çıkarılır, kodda yerine kısa bir yazı kalır"""
+    def al(g):
+        y = g.group(2)
+        try:
+            d, ad = (bytes.fromhex(y.decode()), "hex") if re.fullmatch(rb"[0-9a-fA-F]+", y) and not len(y) & 1 else (base64.b64decode(y), "base64")
+        except (ValueError, binascii.Error):
+            return g.group(0)
+        if yapi.tur(d) or d[:4] in (b"\x7fELF", b"\0asm") or d[:2] == b"MZ":
+            m.dosya(d, i, f"Kodun içine gömülü dosya ({ad})")
+            return g.group(1) + b"GOMULU_DOSYA" + g.group(1) if len(y) > 200_000 else g.group(0)
+        return g.group(0)
+    return UZUN.sub(al, v)
+
+
+def aes_coz(m, i, v):
+    """Kodda hem şifreli yazı hem parola veya anahtar duruyorsa (CryptoJS.AES, openssl enc)"""
+    from flaglens import aescoz
+    from flaglens.parola import YAYGIN
+    y = v.decode("utf-8", "replace")
+    if "U2FsdGVkX1" in y or aescoz.IZ.search(y):
+        for ad, c in aescoz.coz(y, YAYGIN):
+            m.metin(c, i, ad)
+            z = c.decode("utf-8", "replace").strip()
+            if z.isprintable() and 3 < len(z) < 3000:
+                m.t.okunan.setdefault(z, (i.kisa(), i.zincir + (ad,)))
 
 
 ACIKLAMA = re.compile(rb"(?:#|//|\b[Rr][Ee][Mm]\b|;|--)[^\r\n]{4,}|/\*[\s\S]*?\*/|<!--[\s\S]*?-->|\"{3}[\s\S]*?\"{3}|'{3}[\s\S]*?'{3}")

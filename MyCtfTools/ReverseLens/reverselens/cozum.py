@@ -27,12 +27,13 @@ class Cozucu:
             from . import taklit
             t = taklit.Taklit(k)
         self.t, self.vm = t, getattr(t, "vm", False)
+        t.dosyalar = {**getattr(t, "dosyalar", {}), **m.yan_dosyalar(i)}
         self.bulunan, self.gorulen, self.kosu = set(), set(), 0
         self.tek = False                            # denklemlerin tek çözümü mü?
         self.kabul = []                             # (girdi türü, girdi, çıktı)
         self.not_, self.zayif = [], []
         self.olay, self.kiyas, self.cikti0 = {}, {}, b""
-        self.kod_adi = ""
+        self.kod_adi = self.eksik_cumle = ""
         self.uzun = m.derin
         self.narg = 4
         self.on, self.agir = (), False              # menüde seçilen satırlar; programın yürütülmesi uzun mu
@@ -973,7 +974,7 @@ class Cozucu:
             return
         v = bytes(x if b else 63 for x, b in zip(dogru, belli))
         nasil = f"girdiyi harf harf bul ({v.decode('latin-1')})"
-        if self._son_dene(v, kos, all(belli)):
+        if self._son_dene(v, kos, all(belli), [j for j, x in enumerate(belli) if not x]):
             return
         if self.m.b.desen.fullmatch(v) and all(belli):
             self.bulunan.add(v)
@@ -981,8 +982,19 @@ class Cozucu:
         elif sum(belli) >= max(3, n * 0.5) and len({x for x, b in zip(dogru, belli) if b}) >= min(4, n // 2):
             self.not_.append(f"girdinin bulunan harfleri ({n} karakter, bulunamayanlar ?): {v.decode('latin-1')}")
 
-    def _son_dene(self, v, kos, tam=True):
+    def _son_dene(self, v, kos, tam=True, bos=()):
         """Bulunan girdiyle yürüt: kabul ediliyor mu, flag çıkıyor mu?"""
+        if bos:                                         # denetlenmeyen harfler var: flag onlara göre değişiyorsa cümleyi insan tamamlamalı
+            y = []
+            for h in b"?x":
+                w = bytearray(v)
+                for j in bos:
+                    w[j] = h
+                y.append(self.m.b.desen.findall(bytes(kos(bytes(w)).cikti)))
+            if y[0] and y[1] and y[0] != y[1]:
+                self.eksik_cumle = v.decode("latin-1")
+                self.not_.append(f"girdinin bulunan harfleri ({len(v)} karakter, bulunamayanlar ?): {self.eksik_cumle}")
+                return True
         nasil = (f"programın karşılaştırdığı {self.kod_adi} yazıyı geri çöz" if self.kod_adi else "girdiyi harf harf bul") + f" ({v.decode('latin-1')})"
         s = kos(v)
         y = self.bak(s, nasil, [v])
@@ -1121,6 +1133,8 @@ class Cozucu:
                 yama = {x: (y, z) for x, y, z in on}
                 yama[a] = (c, v)
                 s = self.kos(girdi, [ISARET[0]], izle=True, yama=yama, sure=0.7, sinir=300_000, **ek)
+                if self._girdiye_bagli(s, girdi, yama=yama, sure=0.7, sinir=300_000, **ek):
+                    continue
                 nasil = on_ + "değişkenin değerini değiştir (Cheat Engine gibi): " + " ve ".join((f"{self.yer_ad(x)} {y} ile karşılaştırılan değişken → {z}" if y is not None else f"{self.yer_ad(x)} değişkeni her seferinde karşılaştırıldığı sayıya eşitle") for x, y, z in on + ((a, c, v),))
                 if self.bak(s, nasil, ISARET):
                     return
@@ -1134,6 +1148,20 @@ class Cozucu:
                     if len(on) < 3 and fark:
                         bilinen = {x[0] for x in ilk.cmp + ilk.kesir} | set(yama)
                         kuyruk[:0] = [(on + ((a, c, v),), z) for z in adaylar(s, bilinen)[:60]]
+
+    def _girdiye_bagli(self, s, girdi, **ek):
+        """Denetim atlatılınca çıkan flag yazılan girdiden hesaplanıyorsa (md5(parola) gibi) yanlıştır: başka girdiyle dene"""
+        f = {x for x in self.m.b.desen.findall(bytes(s.cikti)) if x not in self.i.v}
+        if not f or not girdi and not self.argli:
+            return False
+        z = self.kos(tuple(x[::-1] for x in girdi), [ISARET[0][::-1]], izle=True, **ek)
+        g = set(self.m.b.desen.findall(bytes(z.cikti)))
+        if g and not f & g:
+            y = "denetimi atlatınca çıkan flag, yazdığın girdiden hesaplanıyor: atlatmak yetmez, doğru girdiyi bulmak gerekir"
+            if y not in self.not_:
+                self.not_.append(y)
+            return True
+        return False
 
     # ------------------------------------------------------------ 6) kontrolü ters çevir
     def ters_cevir(self):
@@ -1161,6 +1189,8 @@ class Cozucu:
             yama = {x: self._ters(x) for x in on}
             yama[a] = y
             s = self.kos(ISARET if self.okur or not self.argli else (), [ISARET[0]], yama=yama, sure=1.0, sinir=400_000)
+            if self._girdiye_bagli(s, ISARET if self.okur or not self.argli else (), yama=yama, sure=1.0, sinir=400_000):
+                continue
             ad = f"{self.yer_ad(a)}ki kontrolü ters çevir ({self._ad(a)})"
             nasil = " ve ".join([f"{self.yer_ad(x)}ki kontrolü ters çevir ({self._ad(x)})" for x in on] + [ad])
             if self.bak(s, nasil, ISARET):

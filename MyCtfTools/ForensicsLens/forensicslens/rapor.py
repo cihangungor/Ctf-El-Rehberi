@@ -179,7 +179,8 @@ class Rapor:
 
     def yaz(self, t, not_):
         """inceleme.txt ve zaman_cizelgesi.csv yazar; ekrana basılacak özet satırlarını döndürür."""
-        b = self.bolumler()
+        t.adlari_duzelt()
+        b = [(ad, [t.duz(x) for x in s]) for ad, s in self.bolumler()]
         for ad, d in t.bilgi:
             if d:
                 b.append((ad, [f"- {x}" for x in d]))

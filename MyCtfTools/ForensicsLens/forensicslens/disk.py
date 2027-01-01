@@ -8,7 +8,7 @@ import subprocess
 from stegolens import yapi
 from stegolens.araclar import var
 
-from . import firmware, golge, imaj, izler, tarama, zaman
+from . import bitlocker, firmware, golge, imaj, izler, tarama, zaman
 from .kayit import taklit
 
 ANAHTAR = re.compile(r"(?i)flag|gizli|secret|sifre|şifre|parola|passw|hint|ipucu|important|önemli|backup|yedek|key|anahtar|todo|not(?:e|lar)?s?\b|readme|private|hidden|ctf|confidential|credential|classified|wallet|seed|token|login|recovery|ransom|decrypt|evidence|diary|plans?\b")
@@ -38,7 +38,7 @@ class Imaj:
     def __init__(self, m, yol, bicim, ham=None):
         self.m, self.yol, self.bicim, self.r, self.ham = m, yol, bicim, m.r, ham
         self.ad = os.path.basename(yol)
-        self.isim = 0
+        self.isim, self.acilan = 0, []
 
     def yaz(self, ad, s):
         return self.m.t.cikti(ad, s)
@@ -103,6 +103,8 @@ class Imaj:
         self.golgeler()
         self.dosyalar()
         self.kazi()
+        for ad, bicim, h in self.acilan:
+            Imaj(m, ad, bicim, h).incele()
 
     # ------------------------------------------------------------ gölge kopyalar
     def golgeler(self):
@@ -201,10 +203,47 @@ class Imaj:
         y, n = self.yol, b.bas
         if b.fs == "BitLocker":
             self.r.supheli(f"{b.no}. bölüm BitLocker ile şifreli")
-            self.m.not_al(f"{b.no}. bölüm BitLocker ile şifreli. Parolayı veya 48 haneli kurtarma anahtarını bul, sonra: sudo apt install -y dislocker; sudo mkdir -p /mnt/bl /mnt/c; sudo dislocker -O {n} -V {y} -uPAROLA -- /mnt/bl; sudo mount -o ro,loop /mnt/bl/dislocker-file /mnt/c   (kurtarma anahtarıysa -u yerine -p). Parolayı kırmak için: bitlocker2john -i {y}")
+            self.bitlocker(b)
         elif b.fs == "LUKS":
             self.r.supheli(f"{b.no}. bölüm LUKS ile şifreli")
             self.m.not_al(f"{b.no}. bölüm LUKS ile şifreli. Parolayı bul, sonra: sudo losetup -f --show -o {n} {y}; sudo cryptsetup luksOpen /dev/loop0 acik; sudo mount -o ro /dev/mapper/acik /mnt   (loop0 yerine ekranda yazan adı yaz)")
+
+    def bitlocker(self, b):
+        m, ad = self.m, f"{b.no}. bölüm BitLocker ile şifreli"
+        y = self.yol
+        if self.bicim != "ham imaj" or not os.path.exists(y) or y.startswith(m.gecici.d):       # arşivin içinden çıkmıştı: öğrencinin açabileceği bir kopya bırak
+            y = os.path.join(m.t.klasor, "cikan_dosyalar", "bitlocker_disk.img")
+        try:
+            k = bitlocker.Kilit(self.ham, b.bas, b.boy)
+        except (ValueError, struct.error, OSError) as h:
+            m.not_al(f"{ad}, {h} olduğu için açılamadı")
+            return
+        r, say = None, 0
+        try:
+            if k.acik_anahtar():
+                r = "koruma askıya alınmış, anahtar diskte açık duruyor"
+            else:
+                kur = list(dict.fromkeys(x for s in m.yazilar() for x in bitlocker.KURTARMA.findall(s)))[:50]
+                m.durum(f"{self.ad}: {ad}, parola deneniyor (her deneme yaklaşık 1 saniye)")
+                p, say = k.dene(m.parola_adaylari()[:3000], kur, lambda: m.oran() < (0.5 if m.derin else 0.35))
+                r = p and f"{'kurtarma anahtarı' if p in kur else 'parola'}: {p}"
+            if r:
+                m.r.ekle("BULUNAN PAROLALAR", f"BitLocker, {b.no}. bölüm. {r}")
+                h = os.path.join(m.gecici.klasor(), "bitlocker_acik.img")
+                m.durum(f"{self.ad}: BitLocker açıldı ({r}), bölüm çözülüyor")
+                if shutil.disk_usage(os.path.dirname(h)).free < min(b.boy, os.stat(self.ham).st_blocks * 512) + (1 << 30):
+                    m.not_al(f"{ad}. {r}. Diskte yer olmadığı için çözemedim ({b.boy >> 30} GB gerekebilir)")
+                elif k.yaz(h, lambda: m.oran() < 0.8):
+                    self.acilan.append((f"{self.ad} ▸ {b.no}. bölüm (BitLocker açıldı, {r})", "çözülmüş BitLocker bölümü", h))
+                    return
+        except (OSError, subprocess.SubprocessError) as h:
+            m.not_al(f"{ad}, çözülürken hata: {type(h).__name__}")
+        if y != self.yol and os.stat(self.ham).st_blocks * 512 < 3 << 30:
+            os.makedirs(os.path.dirname(y), exist_ok=True)
+            subprocess.run(["cp", "--sparse=always", self.ham, y], check=False)
+        if r:
+            return
+        m.not_al(f"{ad}. {say} parola denedim, açılmadı. Parolayı veya 48 haneli kurtarma anahtarını bulursan parola.txt dosyasına yaz, imajla aynı klasöre koy, klasörü ver: gerisini ForensicsLens yapar. Parolayı kırmak için: bitlocker2john -i {y} > hash.txt; john --format=bitlocker --wordlist=/usr/share/wordlists/rockyou.txt hash.txt")
 
     # ------------------------------------------------------------
     def yer(self, d):
@@ -373,6 +412,20 @@ class Imaj:
         sinir = 4000 if m.derin else 700
         if c:
             m.durum(f"{self.ad}: {min(len(c), sinir)} dosya inceleniyor")
+        isaret = [d for d in c if d.akis == "Zone.Identifier"][:600]
+        link = {}
+        for d in isaret if len(isaret) < 600 else ():   # küçük ve değerli: önce indirme işaretleri
+            if m.oran() > 0.5:
+                break
+            v = self.oku(d, 20_000)
+            for u in re.findall(rb"(?:HostUrl|ReferrerUrl)=(\S+)", v):
+                link.setdefault(u.decode("utf-8", "replace"), []).append(d.yol.rsplit(":", 1)[0])
+        for u, y in link.items():
+            m.metin(u, m.sanal(self.yol), f"{y[0]} dosyasının indirildiği adres (Zone.Identifier)")
+        if len(isaret) >= 8:
+            for u, y in link.items():                   # hepsi aynı yerden, biri başka yerden inmiş
+                if len(y) == 1 and max(map(len, link.values())) >= 8 and len(link) < 12:
+                    r.supheli(f"Diğerlerinden farklı yerden indirilmiş dosya: {y[0]}   link: {u}")
         for d in c[:sinir]:
             if m.oran() > 0.7:
                 m.not_al(f"Süre yetmedi, diskteki {len(c)} ilginç dosyanın bir kısmına bakılamadı." + ("" if m.derin else " deep daha uzun dener."))

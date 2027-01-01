@@ -39,7 +39,7 @@ def dene(is_):
         h = traceback.format_exc()[-600:]
     k = [a for a, b in m.t.flagler.items() if b.guven == "kesin"]
     ad = os.path.basename(y).split(".")[0]
-    iyi = not k and all(x in r for x in RAPOR[ad]) if ad in RAPOR else k == ["STMCTF{" + ad + "}"]
+    iyi = not k and all(x in r for x in RAPOR[ad]) if ad in RAPOR else k == [{"godot_oyunu": "stmctf{eeafbf4d9b3957b139da7b7f2e7f2d4a}"}.get(ad, "STMCTF{" + ad + "}")]
     return ad, round(time.time() - t, 1), k, h, iyi
 
 

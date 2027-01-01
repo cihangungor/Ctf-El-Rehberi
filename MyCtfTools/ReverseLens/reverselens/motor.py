@@ -70,11 +70,18 @@ class Motor(sm.Motor):
     def incele(self, i):
         v = i.v
         t = yapi.tur(v)
+        if b"GDPC" in (v[:4], v[-4:]) or v[:4] == b"GDSC":
+            from . import godot
+            if godot.dosya(self, i):
+                return
         if v[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe") or v[:2] == b"MZ" or v[:4] == b"\xca\xfe\xba\xbe" and 0 < int.from_bytes(v[4:8], "big") < 20:
             k = ikili.ac(v)
             if k is not None and re.match(r"(?:ld-(?:linux|musl|\d)|lib(?:c|m|pthread|dl|stdc\+\+|gcc_s|crypto|ssl|scudo|rt|util|resolv|z|seccomp|jemalloc|tcmalloc|mimalloc|uClibc)[.-])\S*so", os.path.basename(i.ad or i.yer)) and (i.zincir or len(self.dosyalar) > 1):
                 self.sunucu_izi = self.sunucu_izi or os.path.basename(i.ad or i.yer)
                 self.not_al(f"{i.kisa()}: sistem kitaplığı, sorunun programı değil. Pwn sorularında adres hesaplamak için verilir, incelemedim.")
+                return
+            if k is not None and i.zincir and re.match(r"lib(?:godot_android|flutter|unity|il2cpp|c\+\+_shared|hermes\w*|reactnative\w*|fbjni|jsc|monosgen\S*|monodroid|xamarin\S*|crashlytics\S*|sqlcipher|realm\S*|opencv\S*|tensorflow\S*)\.so$", os.path.basename(i.ad or "")):
+                self.not_al(f"{i.kisa()}: hazır oyun motoru veya uygulama kitaplığı, sorunun kodu değil, incelemedim.")
                 return
             if k is not None:
                 self.program(i, k)
@@ -85,10 +92,26 @@ class Motor(sm.Motor):
             return
         super().incele(i)
 
+    def yan_dosyalar(self, i):
+        """Programın yanında duran dosyalar: program açmak isterse içerikleri verilir"""
+        d = {os.path.basename(y.replace("\\", "/")): v for y, v in self.dosyalar if v is not i.v and len(v) < 3_000_000}
+        for yer, z, v, _, _ in list(self.t.belgeler.values()) if i.zincir else ():       # aynı arşivden çıkanlar
+            if yer == i.yer and z and len(z) == len(i.zincir) and z[:-1] == i.zincir[:-1] and v is not i.v and len(v) < 3_000_000 and " içindeki " in z[-1]:
+                d.setdefault(z[-1].split(" içindeki ", 1)[1].rsplit("/", 1)[-1], v)
+        k = os.path.dirname(os.path.abspath(i.yer)) if not i.zincir and os.path.isfile(i.yer) else ""
+        for a in sorted(os.listdir(k))[:200] if k else ():
+            y = os.path.join(k, a)
+            if a not in d and len(a) > 3 and a.encode() in i.v and os.path.isfile(y) and os.path.getsize(y) < 3_000_000:
+                with open(y, "rb") as f:
+                    d[a] = f.read()
+        return {a: v for a, v in d.items() if a and not re.search(r"(?i)^readme", a)}
+
     def ozel(self, i, t):
         """Python, Java, betik dosyaları"""
-        from . import betik, bincrypter, java, python_
+        from . import betik, bincrypter, java, python_, wasm
         v = i.v
+        if v[:8] == wasm.MAGIC:
+            return wasm.incele(self, i)
         if v[:4] == b"\xca\xfe\xba\xbe":
             java.sinif(self, i)
             return True

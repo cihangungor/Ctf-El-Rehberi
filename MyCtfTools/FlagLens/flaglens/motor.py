@@ -15,10 +15,10 @@ from pathlib import Path
 from . import aescoz
 from . import cozuculer as C
 from . import dagitik as D
-from . import depo, dil, egri, harita
+from . import depo, dil, egri, fernet, harfharf, harita, ortakxor
 from . import ilave as E
 from . import parcalar as P
-from . import parola, rsa, shamir
+from . import parola, psac, rsa, shamir
 from . import sifreler as S
 from .bicim import KALIP, dil_puani, govde_puani, metin_mi, sahte, yazdirilabilir, tek_uyan
 from .konum import Yer, konumla
@@ -104,6 +104,8 @@ class Motor:
         self.bas, self.sure = time.time(), sure
         self.kuyruk, self.no = [], 0
         self.gorulen, self.tokenlar = set(), set()
+        self.siklik = []
+        self.ortak = True                               # aynı anahtarla XOR'lanmış dosyalar (Toplayici kendisi bakıyorsa kapalı)
         self.flagler, self.ipuclari, self.hashler, self.cikanlar, self.notlar = {}, {}, {}, [], []
         self.sozcukler, self.onemli = {}, {}
         self.anahtarlar = {}                        # 'key = "..."' satırlarındaki değerin kendisi: en önce denenir
@@ -126,6 +128,7 @@ class Motor:
         self.ornekler = set()                       # sorunun flag biçimini anlatmak için yazdığı örnek
         self.egriler = []                           # eliptik eğri soruları: (dosya, sonuç)
         self.rsalar = []                            # çözülemeyen RSA soruları: (dosya, sayılar)
+        self.betikler = {}                              # açılan gizlenmiş PowerShell: yazı → (dosya, zincir)
         self.tek_satir, self.cozulen, self.duyurulan, self.ilk_flag = set(), set(), set(), None
 
     # ------------------------------------------------------------ yardımcılar
@@ -381,6 +384,12 @@ class Motor:
             if en[0] >= 0.75:
                 self.okunanlar.setdefault(en[2], (i.dosya, i.satir, i.zincir + (en[1],)))
 
+    def kesin_yazi(self, c, i, ad):
+        """Kesin yöntemle çözülen yazı: flag değilse de gösterilir"""
+        y = c.decode("utf-8", "replace").strip()
+        if len(y) >= 4 and y.isprintable() and len(self.okunanlar) < 60:
+            self.okunanlar.setdefault(y[:3000], (i.dosya, i.satir, i.zincir + (ad,)))
+
     def cop(self, c, i):
         """Çözülünce anlamsız çıkan veri: şifreli olabilir."""
         self.bak(c[::-1], i, i.zincir + ("Baytları ters çevir",))
@@ -557,10 +566,27 @@ class Motor:
             raise SureDoldu
 
     # ------------------------------------------------------------ 1) hızlı arama
+    def buyuk_xor(self, v, i):
+        """Büyük dosyada tek bayt XOR: yan yana baytların farkı anahtardan bağımsızdır, flag'in başı bu farkla aranır"""
+        n = len(v) - 1
+        fark = (int.from_bytes(v[1:], "big") ^ int.from_bytes(v[:-1], "big")).to_bytes(n, "big")
+        for ip in self.b.ipler:
+            if len(ip) < 5:
+                continue
+            a, k, say = bytes(x ^ y for x, y in zip(ip, ip[1:])), -1, 0
+            while say < 2000 and (k := fark.find(a, k + 1)) >= 0:
+                say += 1
+                q = v[k] ^ ip[0]
+                m = self.b.desen.match(bytes(x ^ q for x in v[k:k + 420])) if q else None
+                if m and yazdirilabilir(m.group(0)) == 1:
+                    self.kaydet(m.group(0), Is(b"", (), i.dosya, self.satir_no(v, k, i)), i.zincir + (f"XOR (tek bayt, anahtar 0x{q:02x}" + (f" = '{chr(q)}'" if 32 < q < 127 else "") + ")",), v[k:k + 40])
+
     def on_tarama(self, i):
         """Boy sınırı yok: düz yazı, UTF-16 ve tek adımlık kodlamalar."""
         v = i.v
         self.bak(v, i, i.zincir, kok=True)
+        for m in self.b.alt_cizgi.finditer(v) if self.b.alt_cizgi else ():
+            self.kaydet(m.group(1) + b"{" + m.group(2) + b"}", Is(b"", i.zincir, i.dosya, self.satir_no(v, m.start(), i), m.group(0)), i.zincir + ("Addaki alt çizgilerin yerine { ve } koy",), m.group(0))
         if b"\0" in v:
             for bas in (0, 1):
                 y = v[bas::2]
@@ -568,6 +594,8 @@ class Motor:
                     if v[bas + 2 * m.start() + 1:bas + 2 * m.start() + 6:2].count(0) >= 2 or v[max(0, bas + 2 * m.start() - 1)::2][:3].count(0) == 3:
                         self.kaydet(m.group(0), Is(b"", (), i.dosya, f"bayt {bas + 2 * m.start()}"), i.zincir + ("UTF-16 yazı",), m.group(0))
         kucuk = len(v) <= (20_000_000 if self.derin else 3_000_000)
+        if not kucuk and len(v) <= 400_000_000 and self.b.verildi and not i.tahmin:
+            self.buyuk_xor(v, i)
         if len(v) <= 5_000_000 and not any("birleştir" in z for z in i.zincir):
             self.dagitik.topla(v, i, self.satir_no)
         for w, on in ((v, ()), (v[::-1], ("Baştan sona ters çevir",))):
@@ -590,6 +618,33 @@ class Motor:
                     tek = v.strip() == m.group(0) and re.match(rb"[A-Z][A-Za-z0-9]{2,}\{\S{6,}\}$", m.group(0))       # dosyada yalnızca bu yazıyor
                     self.kaydet(m.group(0), Is(b"", (), i.dosya, self.satir_no(v, m.start(), i)), i.zincir, self.cevre(v, m.start(), m.end()), "yabanci" if tek else "olasi")
 
+    def sogan(self, v, i):
+        """Üst üste defalarca kodlanmış tek parça yazı (Base64, Base32, Hex, Base85): sonuna kadar aç"""
+        yol, t = [], v
+        while len(yol) < 400:
+            t = t.strip()
+            if b"\n" in t[:2000] or b"\r" in t[:2000]:
+                t = b"".join(t.split())
+            bas = t[:4000]
+            if len(t) < 8 or b" " in bas or not bas.isascii():
+                break
+            c = None
+            for f in (C.hexa, C.b32, C.b64) + ((C.b85,) if len(t) < 3_000_000 else ()):
+                c = next(((ad, y) for ad, y in f(t) if len(y) >= 4 and y[:4000].isascii() and yazdirilabilir(y[:4000]) == 1), None)
+                if c:
+                    break
+            if not c:
+                break
+            yol.append(c[0])
+            t = c[1]
+        if len(yol) < 4:
+            return False
+        ad = " → ".join(f"{a} ({n} kez)" if n > 1 else a for a, n in ((a, len(list(g))) for a, g in itertools.groupby(yol))) if len(list(itertools.groupby(yol))) < 6 else f"Üst üste {len(yol)} kez kodlanmış ({', '.join(sorted(set(yol)))}), hepsini aç"
+        self.bak(t, i, i.zincir + (ad,), b"")
+        self.ekle(Is(t, i.zincir + (ad,), i.dosya, i.satir, v[:120]))
+        self.kesin_yazi(t, i, ad)
+        return True
+
     # ------------------------------------------------------------ 2) ayrıntılı inceleme
     def incele(self, i):
         v = i.v
@@ -597,6 +652,8 @@ class Motor:
         if i.tahmin == 0 and len(v) < 200_000 and not self.hedef and len(self.kucuk_d) < 400:
             self.rsa_topla(i)
         if self.etiket(i):
+            return
+        if not i.tahmin and len(v) > 150 and not any(" kez" in z for z in i.zincir) and self.sogan(v, i):
             return
         if i.zincir:
             if len(v) < 400:
@@ -768,7 +825,28 @@ class Motor:
         if not ikili and i.tahmin == 0 and len(self.bitler) < 40:
             for m in E.BITLER.finditer(v):
                 self.bitler.setdefault(m.group(0), Is(b"", i.zincir, i.dosya, v.count(b"\n", 0, m.start()) + 1 if kok else i.satir, m.group(0)[:120]))
-        if not ikili and i.tahmin == 0 and re.search(r"(?i)\b(?:n|c|modulus|cipher(?:text)?|ct)[_ ]?\d{0,2}\s*(?:=|:)\s*(?:0x)?[0-9a-f]{12}", yazi):
+        if not ikili and not self.hedef and i.tahmin <= 1 and 60 < len(yazi) < 2_000_000 and len(self.betikler) < 20 and psac.IZ.search(yazi):
+            for ad, y in psac.ac(yazi):
+                self.bak(y.encode(), i, i.zincir + (ad,), b"")
+                self.cocuk(y.encode(), ad, i)
+                self.betikler.setdefault(y, (i.dosya, i.zincir + (ad,)))
+            self.dur()
+        tek_tek = False
+        if not ikili and i.tahmin == 0 and len(yazi) < 5_000_000 and not self.hedef:
+            for ad, c in harfharf.rsa_harfler(yazi) if re.search(r"(?i)\b(?:n|modulus)[_ ]?\d?\s*[=:]\s*\[?(?:0x)?[0-9a-f]{12}", yazi) else ():
+                self.rsalar = [x for x in self.rsalar if x[0] != i.dosya]
+                self.bak(c, i, i.zincir + (ad,), b"n, c1 c2 c3 ...")
+                self.cocuk(c, ad, i, girdi=b"n, c1 c2 c3 ...")
+                self.kesin_yazi(c, i, ad)
+                tek_tek = True
+            for ad, c, on in harfharf.ozet_zinciri(yazi) if len(yazi) < 2_000_000 else ():
+                self.bak(c, i, i.zincir + (ad,), b"")
+                self.kesin_yazi(c, i, ad)
+                k = harfharf.anahtar_cikar(c, on)
+                if len(k) >= 8:
+                    self.kesin_yazi(k, i, ad + ", sonra şifreli hâliyle XOR'la: anahtar")
+            self.dur()
+        if not ikili and i.tahmin == 0 and not tek_tek and re.search(r"(?i)\b(?:n|c|modulus|cipher(?:text)?|ct)[_ ]?\d{0,2}\s*(?:=|:)\s*(?:0x)?[0-9a-f]{12}", yazi):
             zor = rsa.ozet(yazi) if not self.hedef else None
             if zor and zor not in [x[1] for x in self.rsalar]:
                 self.rsalar.append((i.dosya, zor))
@@ -808,7 +886,7 @@ class Motor:
                     en = max((E.okunur(y), n, y) for n, y in ((n, s.encode().translate(t).decode("utf-8", "replace").strip()) for n, t in S.HARF_T[:26]))
                     if en[0] >= (0.68 if len(s) > 80 else 0.75) and len(self.okunanlar) < 60:
                         self.okunanlar.setdefault(en[2], (i.dosya, no, (en[1],)))
-        if not ikili and i.tahmin == 0 and len(yazi) < 5_000_000 and not self.hedef and aescoz.IZ.search(yazi):
+        if not ikili and i.tahmin == 0 and len(yazi) < 5_000_000 and not self.hedef and ("U2FsdGVkX1" in yazi or aescoz.IZ.search(yazi)):
             for ad, c in aescoz.coz(yazi, list(self.onemli)[:300] + parola.YAYGIN):
                 self.aes_hex |= set(re.findall(r"\b[0-9a-fA-F]{32,128}\b", yazi))
                 self.bak(c, i, i.zincir + (ad,), b"")
@@ -1352,6 +1430,21 @@ class Motor:
 
     def son_asama(self):
         if not self.hedef:
+            for a, b, k, y, t in fernet.coz(list(self.veriler.items())):
+                i, ad = Is(b"", (), a, None, t[:120]), f"Fernet ile çöz (anahtar: {k}" + (")" if a == b else f", {os.path.basename(str(b))} içinde)")
+                self.bak(y, i, (ad,), b"")
+                self.ekle(Is(y, (ad,), a, None, t[:120]))
+                self.kesin_yazi(y, i, ad)
+            s = ortakxor.coz(list(self.veriler.items())) if 3 <= len(self.veriler) and self.ortak else None
+            for a, y in s.acik.items() if s else ():
+                ad = "aynı anahtarla şifrelenmiş dosyaları XOR ile çöz" + (f" (anahtar {s.anahtar.hex()})" if len(s.anahtar) <= 64 else "")
+                i = Is(b"", (), a, None, b"")
+                sup, y = s.supheli(y, self.b.desen)
+                for f, g in sup:
+                    self.siklik.append((f.decode("utf-8", "replace"), g))
+                    self.kaydet(f, i, (ad, f"? olan harfler yanlış olabilir: {g}"), guven="olasi")
+                self.bak(y, i, (ad,), b"")
+                self.ekle(Is(y, (ad,), a, None, b""))
             self.rsa_dosya()
             self.kuyrugu_bitir()
             self.benzerler()

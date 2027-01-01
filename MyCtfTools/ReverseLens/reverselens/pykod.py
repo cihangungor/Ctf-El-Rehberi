@@ -113,7 +113,7 @@ def liste(k):
             y = _ad(_sec(k.adlar, a >> 1))
         elif ad == "LOAD_ATTR" and k.surum >= (3, 12):
             y = _ad(_sec(k.adlar, a >> 1))
-        elif ad.endswith(("_NAME", "_GLOBAL", "_ATTR", "_METHOD", "IMPORT_FROM")):
+        elif ad.endswith(("_NAME", "_GLOBAL", "_ATTR", "_METHOD", "IMPORT_FROM")) and ad != "CALL_METHOD":
             y = _ad(_sec(k.adlar, a))
         elif "_FAST_" in ad and k.surum >= (3, 13):
             y = f"{_ad(_sec(k.degisken, a >> 4))}, {_ad(_sec(k.degisken, a & 15))}"
@@ -157,6 +157,7 @@ class Metot:
 class Sinif:
     def __init__(self, ad, taban, d):
         self.ad, self.taban, self.d = ad, [t for t in taban if isinstance(t, Sinif)], d
+        self.bos = any(isinstance(t, Bos) or isinstance(t, Sinif) and t.bos for t in taban)       # bilinmeyen kütüphanenin sınıfından türemiş
         self.yerli = next((t for t in taban if isinstance(t, type)), None) or next((t.yerli for t in self.taban if t.yerli), None)
 
     def bul(self, a):
@@ -400,6 +401,7 @@ class PyVm(Vm):
                     push(L[deg[a & 15]])
                 elif ad == "LOAD_GLOBAL":
                     if sv >= (3, 11):
+                        self.yerel_son = L
                         x = self.kuresel(adlar[a >> 1], g)
                         if a & 1 and not yeni313:
                             push(BOS)
@@ -407,6 +409,7 @@ class PyVm(Vm):
                         if a & 1 and yeni313:
                             push(BOS)
                     else:
+                        self.yerel_son = L
                         push(self.kuresel(adlar[a], g))
                 elif ad == "LOAD_NAME":
                     push(al(adlar[a]))
@@ -1139,7 +1142,12 @@ class PyVm(Vm):
         if ad in g:
             return g[ad]
         x = self.yerlesik(ad)
-        if x is BOS:
+        if x is BOS and ad in ("base64", "binascii", "hashlib", "codecs", "struct", "zlib", "string", "itertools", "random", "math", "json"):
+            return self.ice_al(ad)                      # kodda 'import' satırı bozulmuş (import base65)
+        if x is BOS:                                    # adı bozulmuş değişken: ciphertext_yedek → ciphertext
+            y = next((z for z in sorted(getattr(self, "yerel_son", None) or {}, key=len, reverse=True) if len(z) > 4 and ad.startswith(z + "_")), None)
+            if y is not None:
+                return self.yerel_son[y]
             self.hata(NameError, f"name '{ad}' is not defined")
         return x
 
@@ -1161,6 +1169,8 @@ class PyVm(Vm):
                 return ()
             if ad == "__enter__":
                 return lambda: o
+            if o.s.bos and not ad.startswith("__"):
+                return Bos(self, f"{o.s.ad}.{ad}")
             self.hata(AttributeError, ad)
         if isinstance(o, Sinif):
             f = o.bul(ad)
@@ -1172,6 +1182,8 @@ class PyVm(Vm):
                 return lambda *a, **k: None
             if o.yerli:
                 return getattr(o.yerli, ad) if not ad.startswith("_") else None
+            if o.bos and not ad.startswith("__"):
+                return Bos(self, f"{o.ad}.{ad}")
             self.hata(AttributeError, ad)
         if isinstance(o, Ust):
             for t in o.s.taban:

@@ -7,6 +7,7 @@ import time
 from flaglens import depo, egri, parola, sonraki
 from flaglens import rapor as fr
 from flaglens.bicim import BILINEN, KALIP, govde_puani, sahte, tek_uyan, yazdirilabilir
+from flaglens import fernet, ortakxor
 from flaglens.motor import IPUCU, SOZCUK, Motor, format_ornegi
 
 boya = fr.boya
@@ -59,6 +60,8 @@ class Toplayici:
         self.kesik = []                                 # onarılan resimlerin ortaya çıkan bölümü: (dosya, okunan yazı)
         self.bozuk_qr, self.okunan, self.egriler, self.kirilan, self.depolar, self.jwtler, self.gizliler = [], {}, [], {}, [], {}, {}
         self.yem = set()                                # programın kendisinin reddettiği flag'ler
+        self.fernetler, self.betikler, self.ortak_bakilan = set(), {}, 0
+        self.gercek_ad = {}                             # geçici klasör → içinden çıktığı arşiv (ekranda /tmp/... görünmesin)
         self.adim = []                                  # modüllerin önerdiği sıradaki adımlar (sonraki.Durum)
         self.parcalar = {}                              # tamamlanmamış flag parçaları
         self.bas = time.time()
@@ -86,6 +89,21 @@ class Toplayici:
         """Araç çıktısı: arac_ciktilari/ klasörüne."""
         if v and v.strip():
             return self.yaz(os.path.join("arac_ciktilari", guvenli(ad)), v)
+
+    def duz(self, s):
+        for k, a in self.gercek_ad.items():
+            s = s.replace(k + os.sep, a + " ▸ ") if isinstance(s, str) else s
+        return s
+
+    def adlari_duzelt(self):
+        if self.gercek_ad:
+            for b in self.flagler.values():
+                b.yer, b.ayrica, b.zincir = self.duz(b.yer), [self.duz(x) for x in b.ayrica], tuple(self.duz(x) for x in b.zincir)
+            self.notlar = [self.duz(x) for x in self.notlar]
+            self.bilgi = [(a, [self.duz(x) for x in d]) for a, d in self.bilgi]
+            self.gozle = [tuple(self.duz(x) for x in g) for g in self.gozle]
+            self.cikan = [(self.duz(d), self.duz(y), tuple(self.duz(x) for x in z)) for d, y, z in self.cikan]
+            self.okunan = {y: (self.duz(a), tuple(self.duz(x) for x in z)) for y, (a, z) in self.okunan.items()}
 
     def not_al(self, s):
         if s not in self.notlar and len(self.notlar) < 60:
@@ -215,6 +233,10 @@ class Toplayici:
         elif yer != e.yer and yer not in e.ayrica:
             e.ayrica.append(yer)
 
+    @staticmethod
+    def _ham_ad(y):
+        return re.sub(r", \d+(?:-\d+)?\. satır(?:lar)?\)?$", "", str(y))
+
     def _say(self):
         """Yüzlerce sahte flag'i tek tek ekrana basma"""
         self.basilan = getattr(self, "basilan", 0) + 1
@@ -232,8 +254,28 @@ class Toplayici:
         """Yeni eklenen metinleri FlagLens ile çözer. Metinlerin içinden çıkan dosyaları döndürür: [(içerik, yer, zincir)]"""
         if not self.yeni:
             return []
+        for a, b, k, y, t in fernet.coz([(a, q[2]) for a, q in self.belgeler.items()], self.fernetler):       # anahtar bir dosyada, şifreli yazı ötekinde
+            self.fernetler.add(t)
+            q, n = self.belgeler[a], self.belgeler[b]
+            ad = f"Fernet ile çöz (anahtar {k}" + (")" if a == b else f", şurada: {(n[1][-1] if n[1] else os.path.basename(str(n[0])))[-90:]})")
+            self.metin(y, q[0], q[1] + (ad,))
+            z = y.decode("utf-8", "replace").strip()
+            if z.isprintable() and 3 < len(z) < 3000:
+                self.okunan.setdefault(z, (q[0], q[1] + (ad,)))
+        ortak = self._ortak_xor()
+        if ortak:
+            return ortak + self.tara(sure, grupla)
+        if len(self.yeni) > 60:                         # çok belge: kısa yazılar büyük dosyaların arkasında beklemesin
+            kisa = [a for a in self.yeni if len(self.belgeler[a][2]) < 4000]
+            if kisa and len(kisa) < len(self.yeni):
+                kalan = [a for a in self.yeni if len(self.belgeler[a][2]) >= 4000]
+                self.yeni = kisa
+                c = self.tara(max(8, sure * 0.4))
+                self.yeni = kalan + self.yeni
+                return c + self.tara(sure * 0.6, grupla)
         gec = self.yol(".flaglens", "x")
         m = Motor(self.b, derin=self.derin, sure=sure, klasor=os.path.dirname(gec), haber=lambda b: None)
+        m.ortak = False
         for k in list(self.sozcukler)[:500]:
             m.onemli.setdefault(k, 1)
         for ad in self.yeni:
@@ -280,6 +322,9 @@ class Toplayici:
             q = self.belgeler.get(str(ad))
             if q and q[3] and b"\0" not in q[2][:4000] and len(q[2]) < 100_000 and not k and len(self.okunan) < 8:
                 self.okunan.setdefault(y, (q[0], tuple(z)))
+        for y, (ad, z) in m.betikler.items():
+            q = self.belgeler.get(str(ad), (str(ad), ()))
+            self.betikler.setdefault(y, (q[0], tuple(q[1]) + tuple(z)))
         for s in m.ipuclari:
             self.ipuclari.setdefault(s, 1)
         for h, t in m.hashler.items():
@@ -299,6 +344,35 @@ class Toplayici:
             os.rmdir(m.klasor)
         except OSError:
             pass
+        return c
+
+    def _ortak_xor(self):
+        """Aynı uzun anahtarla XOR'lanmış dosyalar veya ağ konuşmaları"""
+        b = [(a, q[2]) for a, q in self.belgeler.items() if len(q[2]) >= 24 and (q[3] or not q[1] or q[1][-1].endswith("veri") and q[1][-1].startswith("TCP k"))]
+        if len(b) <= self.ortak_bakilan or len(b) < 3:
+            return []
+        self.ortak_bakilan = len(b)
+        s = ortakxor.coz(b)
+        if s is None:
+            return []
+        self.ortak_bakilan = 1 << 60
+        kisa = lambda a: os.path.basename(self.duz(str(self.belgeler[a][0]))).split(" ▸ ")[-1]
+        c, satir = [], [f"Anahtar ({len(s.anahtar)} bayt{'' if s.tam else ', yalnızca başı'}): {s.anahtar.hex()}", f"Nasıl    : {s.nasil}"]
+        for a, y in s.acik.items():
+            q = self.belgeler[a]
+            ad = "aynı anahtarla şifrelenmiş dosyaları XOR ile çöz" + (f" (anahtar {s.anahtar.hex()})" if len(s.anahtar) <= 64 else "")
+            sup, y = s.supheli(y, self.b.desen)
+            for f, g in sup:
+                self.adim.append(sonraki.siklik_durum(f.decode("utf-8", "replace"), g, "Öteki çözülen yazılar raporda: AYNI ANAHTARLA XOR'LANMIŞ DOSYALAR"))
+                self.flag(f.decode("utf-8", "replace"), "olasi", self._yer(q[0], y, 0, False), q[1] + (ad,), dosya=q[4], kontrol=f"Harf sıklığıyla bulundu, ? olan harfler yanlış olabilir: {g}. Cümleye bakıp düzelt")
+            if s.tam and not ortakxor.yazi(y[:4000]):
+                c.append((y, q[0], q[1] + (ad,)))
+            else:
+                self.metin(y, q[0], q[1] + (ad,))
+            satir.append(f"{kisa(a)}: {' '.join(y[:110].decode('utf-8', 'replace').split()) if ortakxor.yazi(y[:160]) else ortakxor.tur(y)}")
+        self.bilgi.append(("AYNI ANAHTARLA XOR'LANMIŞ DOSYALAR", satir))
+        if not s.tam:
+            self.adim.append(sonraki.Durum(sonraki.SON + 0.25, f"{len(s.acik)} dosyanın aynı anahtarla XOR'landığını buldum, her dosyanın ilk {len(s.anahtar)} baytını çözdüm", "Anahtar daha uzun. Kalanını bulmak için dosyalardan birinin şifresiz hali gerekli", "Hangi dosyalar olduğunu raporda oku: AYNI ANAHTARLA XOR'LANMIŞ DOSYALAR", "Birinin aslını bul: yarışmanın logosu, internette duran bir resim veya belge olabilir. Boyutu baytı baytına aynı olmalı", "O dosyayı şifreli dosyaların yanına koy, aracı yeniden çalıştır: kalanları kendisi çözer", uzun=False))
         return c
 
     def yeniden(self):
@@ -374,7 +448,8 @@ class Toplayici:
     def ayir(self):
         k = [b for b in self.flagler.values() if b.guven == "kesin"]
         if len(k) > 14 and not self.tek_neden:          # yüzlerce sahte flag arasında kurala uyan tek flag
-            tek, self.tek_neden = tek_uyan([b.flag for b in k if not b.zincir] or [b.flag for b in k])
+            cikti = [b.flag for b in k if b.yer.endswith(("programın çıktısında", "programın kabul ettiği girdi"))]
+            tek, self.tek_neden = (cikti, "Programı yürütünce ekrana bu yazılıyor") if 0 < len(cikti) < 4 else tek_uyan([b.flag for b in k if not b.zincir] or [b.flag for b in k])
             for b in k:
                 if tek and b.flag not in tek:
                     b.guven = "tuzak"
@@ -389,13 +464,17 @@ class Toplayici:
     def kapat(self, arac, surum, mod, dosya_bilgi, format_yazi, devam, durum=None):
         """rapor.txt yazar, ekrana özet basar. durum(): flag yoksa nerede kalındığı ve sıradaki adım"""
         k, o = self.ayir()
+        y = [b for b in k if re.search(r"(?i)(?:^|[/\\ _])flag(?:\.txt)?$", " ".join([self._ham_ad(b.yer), *b.zincir[-1:]]).split(" → ")[-1].strip())]
+        if y and any(re.search(rb"(?m)^FROM [\w./:-]+", q[2][:3000]) and re.search(rb"(?m)^(?:COPY|RUN|CMD|ENTRYPOINT|EXPOSE|ADD) ", q[2][:20000]) for q in self.belgeler.values()):
+            self.not_al(f"{y[0].flag}: bu flag, bir sunucu kurulumunun (Dockerfile) yanındaki flag.txt dosyasında yazıyor. Çoğu zaman deneme flag'idir, asıl flag sunucudadır: soruda adres veya 'nc' varsa bunu gönderme.")
         depo.yaz(self.depolar, self.klasor)
+        self.adim += sonraki.betik_durum(self.betikler, self.klasor) if not k else []
         try:
             dr = durum() if durum and not k else None
         except Exception as h:                          # kutu yazılamasa da rapor kaybolmasın
             dr = None
             self.not_al(f"Sıradaki adım kutusu hazırlanamadı ({type(h).__name__})")
-        ocr = [b for b in o if b.kontrol] if not k else []
+        ocr = [b for b in o if b.kontrol.startswith("OCR")] if not k else []
         o = [b for b in o if b not in ocr]
         self.yazilari_kaydet()
         eksik = [] if k else list(self.parcalar)

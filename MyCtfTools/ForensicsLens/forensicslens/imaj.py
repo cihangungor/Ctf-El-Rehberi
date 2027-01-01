@@ -23,7 +23,7 @@ def dosya_sistemi(b):
         return "NTFS"
     if b[3:11] == b"EXFAT   ":
         return "exFAT"
-    if b[3:11] == b"-FVE-FS-" or b[424:440] == bytes.fromhex("3bd66749292ed84a8399f6a339e3d001"):
+    if b[3:11] == b"-FVE-FS-" or bytes.fromhex("3bd66749292ed84a8399f6a339e3d001") in b[160:512] or b[424:440] == bytes.fromhex("3bd66749292ed84a8399f6a339e3d001"):
         return "BitLocker"
     if b[510:512] == b"\x55\xaa" and b[:1] in (b"\xeb", b"\xe9") and (b[54:59] in (b"FAT12", b"FAT16", b"FAT  ") or b[82:87] == b"FAT32" or b[11:13] in (b"\0\2", b"\0\4", b"\0\x08", b"\0\x10") and b[16:17] in (b"\1", b"\2") and b[21:22] in (b"\xf0", b"\xf8") and b[13:14] and b[13] in (1, 2, 4, 8, 16, 32, 64, 128)):
         return "FAT"

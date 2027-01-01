@@ -6,7 +6,7 @@ NOT = """NOT: Zararlı yazılım sorularında flag çoğu zaman dosyanın içind
 bilgilerden birini ister: C2 adresi, port, indirilen dosyanın adı veya bağlantısı, mutex, gizlendiği
 işlem, zararlının türü, hash... İstenen bilgiyi buradan bul, flag'i yarışmanın istediği biçimde
 KENDİN yaz. Bu rapor flag önermez."""
-SIRA = ["KISACA", "FİDYE YAZILIMI", "C2 ADRESİ VE PORT", "İNTERNETTEN İNDİRDİKLERİ", "İÇİNDEN ÇIKARDIĞI DOSYALAR", "DİSKE YAZDIĞI DOSYALAR", "BAŞKA İŞLEME GİZLENME", "ÇALIŞTIRDIĞI KOMUTLAR", "KALICILIK (bilgisayar açılınca yeniden çalışma)", "MUTEX", "KAYIT DEFTERİ", "KULLANICI ADI VE PAROLALAR", "CASUSLUK VE HIRSIZLIK", "AĞA GÖNDERDİKLERİ", "ANALİZDEN KAÇMA", "MAKRO VE BETİK", "DOSYA KİMLİĞİ", "YETENEKLERİ", "MITRE ATT&CK KARŞILIĞI", "VIRUSTOTAL", "DİĞER İPUÇLARI", "ELLE DEVAM ET"]
+SIRA = ["KISACA", "SİLİNMİŞ MAKRO (VBA STOMPING)", "FİDYE YAZILIMI", "C2 ADRESİ VE PORT", "İNTERNETTEN İNDİRDİKLERİ", "İÇİNDEN ÇIKARDIĞI DOSYALAR", "DİSKE YAZDIĞI DOSYALAR", "BAŞKA İŞLEME GİZLENME", "ÇALIŞTIRDIĞI KOMUTLAR", "KALICILIK (bilgisayar açılınca yeniden çalışma)", "MUTEX", "KAYIT DEFTERİ", "KULLANICI ADI VE PAROLALAR", "CASUSLUK VE HIRSIZLIK", "AĞA GÖNDERDİKLERİ", "ANALİZDEN KAÇMA", "MAKRO VE BETİK", "DOSYA KİMLİĞİ", "YETENEKLERİ", "MITRE ATT&CK KARŞILIĞI", "VIRUSTOTAL", "DİĞER İPUÇLARI", "ELLE DEVAM ET"]
 SINIR = 80
 
 # sanal işlemcideki olay → rapor bölümü

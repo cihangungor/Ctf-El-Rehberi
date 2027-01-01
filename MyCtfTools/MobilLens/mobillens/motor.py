@@ -252,7 +252,14 @@ class Motor(rm.Motor):
                 y = rm.yazilar(v, 4) if b"\0" in v[:4000] else re.findall(r"[\"'`]([^\"'`\n]{4,300})[\"'`]", v.decode("utf-8", "replace"))
                 self._uzun(i, y, a)
             elif k in ("libapp.so", "global-metadata.dat") and ("arm64" in a or "x86_64" in a or k.endswith(".dat")):
-                self._uzun(i, rm.yazilar(p.oku(a) or b"", 5), a)
+                v = p.oku(a) or b""
+                self._uzun(i, rm.yazilar(v, 5), a)
+                if k == "libapp.so" and not getattr(self, "dart", None):
+                    self.dart = sorted({x.decode() for x in re.findall(rb"package:(" + re.escape((re.search(rb"package:(\w+)/main\.dart", v) or [b"", b"-"])[1]) + rb"/[\w/]+\.dart)", v)})
+                    if self.dart:
+                        self.r.ekle("KAYNAK KOD", "Uygulamanın kendi Dart dosyaları: " + ", ".join(self.dart[:40]))
+                    from flaglens.sonraki import YOL, Durum
+                    self.t.adim.append(Durum(YOL + 0.3, "Bu bir Flutter uygulaması: kodu Java değil Dart, hepsi libapp.so içinde" + (f". Kendi dosyaları: {', '.join(x.split('/', 1)[1] for x in self.dart[:6])}" if self.dart else ""), "JADX bu kodu göstermez, araç da yürütemez", "Kodu blutter ile çıkar (github.com/worawit/blutter): `python3 blutter.py uygulama/lib/arm64-v8a cikti/`", "cikti/asm/ klasöründe uygulamanın adını taşıyan dosyaları oku: adresler, anahtarlar, fonksiyonlar", "Flag sunucudan geliyorsa trafiği izle. Flutter telefonun proxy ayarına uymaz, önce yama gerekir: `pip install reflutter` sonra `reflutter uygulama.apk` (Mobil.md)", uzun=False))
             elif re.search(r"assemblies(?:\.\w+)?\.blob$|libassemblies.*\.so$|assemblies/[^/]+\.dll$", a):
                 v = p.oku(a) or b""
                 L = [v] if v[:2] == b"MZ" else A.xamarin(v)
@@ -262,6 +269,10 @@ class Motor(rm.Motor):
                     if re.match(r"(?:System|Mono|Xamarin|Microsoft|mscorlib|netstandard|Java\.Interop|_Microsoft|GoogleGson|Jsr305)", ad):
                         continue
                     self.dosya(d, i, f"{a} içindeki {ad}.dll", ad=f"{ad}.dll", goster=30)
+            elif a.startswith("assets/") and a.endswith((".gdc", ".pck")):
+                v = p.oku(a) or b""
+                if v[:4] in (b"GDSC", b"GDPC"):
+                    self.dosya(v, i, f"APK içindeki {a}", ad=k, goster=60)
             elif a.endswith("Assembly-CSharp.dll"):
                 self.dosya(p.oku(a) or b"", i, f"APK içindeki {a}", ad=k, goster=60)
 

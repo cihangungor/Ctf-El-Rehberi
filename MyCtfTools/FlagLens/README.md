@@ -1,4 +1,4 @@
-# FlagLens 1.4
+# FlagLens 1.14
 
 CTF dosyalarının ve araç çıktılarının içinde flag arar. Şifreli, kodlanmış, parçalanmış veya gizlenmiş olsa da dener, bulunca **nerede** ve **hangi işlemle** bulduğunu yazar.
 
@@ -136,25 +136,27 @@ Süre dolarsa söyler. O durumda bile açık yazılmış ve tek adımla kodlanm�
 
 | Tür | Örnekler |
 |---|---|
-| Kodlama (üst üste de olabilir) | Base16, 32, 36, 45, 58, 62, 64, 85, 91, binary, ondalık, sekizlik, URL, HTML, Unicode, UUEncode, Mors, Bacon, A1Z26, Braille, Brainfuck, Ook |
+| Kodlama (üst üste de olabilir) | Base16, 32, 36, 45, 58, 62, 64, 85, 91, 92, binary, ondalık, sekizlik, URL, HTML, Unicode, UUEncode, Mors, Bacon, A1Z26, Braille, Brainfuck, Ook |
 | Harf şifreleri | ROT13, Sezar, **29 harfli Türkçe Sezar**, Atbash, Affine, ROT47, Vigenere, Beaufort |
 | Anahtarsız uzun metin | Harf sıklığına bakıp Vigenere, Beaufort ve harf değiştirme (substitution) şifresini kırar. Metin İngilizce veya Türkçe olabilir |
 | Karışık sıra | Ters yazı, Rail Fence, sütunlu, Scytale, ikişerli/dörderli takas |
 | XOR | Tek bayt, tekrarlı anahtar, dosyada geçen kelimeler, iki parçanın birbiriyle XOR'u, RC4 |
+| Aynı anahtarla şifrelenmiş birkaç dosya | Klasörü veya zip'i ver. Uzun anahtarı dosya başlıklarından veya yazıları alt alta koyarak bulur. Dosyalardan birinin **şifresiz hali** sende varsa onu da aynı klasöre koy |
 | Parçalanmış flag | Ayrı dosyalara, satırlara, sütunlara, JSON'a, DNS adlarına, numaralı parçalara, koda bölünmüş; `split` ile bölünmüş dosya |
-| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, çok sayıda asaldan oluşan n, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, n = p³, verilen p, q, d, `p+q` veya `p^q` |
+| RSA | Dosyada n, e, c yazıyorsa: küçük e, birbirine yakın p ve q, küçük çarpan, çok sayıda asaldan oluşan n, Wiener, ortak n, Hastad, n sayılarının ortak çarpanı, üst üste şifreleme, n = p³, verilen p, q, d, `p+q` veya `p^q`. Her harf ayrı şifrelenmişse (sayı listesi) harf harf çözer |
 | RSA dosyaları | Anahtar (`.pem`, `.pub`), site sertifikası (`.crt`) veya özel anahtar ile şifreli dosyayı (`flag.enc`) aynı klasöre koy, klasörü ver. İkisini kendisi eşleştirir |
-| AES | Anahtar aynı dosyada yazıyorsa çözer: web sayfasının JavaScript kodu, Python kodu, `key = ...` satırları, `U2FsdGVkX1` ile başlayan metin (CryptoJS, OpenSSL). CBC, ECB, CTR ve GCM |
+| AES | Anahtar aynı dosyada yazıyorsa çözer: web sayfasının JavaScript kodu, Python kodu, `key = ...` satırları, `U2FsdGVkX1` ile başlayan metin (CryptoJS), içinde parolası yazan `openssl enc` komutu, Fernet (`gAAAAA...`, anahtarı başka dosyada olabilir). CBC, ECB, CTR ve GCM |
 | JWT (`eyJ...`) | İçini okur, zayıf imza anahtarını yaygın parolalarla bulur |
 | Git deposu | `.git` klasörünü (zip içinde de olabilir) okur: silinen dosyalar, eski sürümler, kayıt mesajları, diğer dallar. `git` kurulu olmasa da çalışır |
 | Eliptik eğri | `y^2 = x^3 + ...` ve noktalar yazıyorsa: gizli sayıyı ve ECDH ortak anahtarını bulur. Eğri küçükse veya bilinen bir zayıflığı varsa kırılır. Yazılmamış `p` ve `b` değerlerini noktalardan hesaplar |
-| Hash | MD5, SHA-1, SHA-256, SHA-512: dosyadaki kelimeleri ve yaygın parolaları dener. `$zip2$`, `$6$` gibi parola özetlerini tanır, hazır `john` komutunu yazar |
+| Hash | MD5, SHA-1, SHA-256, SHA-512: dosyadaki kelimeleri ve yaygın parolaları dener. Alt alta hash'ler yazının ilk 1, 2, 3... harfine aitse harf harf çözer. `$zip2$`, `$6$` gibi parola özetlerini tanır, hazır `john` komutunu yazar |
 | Sayı dizisi | "Her 3 sayıdan birini al, 123'e bölümünden kalana bak" gibi kurallar: adımı ve böleni kendisi bulur |
 | Harita | Komşuluk matrisi veya yol listesi (JSON): en kısa yolu bulur, durakları harfe çevirir |
 | Shamir | Sır birkaç paya (share) bölünmüşse yeterli pay varsa birleştirir |
 | İki benzer metin | Aradaki farklı harfler |
 | Etiketli zincir | `base32:...` gibi, başında sıradaki işlemin adı yazan iç içe kodlama (yüzlerce kat olabilir) |
 | Gizlenmiş | Görünmez Unicode, boşluk/sekme, satır başları, her n. karakter, UTF-16, ikili dosyanın içi |
+| PowerShell | Parçalanmış, ters çevrilmiş, sıkıştırılmış komutu açar (çalıştırmaz), bağlandığı adresi yazar |
 | Dosya içleri | Parolasız ZIP, DOCX, TAR, GZ, BZ2, XZ, PDF metni, `xxd`/`hexdump`/Wireshark dökümü |
 
 Flag çıkmadı ama okunur bir cümle veya link çözüldüyse **ÇÖZÜLEN YAZILAR** başlığında gösterir. Çoğu zaman sıradaki ipucudur.

@@ -272,6 +272,8 @@ class Motor:
         v, t = i.v, yapi.tur(i.v)
         if t in (None, "zip") and i.derinlik < 6 and (mantik.bak(self, i) or t is None and teletext.bak(self, i)):
             return
+        if t is None and v[:4] == b"\x04\0\0\0" and belge.asar(self, i):
+            return
         if t is None:
             metin_mi = b"\0" not in v[:4000] and sum(c < 9 or 13 < c < 32 and c != 27 for c in v[:4000]) < len(v[:4000]) * 0.02
             if not metin_mi or len(v) < 200_000 and i.derinlik == 0:

@@ -48,6 +48,10 @@ def adaylar(m, rapor):
     if m.sunucu_izi and not kabul:
         c.append(Durum(YOL + 0.5, f"Sorunun bir pwn sorusu olduğunu buldum: programın yanında {m.sunucu_izi} verilmiş. Bu dosya ancak sunucuya saldırırken işe yarar", "Flag programın içinde değil, sunucuda. Bu programda bilinen kolay açıklardan birini de göremedim: açık başka bir türde olabilir", f"PWN KARNESİ bölümünü oku (korumalar, tehlikeli fonksiyonlar): {rapor}" if pwn else f"Programın fonksiyonları ve karşılaştırmaları: {rapor}", "Programı çalıştır, her menüye çok uzun yazı, eksi sayı ve %p yaz. Nerede çöküyor veya garip sayı gösteriyorsa açık oradadır", "Pwn.md, 2. bölüm", uzun=False))
     k = al("KARŞILAŞTIRILAN DEĞERLER")
+    y = next((x for x in k if "bulunamayanlar ?)" in x and x.count("?") > 1), None)
+    if y:
+        y = y.split("?): ", 1)[-1]
+        c.append(Durum(SON + 0.2, f"Programın beklediği yazının çoğunu buldum: {y}", "? olan harfleri program denetlemiyor, ama flag onlara göre değişiyor", "Kelimelerden cümleyi tahmin et, ? yerlerini doldur", "Programı verilen dosyalarla aynı klasörde, sanal makinede çalıştır ve cümleyi yaz: flag'i program gösterecek", uzun=False))
     if k:
         c.append(Durum(YOL + 0.6, "Programın girdini neyle karşılaştırdığına baktım, gördüklerimi rapora yazdım", "Doğru girdiyi bütünüyle bulamadım", f"KARŞILAŞTIRILAN DEĞERLER bölümünü oku: {rapor}", "Karşılaştırmayı Ghidra'da bul (Reverse.md, 6. bölüm) veya kontrolü tersine çevir (7. bölüm)"))
     return [x for x in c if x is not None]

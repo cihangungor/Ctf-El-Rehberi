@@ -172,6 +172,12 @@ class Marshal:
         for a in ("sabit", "adlar", "degisken"):
             if not isinstance(getattr(k, a), (tuple, list)):
                 raise ValueError("kod nesnesi değil")
+        gor, y = set(), []                              # adları bozulmuş değişkenler (boşluk, satır sonu, hepsi aynı ad)
+        for n, x in enumerate(k.degisken):
+            z = _s(x)
+            y.append(x if z not in gor and (z.isidentifier() or z.startswith(".")) else f"degisken{n + 1}")
+            gor.add(z)
+        k.degisken = tuple(y)
         return k
 
 

@@ -68,7 +68,7 @@ YER_TUTUCU = re.compile(r"(?i)(?:[a-z]+[ _-]?){0,4}place[ _-]?holder\w*|redacted
 
 
 # flag{fake_flag}, flag{bu_bir_yem}: yanıltmak için konmuş sahte flag
-SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|try[ _-]?harder|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
+SAHTE = re.compile(r"(?i)f[a4]k[e3][ _-]?fl[a4]g|fl[a4]g[ _-]?f[a4]k[e3]|n[o0]t[ _-]?(?:the|a|real|an?[ _-]actual)[ _-]?(?:real[ _-]?)?fl[a4]g|sahte|^fake.{0,2}$|^(?:lol[ _-]?jk|jk|lol|sike|haha|decoy|dummy|yem|example|ornek|test|test[ _-]?flag|deneme)$|nice[ _-]?try|try[ _-]?harder|(?:okadar|o_kadar)[ _-]?kolay[ _-]?de[gğ]il|wrong[ _-]?flag|yanl[iı][sş][ _-]?flag")
 
 
 # harf yerine rakam yazılmış tuzaklar için: ayraçsız, küçük harfli hâlinde aranır (n0t_r3al → notreal)
@@ -81,6 +81,8 @@ def sahte(flag):
         return False
     g = flag[flag.find("{") + 1:].rstrip("}").strip()
     d = re.sub(r"[^a-z0-9]", "", g.lower().translate(_LEET))
+    if len(g) >= 8 and len(set(g)) == 1:                # flag{00000000}
+        return True
     return SAHTE.search(g) is not None or any(SAHTE_DUZ.search(d.replace("1", x)) for x in "il")
 
 
@@ -157,6 +159,8 @@ class Bicim:
             self.yarim = re.compile(b"(?i)(?:" + secenek + rb")[ \t]{0,3}\{[^{}\r\n]{2,300}(?=[\r\n]|$)")
         else:
             self.yarim = None
+        # Fonksiyon ve değişken adlarında { } yazılamaz: flag_<32 hane>_
+        self.alt_cizgi = re.compile(rb"(?i)(?<![A-Za-z0-9])(" + b"|".join(re.escape(a.encode()) for a in self.parantezli) + rb")_((?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}))_(?![A-Za-z0-9])") if self.parantezli else None
         # Şifre çözerken bilinen başlangıçlar ("stmctf{"), farklı yazılışlarıyla
         self.ipler = []
         for a in self.adlar:
@@ -225,6 +229,8 @@ class Bicim:
             return None                         # "ctf{")&&x.includes("...": koddaki karşılaştırma, flag değil
         if YER_TUTUCU.fullmatch(govde.strip()) or re.fullmatch(r"[.\s*xX_?…-]*|%[-\d.]*(?:l|ll|z)?[sdxXcu]|flag|\.\.\.|yaz|buraya|your_?flag.*|<.*>", govde.strip(), re.I) or not cozuldu and KALIP.fullmatch(govde.strip()):
             return "ornek"                      # STMCTF{...} gibi format anlatımı
+        if len(govde.strip()) < 2:
+            return "olasi"                      # flag{0}
         if cozuldu and len(govde) > 90 and govde.count(" ") > 5:
             return "olasi"                      # koddaki ayrı yazılar uç uca eklenmiş
         if i >= 0 and self.verildi and ad in {a.lower() for a in self.parantezli}:

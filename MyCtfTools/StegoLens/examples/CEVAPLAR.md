@@ -63,6 +63,8 @@
 | `png_yukseklik.png` | `STMCTF{png_yukseklik}` | PNG'nin gerçek boyutunu geri getir (640x420 yazıyordu, doğrusu 640x540)  →  Şuna bak: kırmızı kanalın 1. biti (düzlem 0)  →  Resimdeki yazıyı oku (OCR) |
 | `png_yukseklik_crc.png` | `STMCTF{png_yukseklik_crc}` | PNG'nin gerçek boyutunu geri getir (640x420 yazıyordu, doğrusu 640x540)  →  Şuna bak: kırmızı kanalın 1. biti (düzlem 0)  →  Resimdeki yazıyı oku (OCR) |
 | `png_ztxt.png` | `STMCTF{png_ztxt}` | EXIF bilgisi: Note (exiftool) |
+| `dikdortgen_qr.png` | `STMCTF{dikdortgen_qr}` | Dikdörtgen QR kodu (rMQR) oku |
+| `mini_qr.png` | `STMCTF{mini_qr}` | Mikro QR kodu oku (tek köşesi olan küçük QR) |
 | `qr_acik.png` | `STMCTF{qr_acik}` | QR kodu oku |
 | `qr_boyali.png` | `STMCTF{qr_boyali}` | QR kodun kutularını tek tek oku, boyanmış kutuları hata düzeltme kodlarıyla tamamla |
 | `qr_alfa.png` | `STMCTF{qr_alfa}` | Şuna bak: saydamlık (alfa) kanalı  →  QR kodu oku |

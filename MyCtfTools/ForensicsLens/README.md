@@ -1,4 +1,4 @@
-# ForensicsLens 1.6
+# ForensicsLens 1.7
 
 Disk imajı, RAM imajı ve adli dosyalarda (kayıt defteri, olay kaydı, tarayıcı geçmişi...) flag arar. **Silinmiş dosyalara** ve diskin boş alanına da bakar. Çıkan her dosyayı kendisi inceler. Bulunca **nerede** ve **hangi yöntemle** bulduğunu yazar.
 
@@ -111,6 +111,7 @@ Her şey `forensicslens_sonuc/` klasörüne yazılır:
 | Windows | Kayıt defteri, olay kayıtları (evtx), Prefetch, kısayollar, çöp kutusu, `$MFT`, `$UsnJrnl`, zamanlanmış görevler |
 | Linux | `passwd`, `shadow`, komut geçmişi, cron, servisler, SSH anahtarları, `wtmp`, `/var/log` |
 | Gölge kopyalar (VSS) | Windows'un geri yükleme için sakladığı eski hâller: bugün silinmiş veya değiştirilmiş dosyalar |
+| BitLocker | Parola veya 48 haneli kurtarma anahtarı dosyalarda yazıyorsa diski açar (BitLocker To Go dahil). Sen biliyorsan `parola.txt` dosyasına yaz, imajla aynı klasöre koy, klasörü ver |
 | Cihaz yazılımı | SquashFS, UBI, UBIFS, JFFS2, ESP32 bölümleri ve ayarları. NAND çip dökümündeki yedek alanları ayıklar |
 | Tarayıcı | Chrome, Edge, Firefox, Safari: geçmiş, indirilenler, aramalar. **Silinmiş kayıtlar** da |
 | Telefon | Android ve iPhone SMS, arama, rehber, WhatsApp veritabanları |
@@ -151,7 +152,7 @@ Volatility'nin RAM'i okuyabilmesi için o işletim sistemi sürümüne ait **sem
 
 ## Neleri bulamaz?
 
-- Parolası bilinmeyen BitLocker, LUKS, VeraCrypt. Şifreli olduğunu ve açma komutunu yazar
+- Parolası dosyalarda ve yaygın parolalarda geçmeyen BitLocker; LUKS, VeraCrypt. Şifreli olduğunu ve açma komutunu yazar
 - XFS, Btrfs, APFS: dosya listesi çıkaramaz, yalnızca ham tarama yapar
 - Bit hataları olan NAND dökümü: okuyabildiği kadarını çıkarır, hatayı düzeltmez
 - `.L01` ve **sertifikayla** şifrelenmiş `.ad1`: FTK Imager'da aç, en üst klasöre sağ tıkla, **Export Files** ile bir klasöre çıkar. Sonra klasörü tarat: `forensicslens quick klasor stmctf`

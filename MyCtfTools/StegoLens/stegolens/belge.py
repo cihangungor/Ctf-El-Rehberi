@@ -2,6 +2,7 @@
 import hashlib
 import io
 import itertools
+import json
 import os
 import re
 import sys
@@ -271,6 +272,51 @@ def zincirleme(m, i):
     return (v, ad, n, son) if n >= 2 and son else None
 
 
+ELECTRON = re.compile(r"(?i)(?:^|/)resources/app(?:\.asar$|\.asar\.unpacked/(?!.*node_modules)|/(?!.*node_modules))")
+
+
+def onemsiz(adlar):
+    """Arşivde ayrıntılı bakmaya değmeyecek dosyalar: macOS yan dosyaları, Electron'un kendi dosyaları, paketlenmiş Python/Node.js → (küme, ne)"""
+    mac = {a for a in adlar if a.startswith("__MACOSX/")}
+    if any(ELECTRON.search(a) for a in adlar) and len(adlar) > 20:
+        return {a for a in adlar if not ELECTRON.search(a)}, "Electron'un (Chromium) kendi"
+    k = {a for a in adlar if KITAPLIK.search(a)} if len(adlar) > 300 else set()
+    return (mac | k, "hazır kitaplık (Python, Node.js)") if len(k) >= 200 else (mac, "macOS'un eklediği")
+
+
+def _flag_var(m, v):
+    return any(m.b.guven(g.group(0), False) == "kesin" and re.fullmatch(rb"[^\s{]+\{[\w!@#$%&*?+=.-]{8,}\}", g.group(0)) for g in m.b.desen.finditer(v))
+
+
+def asar(m, i):
+    """Electron uygulamasının kodu: app.asar"""
+    v = i.v
+    if len(v) < 20 or v[:4] != b"\x04\0\0\0" or v[16:25] != b'{"files":':
+        return False
+    try:
+        bas = 8 + int.from_bytes(v[4:8], "little")
+        d = json.loads(v[16:16 + int.from_bytes(v[12:16], "little")])
+    except ValueError:
+        return False
+    L = []
+
+    def gez(d, yol):
+        for a, x in d.get("files", {}).items():
+            if "files" in x:
+                gez(x, f"{yol}{a}/")
+            elif "offset" in x and len(L) < 50_000:
+                k = bas + int(x["offset"])
+                L.append((yol + a, v[k:k + x.get("size", 0)]))
+    gez(d, "")
+    kendi = [(a, y) for a, y in L if "node_modules/" not in a]
+    m.durum(f"{i.kisa()}: Electron uygulamasının kodu (asar), {len(L)} dosya, uygulamanın kendi dosyası {len(kendi)}")
+    pak = sorted({re.sub(r".*node_modules/((?:@[^/]+/)?[^/]+)/.*", r"\1", a) for a, _ in L if "node_modules/" in a})
+    m.not_al(f"{i.kisa()}: Electron uygulaması. Kendi dosyaları: {', '.join(a for a, _ in kendi[:12])}" + (f". Kullandığı paketler: {', '.join(pak[:25])}" if pak else ""))
+    for a, y in kendi[:2000] + [(a, y) for a, y in L if "node_modules/" in a and _flag_var(m, y)]:
+        m.dosya(y, i, f"app.asar içindeki {a}", ad=os.path.basename(a), goster=20)
+    return True
+
+
 def zip_ac(m, i, t):
     if t == "zip":
         r = zincirleme(m, i)
@@ -310,7 +356,9 @@ def zip_ac(m, i, t):
                 icerik = [u for u in icerik if u.filename not in p]
         except Exception as h:
             m.not_al(f"{i.yer}: parçalı dosya birleştirilemedi ({type(h).__name__}).")
-    for u in sorted(icerik, key=lambda u: u.file_size)[:4000]:
+    atla, ne = onemsiz([u.filename for u in icerik if not u.is_dir()]) if not ofis else (set(), "")
+    say = 0
+    for u in sorted(icerik, key=lambda u: (u.filename in atla, u.file_size))[:4000]:
         if u.is_dir() or u.flag_bits & 1 or u.file_size > 300_000_000 or toplam > 1_000_000_000:
             continue
         try:
@@ -319,6 +367,10 @@ def zip_ac(m, i, t):
             m.not_al(f"{i.yer}: {u.filename} açılamadı ({'sıkıştırma türü desteklenmiyor' if u.compress_type not in (0, 8, 12, 14) else 'bozuk'}).")
             continue
         toplam += len(d)
+        if u.filename in atla:
+            if not _flag_var(m, d):
+                say += 1
+                continue
         if ofis and u.filename.endswith((".xml", ".rels", ".vml")):
             m.metin(d, i, f"Belgenin içindeki {u.filename}", sozcuk=False)
             y = re.sub(rb"<[^>]+>", b"", re.sub(rb"<w:tab/>", b"\t", re.sub(rb"<w:br/>", b"\n", re.sub(rb"</(?:w:p|a:p|row|c|si)>" if b"<w:tab/>" in d else rb"</(?:w:p|a:p|row|c|si|t)>", b"\n", d))))
@@ -330,6 +382,8 @@ def zip_ac(m, i, t):
             m.dosya(d, i, f"Belgenin içindeki {u.filename}", ad=u.filename)
         else:
             m.dosya(d, i, f"{t.upper()} içindeki {u.filename}", ad=u.filename)
+    if say:
+        m.not_al(f"{i.kisa()}: {ne} {say} dosyasında yalnızca açık yazılmış flag arandı, ayrıntılı incelenmedi.")
     if sifreli:
         parolali(m, i, t, [u.filename for u in sifreli])
     elif t == "odt" and any(u.filename == "META-INF/manifest.xml" for u in icerik):
@@ -487,6 +541,9 @@ def yedi_zip(m, i, t):
     klasor_ekle(m, i, d, t)
 
 
+KITAPLIK = re.compile(r"(?:^|/)(?:lib/(?:python|tcl|tk|itcl|tdbc|thread|perl|ruby)\d?[\w.]*|lib/terminfo|include/python\d[\w.]*|site-packages|dist-packages|node_modules|share/(?:terminfo|man|doc|locale|zoneinfo))/|(?:^|/)(?:bin/(?:python|node|pip|idle|pydoc|2to3)[\w.-]*|lib(?:python|node)\d?[\w.-]*)$")
+
+
 def klasor_ekle(m, i, d, t, on=""):
     n, hep = 0, []
     for kok, _, ds in os.walk(d):
@@ -499,8 +556,13 @@ def klasor_ekle(m, i, d, t, on=""):
     par = birlestir.bul([(y, oku(y)) for y in hep]) if birlestir.olabilir(hep) and sum(map(os.path.getsize, hep)) < 600_000_000 else []
     for ad, v, ne, p in par:
         m.dosya(v, i, (on + " → " if on else "") + f"{t.upper()} içindeki {ne}", ad=ad)
+    gor = {y: os.path.relpath(y, d) for y in hep}
+    atla, ne = onemsiz(list(gor.values()))
+    atla = {y for y in hep if gor[y] in atla and not _flag_var(m, oku(y))}
+    if atla:
+        m.not_al(f"{i.kisa()}: {ne} {len(atla)} dosyasında yalnızca açık yazılmış flag arandı, ayrıntılı incelenmedi.")
     for y in hep:
-        if not any(y in x[3] for x in par):
+        if y not in atla and not any(y in x[3] for x in par):
             m.saatler.setdefault(os.path.basename(y), os.path.getmtime(y))
             m.dosya(oku(y), i, (on + " → " if on else "") + f"{t.upper()} içindeki {os.path.relpath(y, d)}", ad=os.path.basename(y))
 
@@ -661,6 +723,9 @@ def stegsnow(m, i):
         for ek in (["-C"], []):
             o = calistir(["stegsnow", *ek, *(["-p", p] if p else []), y], 10)[0]
             if len(o) >= 4 and sum(32 <= x < 127 or x in b"\r\n\t" for x in o) > len(o) * 0.97 and len(set(o)) > 3:
+                h = [x for x in o.lower() if 97 <= x < 123]
+                if len(h) >= 30 and len(set(h)) <= 12 and sum(x in b"aeiou" for x in h) < 0.12 * len(h) and not m.b.desen.search(o):
+                    continue                            # betiklerdeki sıradan satır sonu boşlukları: çıkan "yazı" anlamsız
                 m.metin(o, i, "stegsnow ile satır sonundaki boşlukları çöz" + (f" (parola {p!r})" if p else ""))
                 return
 

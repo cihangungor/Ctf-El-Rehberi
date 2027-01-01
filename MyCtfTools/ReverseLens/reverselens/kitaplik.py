@@ -2386,3 +2386,5 @@ STATIK |= {"__" + a + "_chk" for a in CHK} | {"___" + a + "_chk" for a in CHK} |
 STATIK_WIN = {"printf", "scanf", "sprintf", "snprintf", "puts", "putchar", "strcmp", "strncmp", "memcmp", "strlen", "memcpy", "memset", "malloc", "free", "calloc", "fgets", "gets", "sscanf", "fprintf", "vprintf", "rand", "srand", "getchar", "__mingw_printf", "__mingw_scanf", "__mingw_vprintf", "__mingw_sprintf", "__mingw_sscanf", "__mingw_vsprintf", "__mingw_vfprintf", "__mingw_fprintf"}
 for _a in ("printf", "scanf", "vprintf", "sprintf", "sscanf", "vsprintf", "vfprintf", "fprintf", "snprintf", "vsnprintf"):
     F["__mingw_" + _a] = F[_a] if _a in F else None
+
+from . import openssl  # noqa: E402,F401  (F tablosuna eklenir)

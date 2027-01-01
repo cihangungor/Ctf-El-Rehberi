@@ -138,6 +138,8 @@ class Motor(rm.Motor):
             try:
                 for a, k in ofis.makrolar(v):
                     belge.makro(self, i, a, k)
+                for a, k in ofis.silinmis(v):
+                    belge.silinmis(self, i, a, k)
             except (struct.error, IndexError, ValueError, RecursionError):
                 pass
         if ad.endswith(".rels"):

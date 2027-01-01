@@ -100,9 +100,47 @@ def _evp(p, tuz, n=48, oz="md5"):
     return d[:n]
 
 
+TUZLU = re.compile(r"U2FsdGVkX1[A-Za-z0-9+/]{11,}(?:\r?\n[A-Za-z0-9+/]{20,})*(?:\r?\n[A-Za-z0-9+/]+)?={0,2}")
+PAROLA = re.compile(r"""(?:-pass(?:in)?\s+['"]?pass:|-k\s+|\bpass:)(?:'([^']+)'|"([^"]+)"|([^\s'"`)|;&]+))""")
+
+
+def openssl(yazi, ek, son):
+    """openssl enc -aes-256-cbc -pass pass:... : parola komutta yazar, şifreli yazı U2FsdGVkX1 ile başlar"""
+    p = [next(x for x in m.groups() if x) for m in PAROLA.finditer(yazi)]
+    for m in list(TUZLU.finditer(yazi))[:20]:
+        v = _coz64(re.sub(r"\s", "", m.group(0)))
+        if v is None or len(v) < 32 or len(v) % 16:
+            continue
+        for x in dict.fromkeys(p + list(ek)):
+            b, tuz, c = x.encode("utf-8", "replace"), v[8:16], v[16:]
+            tur = [(oz, lambda oz=oz: _evp(b, tuz, oz=oz)) for oz in ("sha256", "md5")]
+            if "pbkdf2" in yazi or "-iter" in yazi:
+                n = int((re.search(r"-iter\s+(\d{1,7})", yazi) or [0, 10000])[1])
+                tur.insert(0, (f"pbkdf2, {n} tur", lambda: hashlib.pbkdf2_hmac("sha256", b, tuz, n, 48)))
+            for ad, f in tur:
+                if time.time() > son:
+                    return
+                d = f()
+                for uz in (32, 16, 24) if x in p else (32,):
+                    a = Aes(d[:uz])
+                    if _dolgu(bytes(q ^ w for q, w in zip(a.coz(c[-16:]), (d[uz:uz + 16] + c)[-32:-16]))):
+                        y = _hepsi(a, c, d[uz:uz + 16])
+                        if _iyi(y):
+                            yield f"openssl enc -d -aes-{8 * uz}-cbc ({ad}, parola {x!r})", y
+                            break
+                else:
+                    continue
+                break
+            else:
+                continue
+            break
+
+
 def coz(yazi, ek=(), sure=8):
     """(açıklama, açık yazı) üretir. ek: başka dosyalardan gelen kelimeler (parola olabilir)"""
     son = time.time() + sure
+    if "U2FsdGVkX1" in yazi:
+        yield from openssl(yazi, ek, son)
     yield from _sayacli(yazi, son)
     ct, kel = _topla(yazi)
     if not ct:

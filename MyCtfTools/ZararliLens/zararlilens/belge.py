@@ -28,6 +28,49 @@ def makro(m, i, ad, kod):
             m.metin(bytes(d), i, f"Office makrosunu oku ({ad})", "sayı dizisini yazıya çevir")
 
 
+def sayidan_yazi(s):
+    """128127135117... gibi üçer haneli sayılar: her birinden aynı sayı çıkarılınca okunur yazı → (yazı, kaydırma)"""
+    if len(s) % 3 or len(s) < 21 or not s.isdigit():
+        return None
+    d = [int(s[j:j + 3]) for j in range(0, len(s), 3)]
+    en = None
+    for k in range(-60, 161):
+        y = [x - k for x in d]
+        if min(y) < 9 or max(y) > 126 or any(x < 32 and x not in (9, 10, 13) for x in y):
+            continue
+        y = "".join(map(chr, y))
+        p = sum(c.islower() or c == " " for c in y) + 0.3 * sum(c.isdigit() or c in "./:-_\\" for c in y) + 6 * len(re.findall(r"(?i)http|powershell|win32_|winmgmts|cmd|script|\.exe|shell|process|object|flag|stream|open|write", y))
+        if en is None or p > en[0]:
+            en = (p, y, k)
+    return en[1:] if en and en[0] >= 0.6 * len(d) else None
+
+
+def silinmis(m, i, ad, yz):
+    """VBA stomping: kaynak kod silinmiş, derlenmiş koddan yazılar okunur"""
+    b, d = "SİLİNMİŞ MAKRO (VBA STOMPING)", (ad, "Silinmiş makronun derlenmiş kodundaki (p-code) yazıyı oku")
+    m.zr.ekle(b, f"{i.kisa()}: makronun okunur kodu SİLİNMİŞ (VBA stomping), yalnızca derlenmiş hali duruyor. Antivirüsten kaçmak için yapılır, olevba kodu boş gösterir")
+    acik = []
+    for y in yz[:200]:
+        m.zr.ekle(b, f"  derlenmiş koddaki yazı: {y[:200]}{'...' if len(y) > 200 else ''}")
+        m.metin(y, i, d[1])
+        z = sayidan_yazi(y)
+        if z:
+            acik.append(z[0])
+            n = f"üçer haneli sayıların her birinden {z[1]} çıkar, harfe çevir" if z[1] else "üçer haneli sayıları harfe çevir"
+            m.zr.ekle(b, f"  → {n}: {z[0]}")
+            m.metin(z[0], i, d[1], n)
+            m.zr.ekle("ÇALIŞTIRDIĞI KOMUTLAR", z[0]) if " " in z[0] else None
+    from flaglens.sonraki import SON, YOL, Durum
+    u = re.findall(r"https?://[^\s'\"]+", "\n".join(acik + yz))
+    for x in u[::-1]:                                   # kısa özette asıl adres öne geçsin
+        k = m.zr.kayit.get("C2 ADRESİ VE PORT", {})
+        m.zr.kayit["C2 ADRESİ VE PORT"] = {f"Bağlandığı adres: {x}": "silinmiş makrodan", **k}
+    y = i.yol or i.yer
+    m.t.adim.append(Durum(SON + 0.3 if u else YOL + 0.1, f"{i.ad or i.kisa()}: bu makronun okunur kodu silinmiş (VBA stomping), antivirüsten kaçmak için yapılır. Derlenmiş kodundaki yazıları çıkardım", "Sorunun devamı şu adreste olabilir, araç internete bağlanmaz: " + ", ".join(dict.fromkeys(u[:3])) if u else "Flag biçiminde bir yazı çıkmadı",
+        "Komutun açık halini oku: zararlilens_sonuc/zararli_raporu.txt (SİLİNMİŞ MAKRO)", "Komutta başlık (-Headers) varsa sunucu onsuz cevap vermeyebilir, aynısını ekle: `curl -H 'baslik: deger' ADRES -o cevap.bin`" if u else "",
+        f"Derlenmiş kodun tamamını görmek için: `pip install pcodedmp` sonra `pcodedmp -d '{y}'`", "Yarışmanın sunucusu dışındaki adresleri yalnızca sanal makinede aç" if u else "", uzun=False))
+
+
 def pdf(m, i):
     v = i.v
     nes = [v]

@@ -32,7 +32,7 @@ def incele(v, r, ad, yaz=lambda ad, s: None):
         if i not in (4672, 4634, 4627, 4658, 4656, 4690, 7036, 5156, 5158, 5447, 4670, 4703, 4673, 4674):
             for a, b in d.items():
                 b = str(b)
-                if len(b) > 7 and a not in SIRADAN and len(yazi) < 60_000 and not re.fullmatch(r"[\d\-:. ]+|\{[0-9a-fA-F-]{36}\}|0x[0-9a-f]+|S-1-[\d-]+", b):
+                if len(b) > 7 and (a not in SIRADAN or a == "Binary" and len(b) > 400) and len(yazi) < 60_000 and not re.fullmatch(r"[\d\-:. ]+|\{[0-9a-fA-F-]{36}\}|0x[0-9a-f]+|S-1-[\d-]+", b):
                     yazi.setdefault(b, 1)
         sec = k in ("Security-Auditing", "Eventlog", "Security")
         if sec and i in (4624, 4625):
@@ -130,7 +130,7 @@ def incele(v, r, ad, yaz=lambda ad, s: None):
         elif i in (59, 3) and "Bits-Client" in o.kaynak and d.get("url", d.get("RemoteName")):
             r.ekle("İNDİRİLEN DOSYALAR", f"BITS: {d.get('url') or d.get('RemoteName')}   {zaman.tr(z)}", z, "BITS")
         elif i in (1033, 11707) and o.kaynak == "MsiInstaller":
-            r.ekle(O, f"Program kuruldu: {' '.join(str(x) for x in list(d.values())[:3])}   {zaman.tr(z)}", z, "Olay kaydı")
+            r.ekle(O, f"Program kuruldu: {', '.join(x.strip() for x in map(str, d.values()) for x in re.sub(r"\(NULL\)(?:, )?|\b[0-9a-fA-F]{40,}\b", "", x).split(", ") if x.strip())[:200]}   {zaman.tr(z)}", z, "Olay kaydı")
         elif i in (19, 20, 21, 5861) and ("Sysmon" == k or "WMI" in o.kaynak):
             r.ekle(K, f"WMI ile kalıcılık ({i}): {s[:500]}   {zaman.tr(z)}", z, "WMI")
             r.supheli(f"WMI ile kalıcılık ({i}): {s[:300]}   {zaman.tr(z)}")
@@ -152,6 +152,14 @@ def incele(v, r, ad, yaz=lambda ad, s: None):
         if say_ >= 10:
             ok = sorted((q[1], u) for (u, ip2, _, _), q in giris.items() if ip2 == ip and ip not in ("-", ""))
             r.supheli(f"Parola denemesi (brute force): {ip if ip not in ('-', '') else 'yerel'} adresinden {say_} başarısız giriş, denenen {len(us)} kullanıcı: {', '.join(sorted(us)[:6])}" + (f". Sonra GİRMEYİ BAŞARMIŞ: {ok[0][1]}   {zaman.tr(ok[0][0])}" if ok else ""))
+    benzer = {}
+    for (k, i), c in say.items():
+        benzer.setdefault(k.translate(str.maketrans("lI1|O0", "iiiioo")).lower(), {}).setdefault(k, 0)
+        benzer[k.translate(str.maketrans("lI1|O0", "iiiioo")).lower()][k] += c
+    for q in benzer.values():
+        if len({k.lower() for k in q}) > 1:             # MsiInstaller yerine Msilnstaller (küçük L)
+            az = min(q, key=q.get)
+            r.supheli(f"Sahte olay kaynağı: '{az}' ({q[az]} olay), gerçeği '{max(q, key=q.get)}'. Harfleri benzetilmiş, içine veri saklanmış olabilir: arac_ciktilari/olaylar_{ad}.txt içinde '{az}' ara")
     if n:
         r.ekle("DELİL", f"Olay kaydı {ad}: {n} olay, {pc}, {zaman.yazi(ilk)} ile {zaman.yazi(son)} UTC arası. En çok: " + ", ".join(f"{i} ({c})" for (_, i), c in sorted(say.items(), key=lambda x: -x[1])[:6]))
         yaz(f"olaylar_{ad}.txt", "\n".join(hepsi))

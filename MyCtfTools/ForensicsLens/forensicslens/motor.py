@@ -69,10 +69,11 @@ class Motor(nm.Motor):
         o = o.decode("utf-8", "replace").split("----------", 1)[-1]
         c = [(x.group(1), int(x.group(2) or 0)) for x in re.finditer(r"Path = (.+?)\r?\n(?:(?!Path = )[^\n]*\n)*?Size = (\d*)", o)]
         tek = len(c) <= 1 and b[:3] in (b"\x1f\x8b\x08", b"BZh") or b[:6] == b"\xfd7zXZ\0" and len(c) <= 1
-        gorunur = [(a, n) for a, n in c if re.search(r"(?i)\.(?:ova|e01|ex01|ad1|vmdk|vhdx?|vdi|qcow2?|dd|img|raw|iso|mem|vmem|lime|dmp|aff|001|tar|flash|nand)$", a)] or ([(os.path.basename(os.path.splitext(yol)[0]), os.path.getsize(yol) * 3)] if tek and re.search(r"(?i)\.(?:img|dd|raw|e01|mem|vmem|vmdk|qcow2?|iso|bin|tar)\.(?:gz|xz|bz2)$|\.tgz$", yol) else [])
+        gorunur = [(a, n) for a, n in c if n > 150 << 20 or re.search(r"(?i)\.(?:ova|e01|ex01|ad1|vmdk|vhdx?|vdi|qcow2?|dd|img|raw|iso|mem|vmem|lime|dmp|aff|001|tar|flash|nand)$", a)] or ([(os.path.basename(os.path.splitext(yol)[0]), os.path.getsize(yol) * 3)] if tek and re.search(r"(?i)\.(?:img|dd|raw|e01|mem|vmem|vmdk|qcow2?|iso|bin|tar)\.(?:gz|xz|bz2)$|\.tgz$", yol) else [])
         if not gorunur or len(c) > 2000:
             return False
         d, top = self.gecici.klasor(), sum(n for _, n in c)
+        self.t.gercek_ad = {d: self.t.duz(yol), **self.t.gercek_ad}
         if shutil.disk_usage(d).free < top * 1.1 + (1 << 30):
             self.not_al(f"{yol}: içinde imaj var ama açmak için {top >> 30} GB boş yer gerekiyor. Yer aç veya arşivi başka diske kendin çıkar, çıkan klasörü ver")
             return False
@@ -112,6 +113,16 @@ class Motor(nm.Motor):
         super()._calis()
         self.son()
 
+    def yazilar(self):
+        return [v.decode("utf-8", "replace") for _, v in self.dosyalar if len(v) < 5_000_000 and b"\0" not in v[:4096]]
+
+    def parola_adaylari(self):
+        """Parola olabilecek kelimeler, en olasıdan başlayarak: söylenen parola, 'parola' sözünün yanındakiler, yanındaki yazı dosyaları, yaygın parolalar"""
+        y, bol = self.yazilar(), r"[\s,;:=\"'()<>`*]+"
+        once = [x for s in y for g in re.finditer(r"(?i)(?:passw(?:or)?d|passphrase|parola|[sş]ifre|\bpin\b)[^\n]{0,80}", s) for x in re.split(bol, g.group(0))[1:]]
+        aday = [self.imaj_parolasi] + [z for x in reversed(once) for z in (x.rstrip(".!?"), x) if len(x.rstrip(".!?")) > 2] + [x for s in y for x in (*map(str.strip, s.splitlines()), *re.split(bol, s))]
+        return list(dict.fromkeys(x for x in aday + self.parolalar(3000) + hazir_kelimeler() if x and len(x) < 100))
+
     def kilit_ac(self, yol):
         """FTK Imager'ın parolalı imajı: söylenen parola, yanındaki yazı dosyaları ve yaygın parolalar denenir"""
         try:
@@ -120,9 +131,7 @@ class Motor(nm.Motor):
                 self.not_al(f"{yol}: parolayla değil sertifikayla şifrelenmiş. FTK Imager'da sertifika dosyasını (.pfx, .p12, .pem) seçerek aç, 'Export Files' ile bir klasöre çıkar, klasörü tarat")
                 return None, None, None
             self.durum(f"{yol}: parolalı FTK imajı, parola deneniyor")
-            yazi = [v.decode("utf-8", "replace") for _, v in self.dosyalar if len(v) < 5_000_000 and b"\0" not in v[:4096]]
-            aday = [self.imaj_parolasi] + [x for s in yazi for x in (*map(str.strip, s.splitlines()), *re.split(r"[\s,;:=\"'()<>]+", s))] + self.parolalar(3000) + hazir_kelimeler()
-            for p in dict.fromkeys(x for x in aday if x and len(x) < 100):
+            for p in self.parola_adaylari():
                 if self.oran() > 0.4:
                     break
                 a = k.dene(p)
@@ -304,7 +313,7 @@ class Motor(nm.Motor):
             self.durum(f"{ad}: NTFS dosya tablosu ($MFT)")
             y, n = izler.mft_rapor(v, r, lambda x, s: self.t.cikti(x, s))
             r.ekle("DELİL", f"$MFT: {n} dosya ve klasör kaydı, liste: arac_ciktilari/mft_dosya_listesi.csv")
-            for x, d in sorted(y, key=lambda q: (bool(disk.SISTEM.search(q[0])), len(q[1])))[:1500]:
+            for x, d in sorted(y, key=lambda q: (bool(disk.SISTEM.search(q[0])), not disk.KULLANICI.search(q[0]) or "/AppData/" in q[0], len(q[1])))[:1500]:
                 if yapi.tur(d):
                     self.dosya(d, i, f"$MFT kaydının içindeki küçük dosya: {x}", ad=x)
                 else:

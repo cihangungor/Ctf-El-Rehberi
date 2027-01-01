@@ -192,6 +192,26 @@ def crypto(vm, ad):
         encrypt = decrypt
     kip = {"MODE_ECB": 1, "MODE_CBC": 2, "MODE_CFB": 3, "MODE_OFB": 5, "MODE_CTR": 6, "MODE_GCM": 11}
     S = {a: Modul(a, {"new": (lambda *b, _t=t, **q: Nes(_t, *b, **q)), "block_size": SIFRE[t].blok, **kip}) for a, t in (("AES", "AES"), ("DES", "DES"), ("DES3", "3DES"))}
+
+    class Akis:
+        acik = ("decrypt", "encrypt", "nonce", "decrypt_and_verify", "seek")
+
+        def __init__(self, tur, key=b"", nonce=None, *a, **q):
+            self.tur, self.k, self.nonce, self.yer = tur, vm_b(key), vm_b(nonce if nonce is not None else b"\0" * 8), 64 if "Poly" in tur else 0
+
+        def decrypt(self, v, *a):
+            from .akissifre import chacha20, salsa20
+            v = vm_b(v)
+            y = (salsa20 if self.tur == "Salsa20" else chacha20)(self.k, self.nonce, bytes(self.yer) + v)[self.yer:] if self.yer + len(v) < 2_000_000 else v
+            self.yer += len(v)
+            vm.uret(y, vm.s.yer)
+            return y
+        encrypt = decrypt_and_verify = decrypt
+
+        def seek(self, n):
+            self.yer = n
+    for a in ("Salsa20", "ChaCha20", "ChaCha20_Poly1305"):
+        S[a] = Modul(a, {"new": lambda *b, _t=a, **q: Akis(_t, *b, **q)})
     S["ARC4"] = Modul("ARC4", {"new": lambda *a, **q: Rc(*a, **q)})
 
     def unpad(v, n, *a):

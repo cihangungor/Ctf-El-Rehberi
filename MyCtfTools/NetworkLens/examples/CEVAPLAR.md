@@ -31,6 +31,7 @@
 | `syn_port.pcap` | `STMCTF{syn_port}` | Paketlerin hedef port sırayla oku |
 | `tcp_karisik_zip.pcap` | `STMCTF{tcp_karisik_zip}` | TCP konuşmasında gönderilen dosya  →  Bozulmuş dosya başlığını onar  →  ZIP içindeki a/f.txt |
 | `tcp_pencere.pcap` | `STMCTF{tcp_pencere}` | Paketlerin TCP pencere boyu sırayla oku |
+| `tcp_ortak_xor.pcap` | `STMCTF{tcp_ortak_xor}` | Aynı anahtarla XOR'lanıp gönderilen dört dosya: PNG ve PDF başlığından anahtarı hesapla, hepsini aç |
 | `tcp_ters_resim.pcap` | `STMCTF{tcp_ters_resim}` | TCP konuşmasında gönderilen dosya  →  Dosyayı baştan sona ters çevir  →  QR kodu oku |
 | `tcp_xor.pcap` | `STMCTF{tcp_xor}` | TCP konuşmasında gönderilen veri  →  XOR (anahtar '7Z') |
 | `tcpseq_harf.pcap` | `STMCTF{tcpseq_harf}` | Paketlerin TCP sıra numarası sırayla oku (en üst baytı) |

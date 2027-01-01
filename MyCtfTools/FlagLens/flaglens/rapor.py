@@ -162,6 +162,7 @@ def durum(m, klasor, mod, tek):
         c.append(depo.durum(m.depolar, klasor))
     if m.rsalar:
         c.append(D(2.25, "Bunun bir RSA sorusu olduğunu buldum, kolay yolları denedim", "Anahtar kolay yollarla kırılmıyor", f"RsaCtfTool daha çok yöntem dener, komutu hazır: `bash {klasor}/rsactftool.sh`" if any(x for _, x in m.rsalar) else "Aşağıdaki RSA bölümünde yazan RsaCtfTool komutunu çalıştır", "Crypto.md, 6. bölüm (RSA)"))
+    c += [sonraki.siklik_durum(f, g) for f, g in m.siklik[:1]]
     o = [b for b in grupla(m)[1] if b.zincir and not sahte(b.flag) and b.flag not in m.ornekler]
     if o:
         c.append(D(2.4, "Flag'e benzeyen yazılar buldum", "Doğru olduklarından emin değilim, rastlantı olabilir", "Aşağıdaki OLABİLİR listesini oku. İçinde anlamlı kelimeler olan varsa onu dene, yoksa geç"))
@@ -172,6 +173,8 @@ def durum(m, klasor, mod, tek):
     if any("parolalı dosya var" in n for n in m.notlar):
         c.append(D(2.3, "İçinde parolalı bir ZIP buldum", "FlagLens arşiv parolası denemez", f"StegoLens dosyalardaki kelimeleri, dosya adındaki işlemi ve yaygın parolaları dener: `stegolens quick {tek}`", "O da açamazsa: Misc.md, 2. bölüm (Parolalı dosyalar)", uzun=False))
     c += sonraki.sunucu_kodu(list(m.veriler.items())[:300])
+    c += sonraki.betik_durum(m.betikler, klasor)
+    c += sonraki.komut_karisan(list(m.veriler.items())[:300]) + sonraki.ozet_sorusu(list(m.veriler.items())[:300])
     c += sonraki.cuzdan(v for v in list(m.veriler.values())[:300] if len(v) < 200_000)
     u = uygun_arac(m)
     if u:

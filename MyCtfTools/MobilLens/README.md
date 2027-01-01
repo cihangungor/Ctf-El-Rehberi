@@ -107,6 +107,7 @@ Tanıdıkları: `HttpURLConnection`, OkHttp, Retrofit, Volley, Apache HttpClient
 | Root, emülatör, debugger kontrolü | Sorun çıkarmaz, geçer |
 | Açılmayan gizli ekran, hiç çağrılmayan fonksiyon | Açar, çağırır |
 | Oyun: "1.000.000 skora ulaş" | Skoru bellekte değiştirir |
+| Godot oyunu | Oyunun betiklerini (`.gdc`) okunur koda çevirir |
 | React Native, web tabanlı uygulama, Xamarin | İçindeki JavaScript yazılarını ve DLL dosyalarını inceler |
 
 ## Flag çıkmazsa
@@ -129,14 +130,14 @@ Araç nerede kaldığını ve sıradaki adımını kutu içinde yazar. Önce `Ş
 ## Neleri yapamaz?
 
 - Yalnızca ARM işlemci için derlenmiş `.so` dosyasını yürütemez. Rapor bunu söyler → [Ghidra](../../Reverse.md#6-ghidra-windows-ve-linux)
-- Flutter ve Unity (IL2CPP) uygulamalarının kodunu yürütemez, yalnızca yazılarına bakar
+- Flutter ve Unity (IL2CPP) uygulamalarının kodunu yürütemez, yalnızca yazılarına bakar. Flutter'da kodu çıkaracak aracı ve komutunu yazar
 - Sunucudaki flag'i kendisi alamaz. İstekleri verir, denemesi sende → [Web.md](../../Web.md)
 - Adları karıştırılmış (R8, ProGuard) uygulamalarda Retrofit istekleri tanınmayabilir. O zaman yalnızca kodda geçen adresleri ve yolları listeler
 - iPhone uygulaması (`.ipa`)
 
 ## Denemen için
 
-`examples/` klasöründe denenmiş 18 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
+`examples/` klasöründe denenmiş 19 örnek var. Hepsinin formatı `stmctf`. Cevaplar: [CEVAPLAR.md](examples/CEVAPLAR.md)
 
 ```bash
 mobillens quick examples/strings_acik.apk stmctf

@@ -135,10 +135,11 @@ def cuzdan(yazilar):
     return []
 
 
-SUNUCU = re.compile(rb"socketserver|sys\.stdin|(?<!\w)input\(|\.listen\(|app\.run\(|Flask\(|express\(\)|createServer\(|ListenAndServe|FastAPI\(|uvicorn|<\?php|StreamRequestHandler|while\s+(?:True|1)\s*:[\s\S]{0,1500}input\(")
+SUNUCU = re.compile(rb"socketserver|sys\.stdin|(?<!\w)input(?:imeout)?\(|\.listen\(|app\.run\(|Flask\(|express\(\)|createServer\(|ListenAndServe|FastAPI\(|uvicorn|<\?php|StreamRequestHandler|while\s+(?:True|1)\s*:[\s\S]{0,1500}input\(")
 BAYRAK = re.compile(rb"(?i)open\([^)\n]{0,40}flag|environ[^\n]{0,20}FLAG|getenv\([^)\n]{0,10}FLAG|process\.env\.\w*FLAG|(?:import|from)\s+\w*(?:flag|secret)\w*|file_get_contents\([^)\n]{0,40}flag|(?m:^\s*(?:FLAG|flag)\s*=)|cat\s+/?flag|[(\[][\"\x27]FLAG[\"\x27][)\]]|\.FLAG\b")
 # (kodda görünen, ne demek, yapılacaklar). Sıra önemli: ilk uyan söylenir
 ZAYIF = [
+    (rb"pow\(\s*(?:ord\(\s*\w+\s*\)|\w)\s*,[^\n\[\]]{1,40}\)\s*for\s+\w+\s+in\b", "Mesajın her harfi ayrı ayrı şifreleniyor: yalnızca 256 olasılık var", ("Sunucuya bağlan, şifreli flag'i al. Verdiği n sayısını ve harflerin sayılarını bir .txt dosyasına n = ... ve c = [...] biçiminde yaz, FlagLens'e ver: gerisini kendisi yapar", "Elle yapmak için: Python'da 256 harfin hepsini pow(harf, e, n) ile şifrele, çıkanları flag'in sayılarıyla karşılaştır. e yazmıyorsa 2'den başlayarak artır")),
     (rb"random\.seed\([^)\n]*time|srand\(\s*time|seed\(int\(", "Anahtar saatten üretiliyor: aynı saniyede bağlanan herkese aynı anahtar çıkar", ("Sunucuya bağlan, şifreli flag'i kopyala. Aynı bağlantıda flag'den uzun bir AAAA... yazısı gönder", "Cevabı AAAA... ile XOR'la: anahtar çıkar. Şifreli flag'i bu anahtarla XOR'la (CyberChef: From Hex, XOR)")),
     (rb"MODE_ECB|aes-\d+-ecb", "AES, ECB kipinde kullanılmış: aynı 16 harf hep aynı şifreli bloğa dönüşür", ("Sunucuya aynı harften 32 tane gönder, cevapta tekrarlayan blokları gör", "Google'a yaz: `ECB byte at a time ctf`")),
     (rb"PKCS1_v1_5|PKCS#?1|pkcs1", "RSA, eski dolgu yöntemiyle (PKCS#1 v1.5) kullanılmış", ("Sunucu yanlış dolguda farklı bir hata mı veriyor? Cevapları karşılaştır", "Google'a yaz: `RSA PKCS1 v1.5 padding oracle ctf`")),
@@ -151,7 +152,7 @@ ZAYIF = [
     (rb"jwt\.(?:encode|decode|sign|verify)|secret_key\s*=|SECRET_KEY", "Oturum bilgisi imzalı bir çerezde duruyor", ("Anahtar kodda yazıyorsa veya zayıfsa çerezi kendin imzalarsın: Web.md, 15. bölüm",)),
     (rb"requests\.get\(|urlopen\(|curl_exec|fetch\(\s*req", "Sunucu senin verdiğin adrese bağlanıyor olabilir (SSRF)", ("Web.md, 12. bölüm",)),
     (rb"send_file\(|file_get_contents\(|include\s*\(?\s*\$|sendFile\(|open\([^)\n]*request", "Sunucu adını senin verdiğin dosyayı okuyor olabilir (LFI)", ("Web.md, 9. bölüm",)),
-    (rb"random\.(?:getrandbits|randint|randrange|random)\(", "Rastgele sayılar Python'ın random modülünden geliyor: yeterince çıktı görülürse devamı hesaplanabilir", ("Google'a yaz: `mersenne twister predict randcrack`",)),
+    (rb"random\.(?:getrandbits|randbytes|random)\(|random\.rand(?:int|range)\([^)\n]*(?:\*\*|<<|\d{6})", "Rastgele sayılar Python'ın random modülünden geliyor: yeterince çıktı görülürse devamı hesaplanabilir", ("Google'a yaz: `mersenne twister predict randcrack`",)),
 ]
 
 
@@ -169,13 +170,62 @@ def sunucu_kodu(belgeler):
                   *(bul[1] if bul else ("Kodda flag'in okunduğu satırı bul, oraya hangi koşulla gidildiğine bak",)), "Web.md, 18. bölüm (Kaynak kod verildiyse)" if web else "Crypto.md, 8. bölüm (Sunucunun kodu verildiyse)", uzun=False)]
 
 
+def komut_karisan(belgeler):
+    """C kodu: kullanıcının yazdığı yazı system() komutuna karışıyor"""
+    for a, v in belgeler:
+        if len(v) < 300_000 and re.search(r"(?i)\.(?:c|cc|cpp)$", str(a)) and re.search(rb"(?:sprintf|strcat|snprintf)\([^;]{0,300};[\s\S]{0,300}?\b(?:system|popen)\(\s*\w+\s*[,)]", v):
+            return [Durum(YOL + 0.05, f"Kaynak kodu okudum ({dosya_adi(a)}). Yazdığın yazı, system() ile çalıştırılan komutun içine konuyor (Command Injection)", "Flag verilen dosyada yok, programın çalıştığı sunucuda", "Kodda system( yazan satırı ve komutun nasıl kurulduğunu oku: yazın tırnak içinde mi?", "Sunucuya bağlan, Web.md, 8. bölümdeki (Command Injection) denemeleri yap", uzun=False)]
+    return []
+
+
+OZET_SORU = re.compile(rb"(?i)(?:what(?:'s| is)|find|calculate|submit|give|nedir|ka[c\xc3][^\s]*t[\xc4i][^\s]*r)?[^\n.?]{0,40}\b(md5|sha-?1|sha-?256)\b[^\n.?]{0,20}(?:(?:hash|sum|checksum|digest)[^\n.?]{0,12}\bof\b[^\n.?]{0,25}\bfile|(?:hash|\xc3\xb6zet|de\xc4\x9fer)[^\n.?]{0,20}\bnedir)")
+
+
+def ozet_sorusu(belgeler):
+    """Soru metni 'bu dosyanın MD5 özeti nedir?' diyorsa: özetleri yaz (flag önermez)"""
+    import hashlib
+    for a, v in belgeler:
+        g = OZET_SORU.search(v) if len(v) < 20_000 else None
+        if g:
+            ad = g.group(1).decode().lower().replace("-", "")
+            c = [f"{dosya_adi(b)}: {getattr(hashlib, ad)(w).hexdigest()}" for b, w in belgeler if b != a and " ▸ " not in str(b) and not re.search(r"(?i)readme|\.md$", str(b))][:4]
+            if c:
+                return [Durum(SON + 0.3, f"Soru, verilen dosyanın {ad.upper()} özetini istiyor. Hesapladım", "Flag'i sorunun istediği biçimde sen yazacaksın", *c, f"Kendin hesaplamak için: `{ad}sum DOSYA`", uzun=False)]
+    return []
+
+
+def betik_durum(betikler, klasor):
+    """Gizlenmiş PowerShell açıldı: {yazı: (dosya, zincir)}. Dosyaya yazar, nereye bağlandığını söyler"""
+    import os
+    if not betikler:
+        return []
+    yol = os.path.join(klasor, "powershell_acik.txt")
+    with open(yol, "w", encoding="utf-8") as f:
+        for y, (a, z) in betikler.items():
+            f.write(f"# {dosya_adi(a)}: {' → '.join(z)}\n{y}\n\n{'#' * 60}\n")
+    hep = "\n".join(betikler)
+    dns = list(dict.fromkeys(re.findall(r"(?i)(?:Resolve-DnsName|nslookup)[^\n;|'\"]{0,40}['\"\s]+([\w-]+(?:\.[\w-]+)+)", hep)))[:3]
+    url = list(dict.fromkeys(re.findall(r"https?://[^\s'\"<>)]{4,150}|(?<=-Uri )[\w.-]+\.\w+/[^\s'\"|]*", hep)))[:3]
+    adim = [f"Açık hâlini oku: {yol}"]
+    if dns:
+        adim.append(f"Komutun devamı bir DNS TXT kaydında: `dig +short TXT {dns[0]}`")
+    if url:
+        adim.append("Komut şu adresten bir şey indiriyor, sorunun devamı orada olabilir (yalnızca sanal makinede aç): " + ", ".join(url))
+    return [Durum(SON + 0.35 if dns or url else YOL + 0.2, "Gizlenmiş bir PowerShell komutu buldum, açtım (çalıştırmadım)", "Komutun içinde flag yok, devamı başka yerden geliyor olabilir" if dns or url else "Açılan komutta flag biçiminde bir yazı yok", *adim, uzun=False)]
+
+
+def siklik_durum(f, g, ek=""):
+    """Aynı anahtarla XOR'lanmış yazılardan harf sıklığıyla çıkan, bazı harfleri kararsız flag"""
+    return Durum(SON + 0.05, f"Aynı anahtarla şifrelenmiş yazıları çözdüm, içinde flag var: {f}", f"Anahtarı harf sıklığından buldum. ? olan harfler yanlış olabilir: {g}", "Cümleye ve kelimelere bakıp yanlış harfleri düzelt, flag'i kendin yaz", ek, uzun=False)
+
+
 def toplayicidan(t, notlar=True):
     """StegoLens ailesinin ortak bulgularından adaylar (t: Toplayici)"""
     c = []
     c += getattr(t, "adim", [])                     # modüllerin kendi yazdığı adımlar
     o = [b for b in t.flagler.values() if b.guven == "olasi"]
     gz = [x[1:] for x in sorted(t.gozle, key=lambda x: -x[0])]
-    ocr = [b for b in o if b.kontrol and not sahte(b.flag)]
+    ocr = [b for b in o if b.kontrol.startswith("OCR") and not sahte(b.flag)]
     if ocr:
         y = next((b.dosya for b in ocr if b.dosya and not any("Şuna bak" in z for z in b.zincir)), None) or (gz[0][0] if gz else ocr[0].dosya)
         c.append(Durum(SON + 0.1, "Resimde flag'e benzeyen bir yazı buldum", "Harfleri kesin okuyamadım, karıştırmış veya eksik okumuş olabilirim", f"Şu resmi aç, flag'i gözünle oku ve kendin yaz: `{y}`", f"Yazı net değilse aynı resmin diğer hallerine bak: {t.klasor}/gozle_bak/"))
@@ -198,6 +248,8 @@ def toplayicidan(t, notlar=True):
         if prog and not ac:
             arac = "reverselens" in t.klasor
             c.append(Durum(YOL + 0.5 if arac else SON + 0.35, f"Parolalı arşivi açtım (parola: {par}), içinden {len(prog)} program çıktı", "Programlar flag'i doğrudan göstermiyor" if arac else "Programları bu araç incelemez", *(["Her programın ne yazdığına rapordan bak"] if arac else []) + [f"Programları ReverseLens'e ver, kendin çalıştırma: `reverselens {'deep' if arac else 'quick'} {os.path.dirname(prog[0])}`"]))
+            ac = []
+        if par.lower() in ("infected", "malware", "virus"):       # zararlı örneklerinin her zamanki parolası: çözüm adımı değil
             ac = []
         gor = [y for y, _ in ac if str(y).lower().endswith((".png", ".jpg", ".bmp", ".gif", ".webp"))] or [y for y, _ in ac]
         if ac:

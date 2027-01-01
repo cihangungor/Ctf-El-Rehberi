@@ -16,7 +16,7 @@ IMZALAR = [(b"PK\x03\x04", "zip"), (b"\x1f\x8b\x08", "gz"), (b"BZh", "bz2"), (b"
            (b"GIF8", "gif"), (b"\xff\xd8\xff", "jpg"), (b"%PDF", "pdf"), (b"7z\xbc\xaf\x27\x1c", "7z"), (b"Rar!\x1a\x07", "rar"),
            (b"\x7fELF", "elf"), (b"SQLite format 3", "sqlite"), (b"RIFF", "wav"), (b"ID3", "mp3"), (b"OggS", "ogg"),
            (b"MZ\x90", "exe"), (b"\xd4\xc3\xb2\xa1", "pcap"), (b"\x0a\x0d\x0d\x0a", "pcapng")]
-SINIR = 60_000_000                      # açılan verinin en büyük boyu
+SINIR = 200_000_000                     # açılan verinin en büyük boyu
 
 
 def imza(veri):
@@ -158,6 +158,18 @@ def b91(t):
     yield "Base91", bytes(cikti)
 
 
+A92 = b"!" + bytes(range(35, 96)) + bytes(range(97, 126))
+
+
+def b92(t):
+    if len(t) < 8 or len(t) > 20000 or t.translate(None, A92):
+        return
+    yer = {h: i for i, h in enumerate(A92)}
+    b = "".join(f"{yer[x] * 91 + yer[y]:013b}" for x, y in zip(t[::2], t[1::2])) + (f"{yer[t[-1]]:06b}" if len(t) % 2 else "")
+    if all(len(x) == 13 for x in re.findall(r".{13}", b)) and not any(yer[x] * 91 + yer[y] > 8191 for x, y in zip(t[::2], t[1::2])):
+        yield "Base92", bytes(int(b[i:i + 8], 2) for i in range(0, len(b) - 7, 8))
+
+
 def b45(t):
     """Base45'te boşluk da bir karakterdir; baştaki/sondaki boşluk silinmiş olabilir."""
     if len(t) < 8 or len(t) > 20000 or t.translate(None, A45):
@@ -219,13 +231,13 @@ def ikilik(t):
 
 
 TOKEN = [b64, b32, b32_diger, hexa, b58_62, buyuk_sayi, bitisik_ondalik]
-SEMBOLLU = [b85, b91, b45]
+SEMBOLLU = [b85, b91, b92, b45]
 
 
 # ---------- Bütün metne uygulananlar ----------
 
 def tum_metin(v):
-    if b"%" in v and re.search(rb"(?:%[0-9A-Fa-f]{2}){2}|%25[0-9A-Fa-f]{2}|%7[Bb].+%7[Dd]", v):
+    if b"%" in v and re.search(rb"(?:%[0-9A-Fa-f]{2}){2}|(?:&%23x?[0-9A-Fa-f]+;[^&%]?){3}|%25[0-9A-Fa-f]{2}|%7[Bb].+%7[Dd]", v):
         yield "URL Decode", urllib.parse.unquote_to_bytes(v)
     if b"&" in v and re.search(rb"&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]{2,8});", v):
         yield "HTML Entity", html.unescape(v.decode("utf-8", "replace")).encode("utf-8", "replace")

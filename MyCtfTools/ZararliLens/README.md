@@ -37,7 +37,7 @@ Program dosya şifreliyorsa ve sen şifreli dosyayı vermediysen, araç **şifre
 
 > Dosyalar ZIP içinde geldiyse **ZIP'i açmadan ver**. Bazı zararlılar anahtarı saatten üretir. Araç dosyanın tarihine bakar, tarih ZIP'in içinde durur. ZIP parolalıysa ve parolası `infected` ise kendisi açar.
 
-Şu türlerin hepsi olur: `.exe`, `.dll`, Linux programı, `.py`, `.pyc`, `.ps1`, `.bat`, `.vbs`, `.js`, `.sh`, `.jar`, `.doc`, `.docm`, `.xlsm`, `.rtf`, `.pdf`, `.lnk`
+Şu türlerin hepsi olur: `.exe`, `.dll`, Linux programı, `.py`, `.pyc`, `.ps1`, `.bat`, `.vbs`, `.js`, `.sh`, `.jar`, `.doc`, `.docm`, `.xlsm`, `.rtf`, `.pdf`, `.lnk`, Electron uygulaması (`app.asar`)
 
 ## Ekranda ne göreceksin?
 
@@ -68,6 +68,7 @@ Bu sorularda flag çoğu zaman zararlının içinde yazmaz. Soru bir **bilgi** i
 | Şifreleme anahtarı, yöntemi, fidye notu, cüzdan? | FİDYE YAZILIMI |
 | MD5, SHA-256, imphash, derlenme tarihi? | DOSYA KİMLİĞİ |
 | Türü ne, hangi aileye benziyor? | KISACA, VIRUSTOTAL |
+| Belgedeki makro boş görünüyor ama zararlı | SİLİNMİŞ MAKRO (VBA STOMPING) |
 | MITRE ATT&CK numarası? | MITRE ATT&CK KARŞILIĞI |
 
 Satırların sonundaki `[yürütünce görüldü]` yazısı en güvenilir olanlardır: program sanal işlemcide bunu gerçekten yaptı.
@@ -116,6 +117,7 @@ Programı sanal işlemcide, içi bilinen sahte bir dosyayla yürütür. Çıkan 
 | Program komut satırından çalışıyor (`Usage: sifrele.exe -e <input_file> -o <output_file>`) | Kullanım yazısını okuyup doğru seçeneklerle çalıştırır |
 | Bilinen bir fidye yazılımı | Eski Jigsaw örneklerinin anahtarını bilir. Uzantıdan tanıdıklarında nomoreransom.org sayfasında aranacak adı söyler |
 | Program hiç yok | Dosya türünün bilinen ilk baytlarından XOR anahtarını hesaplar |
+| Program yok, aynı anahtarla şifrelenmiş birçok dosya var | Dosyaları birbiriyle karşılaştırıp anahtarı bulur. Birinin şifresiz hali varsa onu da klasöre koy |
 
 ## Flag çıkmazsa
 

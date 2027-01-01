@@ -766,6 +766,8 @@ class Kurtarici:
             if len(b) < 2 or len(v) < 16:
                 continue
             ks = K.xor(v[:len(b)], b[:len(v)])
+            if not any(ks):
+                return                                  # dosya zaten şifresiz
             for p in range(1, len(ks) + 1):
                 if p == len(ks) and self.uz not in K.BASLIK:
                     break                               # tekrar etmeyen anahtar her başlığa uyar, kanıt değil

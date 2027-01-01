@@ -12,11 +12,11 @@ from concurrent.futures import ProcessPoolExecutor
 B = os.path.dirname(os.path.abspath(__file__))
 K = os.path.join(B, "..")
 sys.path[:0] = [K] + [os.path.join(K, "..", a) for a in ("StegoLens", "FlagLens")]
-SORULAR = {"soru_kayit_mutex": ["Global\\KEDI_2024", "Software\\KEDI\\Ayarlar", "mama_kabi.txt", "MEBI-1923-CTF", "IsDebuggerPresent"],
+SORULAR = {"soru_wasm_kontrol": ["lisans_kontrol", "2719, 1881", "Lisans gecerli"], "soru_kayit_mutex": ["Global\\KEDI_2024", "Software\\KEDI\\Ayarlar", "mama_kabi.txt", "MEBI-1923-CTF", "IsDebuggerPresent"],
           "soru_pwn_ret2win": ["dönüş adresine: 40 bayt", "ÇAĞRILMAYAN FONKSİYON: kazandin", "ret2win: çağrılmayan", "PIE: KAPALI"],
           "soru_pwn_degisken": ["Kutudan 44 bayt sonra", "0x41424344 ile", "komşu değişkeni değiştirme"]}
 
-OZEL = {"hex_anahtar": "STMCTF{6865785f696c655f79617a696c616e21}", "go_parola": "stmctf{go_da_yuruyor}", "parcali_programlar": "stmctf{her_biri_bir_parca}"}                 # flag dosya adı değil
+OZEL = {"yan_dosya": "STMCTF{ea8f07fccd2f196d826811288c0ddd8c}", "hex_anahtar": "STMCTF{6865785f696c655f79617a696c616e21}", "go_parola": "stmctf{go_da_yuruyor}", "parcali_programlar": "stmctf{her_biri_bir_parca}"}                 # flag dosya adı değil
 
 
 def dene(is_):

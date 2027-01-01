@@ -93,6 +93,30 @@ def vba_ac(b):
     return bytes(c)
 
 
+def silinmis(v):
+    """VBA stomping: makronun okunur kodu silinmiş, derlenmiş hali (p-code) duruyor → [(modül adı, derlenmiş koddaki yazılar)]"""
+    c = []
+    for ad, d in akislar(v).items():
+        if "VBA/" not in ad or ad.rsplit("/", 1)[-1] in ("dir", "_VBA_PROJECT") or ad.rsplit("/", 1)[-1].startswith("__SRP") or b"\xb9\0" not in d:
+            continue
+        k = d.rfind(b"\0Attribut")
+        try:
+            y = vba_ac(d[k - 3:]) if k > 2 else b""
+        except (IndexError, struct.error):
+            y = b""
+        if re.search(rb"(?i)\b(?:sub|function|property)\b", y):
+            continue
+        g, yz = d[:k - 3] if k > 2 else d, []
+        for m in re.finditer(rb"\xb9\0(..)", g, re.S):           # LitStr: uzunluk, yazı
+            n = int.from_bytes(m.group(1), "little")
+            x = g[m.end():m.end() + n]
+            if 1 < n == len(x) and all(32 <= b < 127 or b >= 0xC0 or b in (9, 10, 13) for b in x):
+                yz.append(x.decode("cp1254", "replace"))
+        if yz:
+            c.append((ad.rsplit("/", 1)[-1], yz))
+    return c
+
+
 def makrolar(v):
     """vbaProject.bin veya .doc/.xls → [(modül adı, kod)]"""
     c = []
@@ -103,7 +127,7 @@ def makrolar(v):
             except (IndexError, struct.error):
                 continue
             y = y.decode("cp1254", "replace")
-            govde = "\n".join(s for s in y.split("\n") if not s.startswith("Attribute "))
+            govde = "\n".join(s for s in y.replace("\0", "").split("\n") if not s.startswith("Attribute "))
             if govde.strip():
                 c.append((ad.rsplit("/", 1)[-1], govde))
             break
