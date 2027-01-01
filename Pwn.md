@@ -311,14 +311,23 @@ Başkalarının yazdığı bu araçlar kolay ve klasik pwn sorularını kendiler
 
 | Sıra | Araç | Neden? |
 |---|---|---|
-| **1** | [PwnPasi](https://github.com/heimao-box/pwnpasi) | En güncel olanı. Kurulumu Kali'ye göre hazırlanmış, tek komutla çalışır. Taşma ve format string sorularını dener |
-| 2 | [autorop](https://github.com/mariuszskon/autorop) | Yalnızca klasik taşma (ret2libc) soruları. 2022'den beri güncellenmedi |
-| 3 | [Zeratool](https://github.com/ChrisTheCoolHut/Zeratool) | Taşma ve format string. 2023'ten beri güncellenmedi, eski Ubuntu sürümlerinde denenmiş. Kurulumu uğraştırabilir |
+| **1** | [PwnPasi](#pwnpasi) | Kali için hazırlanmış, tek komutla çalışır. Taşma ve format string sorularını dener. Önce bunu kur |
+| 2 | [BinSmasher](#binsmasher) | En güncel ve en çok yöntem deneyen. Kurulumu ve seçenekleri daha karışık |
+| 3 | [autorop](#autorop) | Yalnızca klasik taşma (ret2libc) soruları. 2022'den beri güncellenmedi |
+| 4 | [Zeratool](#zeratool) | Taşma ve format string. 2023'ten beri güncellenmedi, eski Ubuntu sürümlerinde denenmiş |
 | Yardımcı | [pwninit](https://github.com/io12/pwninit) | Soruyu çözmez. Yanında `libc.so.6` verilen programı kendi bilgisayarında çalışır hâle getirir |
+
+Hepsini kurman gerekmez. **Yarışmadan önce** sanal makinede birini kur, kolay bir soruda dene.
+
+> **⚠️ Yalnızca sorunun verdiği adreste kullan.** Yarışma sitesinde, başka takımlarda veya başka bir sunucuda denemek suçtur. Bazı yarışmalar otomatik araçları yasaklar, önce kuralları oku.
+
+Komutlarda `challenge` yerine programın adını, `ADRES` ve `PORT` yerine sorudaki `nc` satırında yazanları koy. Bağlantı açık kaldıysa `ls` ve `cat flag.txt` yaz.
 
 ### PwnPasi
 
-**Yarışmadan önce** sanal makineye kur, kolay bir soruda dene:
+Kaynak: [github.com/heimao-box/pwnpasi](https://github.com/heimao-box/pwnpasi)
+
+**Kur:**
 
 ```bash
 git clone https://github.com/heimao-box/pwnpasi.git
@@ -326,21 +335,128 @@ cd pwnpasi
 python3 setup.py
 ```
 
-Önce kendi bilgisayarında, sonra soruda verilen adreste:
+**Kullan** (önce kendi bilgisayarında, sonra sunucuda):
 
 ```bash
 python3 pwnpasi.py -l ./challenge
 python3 pwnpasi.py -l ./challenge -ip ADRES -p PORT
 ```
 
-- `./challenge` yerine programın tam yolunu yaz. `ADRES` ve `PORT` sorudaki `nc` satırında yazar.
-- Soruda `libc.so.6` verildiyse sona ekle: `-libc ./libc.so.6`
-- Uzaklığı yanlış buluyorsa karnedeki `dönüş adresine` sayısını elle ver: `-f 40`
-- Bağlantı açık kaldıysa `ls` ve `cat flag.txt` yaz.
+| Durum | Sona ekle |
+|---|---|
+| Soruda `libc.so.6` verildi | `-libc ./libc.so.6` |
+| Uzaklığı yanlış buluyor | `-f 40` (karnedeki `dönüş adresine` sayısı) |
+| Ne yaptığını görmek istiyorsun | `-v` |
 
-> **⚠️ Yalnızca sorunun verdiği adreste kullan.** Yarışma sitesinde, başka takımlarda veya başka bir sunucuda denemek suçtur. Bazı yarışmalar otomatik araçları yasaklar, önce kuralları oku.
+### BinSmasher
 
-**Araç çözemediyse** 5 dakikadan fazla uğraşma, karnedeki `REHBER` bölümüne dön. **Çözdüyse** ne yaptığını [7. bölümle](#7-ret2win-çağrılmayan-fonksiyona-gitmek) karşılaştır: benzer soruda araç takılırsa kendin yapabilirsin.
+Kaynak: [github.com/VABISMO/binsmasher](https://github.com/VABISMO/binsmasher)
+
+**Kur:**
+
+```bash
+sudo apt install -y python3-venv gdb radare2 socat binutils file patchelf checksec
+git clone https://github.com/VABISMO/binsmasher
+cd binsmasher
+python3 -m venv ortam
+source ortam/bin/activate
+pip install pwntools rich boofuzz frida-tools ropper
+pip install -e .
+```
+
+**Kullan** (sunucuda):
+
+```bash
+binsmasher binary -b ./challenge --host ADRES --port PORT --detect-vuln --adaptive-timeout -t
+```
+
+**Kendi bilgisayarında denemek için** programı önce bir kapıya bağla. Bir terminalde:
+
+```bash
+socat TCP-LISTEN:1337,reuseaddr,fork EXEC:./challenge
+```
+
+Diğer terminalde:
+
+```bash
+binsmasher binary -b ./challenge --host 127.0.0.1 --port 1337 --detect-vuln -t
+```
+
+| Seçenek | Ne yapar? |
+|---|---|
+| `--detect-vuln` | Açığın türünü kendisi bulur |
+| `-t` | Bulduğu yolu dener |
+| `--template` | Çözüm betiğini dosyaya yazar. Aç, oku, öğren |
+| `--interactive` | Başarırsa bağlantıyı açık bırakır |
+
+> Bu aracın pwn sorusu dışında işler için bölümleri de var. Yarışmada sana yalnızca `binary` bölümü lazım, diğerlerini kullanma.
+
+### autorop
+
+Kaynak: [github.com/mariuszskon/autorop](https://github.com/mariuszskon/autorop)
+
+**Kur:**
+
+```bash
+sudo apt install -y python3-venv
+git clone https://github.com/mariuszskon/autorop
+cd autorop
+python3 -m venv ortam
+source ortam/bin/activate
+pip install .
+```
+
+**Kullan:** Araç, programın çökme kaydını okur. Bilgisayarı her açtığında önce şunu bir kez yaz:
+
+```bash
+sudo sysctl -w kernel.core_pattern=core.%p
+ulimit -c unlimited
+```
+
+Sonra:
+
+```bash
+autorop ./challenge
+autorop ./challenge ADRES PORT
+```
+
+### Zeratool
+
+Kaynak: [github.com/ChrisTheCoolHut/Zeratool](https://github.com/ChrisTheCoolHut/Zeratool)
+
+**Kur:**
+
+```bash
+sudo apt install -y python3-venv radare2
+python3 -m venv zeratool
+source zeratool/bin/activate
+pip install zeratool
+```
+
+**Kullan:**
+
+```bash
+zerapwn.py ./challenge
+zerapwn.py ./challenge -u ADRES -p PORT
+```
+
+| Durum | Sona ekle |
+|---|---|
+| Soruda `libc.so.6` verildi | `-l ./libc.so.6` |
+| Yalnızca taşma arasın | `--overflow_only` |
+| Yalnızca format string arasın | `--format_only` |
+
+### Takılırsan
+
+| Sorun | Yap |
+|---|---|
+| `externally-managed-environment` hatası | Araç klasöründe `python3 -m venv ortam` ve `source ortam/bin/activate` yaz, kurulumu tekrarla |
+| `command not found` (ertesi gün) | Aracın klasörüne gir, `source ortam/bin/activate` yaz. Zeratool için: `source zeratool/bin/activate` |
+| `Permission denied` | `chmod +x ./challenge` |
+| Kurulum bir türlü olmuyor | Uğraşma, sıradaki aracı dene |
+| Kendi bilgisayarında oldu, sunucuda olmadı | Sunucunun `libc.so.6` dosyası farklıdır. Soruda verildiyse araca onu da ver |
+
+**Araç 5 dakikada çözemediyse** karnedeki `REHBER` bölümüne dön. **Çözdüyse** ne yaptığını [7. bölümle](#7-ret2win-çağrılmayan-fonksiyona-gitmek) karşılaştır: benzer soruda araç takılırsa kendin yapabilirsin.
 
 ## Takıldım
 
