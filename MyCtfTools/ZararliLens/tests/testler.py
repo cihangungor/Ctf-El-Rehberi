@@ -55,3 +55,4 @@ if __name__ == "__main__":
             ok += iyi
             print("TAMAM" if iyi else "SORUN", ad, sn, "sn", "" if iyi else (k, eksik, h))
     print(ok, "/", len(ds))
+    sys.exit(ok != len(ds))

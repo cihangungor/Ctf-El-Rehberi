@@ -53,3 +53,4 @@ if __name__ == "__main__":
             ok += iyi and not h
             print("TAMAM" if iyi and not h else "SORUN", ad, sn, "sn", "" if iyi and not h else (k, h), flush=True)
     print(ok, "/", len(c))
+    sys.exit(ok != len(c))

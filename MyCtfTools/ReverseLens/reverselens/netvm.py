@@ -13,6 +13,7 @@ from .sanal import Bitti, Vm, VmFonkBilgi, VmStatik
 
 class I8(int):
     """64 bitlik tam sayı"""
+    __slots__ = ()                                      # Python 3.12 öncesinde Dg ile birlikte miras alınabilsin
 
 
 class Nesne:

@@ -43,7 +43,7 @@ if __name__ == "__main__":
     D = "/tmp/nlo_yeni"
     yol = ornekler.yaz(D)
     isler = [(a, y, mod) for a, y in yol.items() if re.search(suz, a)]
-    ok = top = 0
+    ok = top = kotu = 0
     sure = []
     with ProcessPoolExecutor(2) as p:
         for ad, g, z, sahte, t, hata, goz in p.map(bir, isler):
@@ -52,5 +52,7 @@ if __name__ == "__main__":
             top += not temiz
             ok += bool(g) and not temiz
             if temiz and sahte or not temiz and not g or sahte or hata or suz:
+                kotu += bool(temiz and sahte or not temiz and not g or sahte or hata)
                 print("SAHTE" if sahte else "TAMAM" if g or temiz else "KACTI", ad, g, " → ".join(z), sahte, t, *hata, goz if not g else "", flush=True)
     print(f"\n{mod}: {ok} / {top} bulundu. Ortalama {sum(t for t, _ in sure) / len(sure):.0f} sn, en yavaş {sorted(sure)[-4:]}")
+    sys.exit(kotu > 0)

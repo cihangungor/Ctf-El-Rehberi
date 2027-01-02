@@ -61,3 +61,4 @@ if __name__ == "__main__":
             fazla = [x for x in k if x.lower() != f.lower()]
             print("TAMAM" if iyi and not h and not fazla else "SORUN", ad, sn, *(next((v for x, v in k.items() if x.lower() == f.lower()), ("", ""))), "FAZLA: " + str(fazla) if fazla else "", h)
     print(f"\n{mod}: {ok} / {top}")
+    sys.exit(ok != top)

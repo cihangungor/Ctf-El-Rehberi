@@ -181,12 +181,13 @@ def islem_sonucu(ad):
     except Exception:
         return []
     c = [str(int(r))] if isinstance(r, float) and r.is_integer() else []
-    eski = sys.get_int_max_str_digits()
-    sys.set_int_max_str_digits(0)
+    sinir = getattr(sys, "set_int_max_str_digits", lambda n: None)      # eski Python'da yok
+    eski = getattr(sys, "get_int_max_str_digits", lambda: 0)()
+    sinir(0)
     try:
         c.append(str(r))
     finally:
-        sys.set_int_max_str_digits(eski)
+        sinir(eski)
     return c
 
 

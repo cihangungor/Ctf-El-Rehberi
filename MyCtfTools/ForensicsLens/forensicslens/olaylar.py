@@ -130,7 +130,8 @@ def incele(v, r, ad, yaz=lambda ad, s: None):
         elif i in (59, 3) and "Bits-Client" in o.kaynak and d.get("url", d.get("RemoteName")):
             r.ekle("İNDİRİLEN DOSYALAR", f"BITS: {d.get('url') or d.get('RemoteName')}   {zaman.tr(z)}", z, "BITS")
         elif i in (1033, 11707) and o.kaynak == "MsiInstaller":
-            r.ekle(O, f"Program kuruldu: {', '.join(x.strip() for x in map(str, d.values()) for x in re.sub(r"\(NULL\)(?:, )?|\b[0-9a-fA-F]{40,}\b", "", x).split(", ") if x.strip())[:200]}   {zaman.tr(z)}", z, "Olay kaydı")
+            kur = ", ".join(x.strip() for x in map(str, d.values()) for x in re.sub(r"\(NULL\)(?:, )?|\b[0-9a-fA-F]{40,}\b", "", x).split(", ") if x.strip())
+            r.ekle(O, f"Program kuruldu: {kur[:200]}   {zaman.tr(z)}", z, "Olay kaydı")
         elif i in (19, 20, 21, 5861) and ("Sysmon" == k or "WMI" in o.kaynak):
             r.ekle(K, f"WMI ile kalıcılık ({i}): {s[:500]}   {zaman.tr(z)}", z, "WMI")
             r.supheli(f"WMI ile kalıcılık ({i}): {s[:300]}   {zaman.tr(z)}")

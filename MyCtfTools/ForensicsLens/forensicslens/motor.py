@@ -507,7 +507,15 @@ class Motor(nm.Motor):
             self.john(None, "\n".join(s), {x.split(":")[0]: x.split(":", 1)[1] for x in s})
 
     def john(self, tur, metin, ne):
+        from flaglens import kabuk
         from stegolens.araclar import rockyou
+        for a, p in kabuk.kir({a: h.split(":")[0] for a, h in ne.items()}, self.parolalar(3000) + [k for k in hazir_kelimeler() if len(k) > 3], 20).items():      # john gerekmeden, kısa liste
+            self.r.ekle("BULUNAN PAROLALAR", f"{a} kullanıcısının giriş parolası: {p}   (hash kırıldı)")
+            self.t.sozcukler[p] = 0
+            self.metin(p, self.sanal(a + " parolası"), "Parola hash'ini kır")
+            ne = {x: y for x, y in ne.items() if x != a}
+        if not ne:
+            return
         if not var("john"):
             self.not_al("Parola hash'lerini kırmak için: CrackStation (NTLM) veya john hash.txt --wordlist=/usr/share/wordlists/rockyou.txt")
             return

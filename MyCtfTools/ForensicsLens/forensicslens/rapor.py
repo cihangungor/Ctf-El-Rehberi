@@ -151,7 +151,7 @@ class Rapor:
                 h = self.usb_harf.get(seri.split("&")[0].upper())
                 if h:
                     s.append(f"    Harf/ad : {h}")
-                s += [f"    {(a[0].replace("i", "İ").upper() + a[1:]):14}: {zaman.tr(t)}" for a, t in z.items() if t] or [f"    Kayıt saati   : {zaman.tr(son)}"]
+                s += ["    " + (a[0].replace("i", "İ").upper() + a[1:]).ljust(14) + ": " + zaman.tr(t) for a, t in z.items() if t] or [f"    Kayıt saati   : {zaman.tr(son)}"]
             c["TAKILAN USB AYGITLARI"] = s
         if self.prog:
             s = []

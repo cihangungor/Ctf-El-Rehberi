@@ -54,7 +54,7 @@ def _viterbi(faz, tablo):
     iz = np.zeros((n, 16), np.int8)
     durum = np.arange(16)
     onceki = [np.array([(d >> 1) | (e << 3) for d in range(16)]) for e in (0, 1)]    # d = (eski << 1 | bit) & 15
-    cikis = [np.array([tablo[(((e << 4) | d) & 0x17).bit_count() % 2 * 2 + (((e << 4) | d) & 0x19).bit_count() % 2] for d in range(16)]) for e in (0, 1)]
+    cikis = [np.array([tablo[bin(((e << 4) | d) & 0x17).count("1") % 2 * 2 + bin(((e << 4) | d) & 0x19).count("1") % 2] for d in range(16)]) for e in (0, 1)]
     for t in range(n):
         a, b = (puan[onceki[e]] + faz[t][cikis[e]] for e in (0, 1))
         iz[t] = b > a
